@@ -19379,6 +19379,19 @@
         }
       ]
     },
+    "glm-5-4": {
+      "id": "glm-5-4",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.4286,
+          "out": 4.29,
+          "cache_read": 0.0429,
+          "cache_write": 0.4286,
+          "source": "kenari"
+        }
+      ]
+    },
     "glm-5-fp8": {
       "id": "glm-5-fp8",
       "rates": [
@@ -53196,6 +53209,14 @@
           "cache_read": 0,
           "cache_write": 0.1,
           "source": "mistral"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.1,
+          "out": 0.3,
+          "cache_read": 0,
+          "cache_write": 0.1,
+          "source": "mistral"
         }
       ],
       "first_party": true
@@ -53252,6 +53273,14 @@
           "from": "2026-10-08",
           "in": 0.1,
           "out": 0.4,
+          "cache_read": 0,
+          "cache_write": 0.1,
+          "source": "mistral"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.1,
+          "out": 0.3,
           "cache_read": 0,
           "cache_write": 0.1,
           "source": "mistral"
@@ -106852,6 +106881,14 @@
           "cache_read": 0.195,
           "cache_write": 1.95,
           "source": "engy"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 1.65,
+          "out": 8.25,
+          "cache_read": 0.165,
+          "cache_write": 1.65,
+          "source": "engy"
         }
       ]
     },
@@ -106864,6 +106901,14 @@
           "out": 7,
           "cache_read": 0.14,
           "cache_write": 1.4,
+          "source": "engy"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 1.2,
+          "out": 6,
+          "cache_read": 0.12,
+          "cache_write": 1.2,
           "source": "engy"
         }
       ]
@@ -116977,10 +117022,10 @@
         },
         {
           "from": "2026-11-29",
-          "in": 0.154,
-          "out": 0.258,
+          "in": 0.13,
+          "out": 0.218,
           "cache_read": 0,
-          "cache_write": 0.154,
+          "cache_write": 0.13,
           "source": "huggingface"
         }
       ]
@@ -117376,6 +117421,14 @@
           "out": 0.281,
           "cache_read": 0,
           "cache_write": 0.07,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.05,
+          "out": 0.2,
+          "cache_read": 0,
+          "cache_write": 0.05,
           "source": "huggingface"
         }
       ]
@@ -118053,6 +118106,14 @@
           "out": 0.96,
           "cache_read": 0,
           "cache_write": 0.23,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.28,
+          "out": 1.1,
+          "cache_read": 0,
+          "cache_write": 0.28,
           "source": "huggingface"
         }
       ]
@@ -118798,10 +118859,10 @@
         },
         {
           "from": "2026-11-29",
-          "in": 0.115,
-          "out": 0.861,
+          "in": 0.113,
+          "out": 0.85,
           "cache_read": 0,
-          "cache_write": 0.115,
+          "cache_write": 0.113,
           "source": "huggingface"
         }
       ]
@@ -126587,6 +126648,14 @@
           "cache_read": 0.0531,
           "cache_write": 0.2857,
           "source": "kenari"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.2857,
+          "out": 3.43,
+          "cache_read": 0.0429,
+          "cache_write": 0.2857,
+          "source": "kenari"
         }
       ]
     },
@@ -126614,6 +126683,14 @@
           "in": 0.2857,
           "out": 3.43,
           "cache_read": 0.0531,
+          "cache_write": 0.2857,
+          "source": "kenari"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.2857,
+          "out": 3.43,
+          "cache_read": 0.0429,
           "cache_write": 0.2857,
           "source": "kenari"
         }
@@ -126644,6 +126721,19 @@
           "out": 0.3429,
           "cache_read": 0.0229,
           "cache_write": 0.1143,
+          "source": "kenari"
+        }
+      ]
+    },
+    "kenari\u0000glm-5-4": {
+      "id": "glm-5-4",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.4286,
+          "out": 4.29,
+          "cache_read": 0.0429,
+          "cache_write": 0.4286,
           "source": "kenari"
         }
       ]
@@ -131536,10 +131626,10 @@
         },
         {
           "from": "2026-11-29",
-          "in": 0.048,
-          "out": 0.173,
-          "cache_read": 0.024,
-          "cache_write": 0.048,
+          "in": 0.05,
+          "out": 0.18,
+          "cache_read": 0.025,
+          "cache_write": 0.05,
           "source": "kilo"
         }
       ]
@@ -139655,6 +139745,14 @@
           "out": 0.057,
           "cache_read": 0.035,
           "cache_write": 0.038,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.0425,
+          "out": 0.0625,
+          "cache_read": 0.03825,
+          "cache_write": 0.0425,
           "source": "kilo"
         }
       ]
@@ -157601,6 +157699,14 @@
           "cache_read": 0,
           "cache_write": 0.1,
           "source": "mistral"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.1,
+          "out": 0.3,
+          "cache_read": 0,
+          "cache_write": 0.1,
+          "source": "mistral"
         }
       ]
     },
@@ -157611,6 +157717,14 @@
           "from": "2026-10-08",
           "in": 0.1,
           "out": 0.4,
+          "cache_read": 0,
+          "cache_write": 0.1,
+          "source": "mistral"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.1,
+          "out": 0.3,
           "cache_read": 0,
           "cache_write": 0.1,
           "source": "mistral"
@@ -167924,6 +168038,14 @@
           "cache_read": 0.042,
           "cache_write": 0.834,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.7506,
+          "out": 2.2509,
+          "cache_read": 0.0378,
+          "cache_write": 0.7506,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -168767,6 +168889,14 @@
           "out": 2.8,
           "cache_read": 0.14,
           "cache_write": 1.4,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 1.54,
+          "out": 3.08,
+          "cache_read": 0.15,
+          "cache_write": 1.54,
           "source": "nano-gpt"
         }
       ]
@@ -201830,10 +201960,10 @@
         },
         {
           "from": "2026-11-29",
-          "in": 0.075,
-          "out": 0.11,
-          "cache_read": 0.067,
-          "cache_write": 0.075,
+          "in": 0.078,
+          "out": 0.114,
+          "cache_read": 0.07,
+          "cache_write": 0.078,
           "source": "openrouter"
         }
       ]
@@ -251449,6 +251579,7 @@
     "glm-5-3@eu": "glm-5.3@eu",
     "glm-5-3@us": "glm-5.3@us",
     "glm-5-4": "glm-5.4",
+    "glm-5-4-latest": "glm-5-4",
     "glm-5-fp8-latest": "glm-5-fp8",
     "glm-5-free-latest": "glm-5-free",
     "glm-5-latest": "glm-5",
