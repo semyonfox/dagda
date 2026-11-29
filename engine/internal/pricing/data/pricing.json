@@ -21,7 +21,7 @@
     }
   },
   "schema": 2,
-  "updated": "2026-11-28",
+  "updated": "2026-11-29",
   "sources": [
     "https://models.dev/api.json",
     "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
@@ -3585,6 +3585,25 @@
       ],
       "first_party": true
     },
+    "claude-haiku-5-5@apac": {
+      "id": "claude-haiku-5-5@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.11,
+          "out": 0.55,
+          "cache_read": 0.011,
+          "cache_write": 0.1375,
+          "cache_write_1h": 0.22,
+          "tier_threshold": 100000,
+          "tier_in": 0.55,
+          "tier_out": 2.75,
+          "tier_cache_read": 0.055,
+          "tier_cache_write": 0.6875,
+          "source": "requesty"
+        }
+      ]
+    },
     "claude-haiku-5-5@default": {
       "id": "claude-haiku-5-5@default",
       "rates": [
@@ -4232,6 +4251,20 @@
         }
       ]
     },
+    "claude-opus-4-8@apac": {
+      "id": "claude-opus-4-8@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 5.5,
+          "out": 27.5,
+          "cache_read": 0.55,
+          "cache_write": 6.875,
+          "cache_write_1h": 11,
+          "source": "requesty"
+        }
+      ]
+    },
     "claude-opus-4-8@default": {
       "id": "claude-opus-4-8@default",
       "rates": [
@@ -4632,6 +4665,20 @@
         }
       ]
     },
+    "claude-opus-5-5@apac": {
+      "id": "claude-opus-5-5@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 4.4,
+          "out": 22,
+          "cache_read": 0.22,
+          "cache_write": 5.5,
+          "cache_write_1h": 8.8,
+          "source": "requesty"
+        }
+      ]
+    },
     "claude-opus-5-5@default": {
       "id": "claude-opus-5-5@default",
       "rates": [
@@ -4746,6 +4793,20 @@
           "cache_write": 10,
           "cache_write_1h": 16,
           "source": "vercel"
+        }
+      ]
+    },
+    "claude-opus-5@apac": {
+      "id": "claude-opus-5@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 5.5,
+          "out": 27.5,
+          "cache_read": 0.55,
+          "cache_write": 6.875,
+          "cache_write_1h": 11,
+          "source": "requesty"
         }
       ]
     },
@@ -5153,6 +5214,20 @@
           "tier_cache_read": 0.6,
           "tier_cache_write": 8.25,
           "source": "requesty"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 3.3,
+          "out": 16.5,
+          "cache_read": 0.33,
+          "cache_write": 4.125,
+          "cache_write_1h": 6.6,
+          "tier_threshold": 200000,
+          "tier_in": 6.6,
+          "tier_out": 24.75,
+          "tier_cache_read": 0.6,
+          "tier_cache_write": 8.25,
+          "source": "requesty"
         }
       ]
     },
@@ -5164,6 +5239,20 @@
           "in": 3.3,
           "out": 16.5,
           "cache_read": 0.3,
+          "cache_write": 4.125,
+          "cache_write_1h": 6.6,
+          "tier_threshold": 200000,
+          "tier_in": 6.6,
+          "tier_out": 24.75,
+          "tier_cache_read": 0.6,
+          "tier_cache_write": 8.25,
+          "source": "requesty"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 3.3,
+          "out": 16.5,
+          "cache_read": 0.33,
           "cache_write": 4.125,
           "cache_write_1h": 6.6,
           "tier_threshold": 200000,
@@ -5308,6 +5397,15 @@
           "cache_write": 4.125,
           "cache_write_1h": 6.6,
           "source": "requesty"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 3.3,
+          "out": 16.5,
+          "cache_read": 0.33,
+          "cache_write": 4.125,
+          "cache_write_1h": 6.6,
+          "source": "requesty"
         }
       ]
     },
@@ -5319,6 +5417,15 @@
           "in": 3.3,
           "out": 16.5,
           "cache_read": 0.3,
+          "cache_write": 4.125,
+          "cache_write_1h": 6.6,
+          "source": "requesty"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 3.3,
+          "out": 16.5,
+          "cache_read": 0.33,
           "cache_write": 4.125,
           "cache_write_1h": 6.6,
           "source": "requesty"
@@ -5585,6 +5692,20 @@
         }
       ]
     },
+    "claude-sonnet-5-5@apac": {
+      "id": "claude-sonnet-5-5@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 2.2,
+          "out": 11,
+          "cache_read": 0.11,
+          "cache_write": 2.75,
+          "cache_write_1h": 4.4,
+          "source": "requesty"
+        }
+      ]
+    },
     "claude-sonnet-5-5@default": {
       "id": "claude-sonnet-5-5@default",
       "rates": [
@@ -5707,6 +5828,20 @@
           "cache_write": 2.5,
           "cache_write_1h": 4,
           "source": "nano-gpt"
+        }
+      ]
+    },
+    "claude-sonnet-5@apac": {
+      "id": "claude-sonnet-5@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 2.2,
+          "out": 11,
+          "cache_read": 0.22,
+          "cache_write": 2.75,
+          "cache_write_1h": 4.4,
+          "source": "requesty"
         }
       ]
     },
@@ -15365,6 +15500,19 @@
         }
       ]
     },
+    "gemini-3.1-pro-preview:official": {
+      "id": "gemini-3.1-pro-preview:official",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 2.5,
+          "out": 15,
+          "cache_read": 0.25,
+          "cache_write": 0.46875,
+          "source": "infer"
+        }
+      ]
+    },
     "gemini-3.5-flash": {
       "id": "gemini-3.5-flash",
       "rates": [
@@ -20056,6 +20204,19 @@
         }
       ]
     },
+    "glm-5.3-cyber-abliterated": {
+      "id": "glm-5.3-cyber-abliterated",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.9,
+          "out": 1.8,
+          "cache_read": 0.135,
+          "cache_write": 0.9,
+          "source": "abliteratedllm"
+        }
+      ]
+    },
     "glm-5.3-fast": {
       "id": "glm-5.3-fast",
       "rates": [
@@ -20287,6 +20448,19 @@
           "cache_read": 0.168,
           "cache_write": 0.84,
           "source": "thinkingmachines"
+        }
+      ]
+    },
+    "glm-5.3-flash@apac": {
+      "id": "glm-5.3-flash@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.15,
+          "out": 0.5,
+          "cache_read": 0.03,
+          "cache_write": 0.15,
+          "source": "requesty"
         }
       ]
     },
@@ -20552,6 +20726,19 @@
           "cache_read": 0.2,
           "cache_write": 0.6,
           "source": "nano-gpt"
+        }
+      ]
+    },
+    "glm-5.3@apac": {
+      "id": "glm-5.3@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.26,
+          "cache_write": 1.4,
+          "source": "requesty"
         }
       ]
     },
@@ -23869,6 +24056,32 @@
           "cache_read": 0.25,
           "cache_write": 3.125,
           "source": "infer"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 5,
+          "out": 25,
+          "cache_read": 0.5,
+          "cache_write": 6.25,
+          "source": "infer"
+        }
+      ]
+    },
+    "gpt-5.6-sol@apac": {
+      "id": "gpt-5.6-sol@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 4.4,
+          "out": 22,
+          "cache_read": 0.44,
+          "cache_write": 5.5,
+          "tier_threshold": 272000,
+          "tier_in": 8.8,
+          "tier_out": 33,
+          "tier_cache_read": 0.88,
+          "tier_cache_write": 11,
+          "source": "requesty"
         }
       ]
     },
@@ -29696,6 +29909,14 @@
           "cache_read": 0.95,
           "cache_write": 0.95,
           "source": "requesty"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.8,
+          "out": 3.5,
+          "cache_read": 0.2,
+          "cache_write": 0.8,
+          "source": "requesty"
         }
       ]
     },
@@ -30287,6 +30508,19 @@
           "cache_read": 0.6,
           "cache_write": 6,
           "source": "inco"
+        }
+      ]
+    },
+    "kimi-k3@apac": {
+      "id": "kimi-k3@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 3,
+          "out": 15,
+          "cache_read": 0.3,
+          "cache_write": 3,
+          "source": "requesty"
         }
       ]
     },
@@ -36222,7 +36456,8 @@
           "cache_write": 0.7,
           "source": "huggingface"
         }
-      ]
+      ],
+      "first_party": true
     },
     "mistral-large-4@eu": {
       "id": "mistral-large-4@eu",
@@ -40194,6 +40429,14 @@
           "cache_read": 0.04,
           "cache_write": 0.07,
           "source": "wandb"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.06,
+          "out": 0.16,
+          "cache_read": 0.03,
+          "cache_write": 0.06,
+          "source": "modular"
         }
       ]
     },
@@ -40780,6 +41023,32 @@
         }
       ]
     },
+    "oathbreaker-deepseek-v4.1-flash": {
+      "id": "oathbreaker-deepseek-v4.1-flash",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.4,
+          "out": 1.2,
+          "cache_read": 0.05,
+          "cache_write": 0.4,
+          "source": "oathbreaker"
+        }
+      ]
+    },
+    "oathbreaker-deepseek-v4.1-flash-fast": {
+      "id": "oathbreaker-deepseek-v4.1-flash-fast",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.5,
+          "out": 1.5,
+          "cache_read": 0.05,
+          "cache_write": 0.5,
+          "source": "oathbreaker"
+        }
+      ]
+    },
     "oathbreaker-glm-5.3": {
       "id": "oathbreaker-glm-5.3",
       "rates": [
@@ -40787,6 +41056,14 @@
           "from": "2026-11-14",
           "in": 3,
           "out": 5,
+          "cache_read": 0.3,
+          "cache_write": 3,
+          "source": "oathbreaker"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 3,
+          "out": 4,
           "cache_read": 0.3,
           "cache_write": 3,
           "source": "oathbreaker"
@@ -40802,6 +41079,27 @@
           "out": 1.5,
           "cache_read": 0.05,
           "cache_write": 0.5,
+          "source": "oathbreaker"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.4,
+          "out": 1.2,
+          "cache_read": 0.05,
+          "cache_write": 0.4,
+          "source": "oathbreaker"
+        }
+      ]
+    },
+    "oathbreaker-kimi-k3.1-pro": {
+      "id": "oathbreaker-kimi-k3.1-pro",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 4.5,
+          "out": 9,
+          "cache_read": 0.45,
+          "cache_write": 4.5,
           "source": "oathbreaker"
         }
       ]
@@ -43306,6 +43604,14 @@
           "cache_read": 0,
           "cache_write": 0.125,
           "source": "azure"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.07,
+          "out": 0.14,
+          "cache_read": 0,
+          "cache_write": 0.07,
+          "source": "deepinfra"
         }
       ]
     },
@@ -44712,6 +45018,14 @@
           "cache_read": 0,
           "cache_write": 0.11,
           "source": "abacus"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.36,
+          "out": 0.4,
+          "cache_read": 0,
+          "cache_write": 0.36,
+          "source": "deepinfra"
         }
       ]
     },
@@ -44903,6 +45217,14 @@
           "cache_read": 0,
           "cache_write": 0.096,
           "source": "kilo"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.12,
+          "out": 0.24,
+          "cache_read": 0,
+          "cache_write": 0.12,
+          "source": "deepinfra"
         }
       ]
     },
@@ -58327,6 +58649,14 @@
           "cache_read": 0.0432,
           "cache_write": 2.16,
           "source": "abliteratedllm"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 1.08,
+          "out": 4.32,
+          "cache_read": 0.0216,
+          "cache_write": 1.08,
+          "source": "abliteratedllm"
         }
       ]
     },
@@ -58365,6 +58695,19 @@
           "out": 3.96,
           "cache_read": 0.234,
           "cache_write": 1.26,
+          "source": "abliteratedllm"
+        }
+      ]
+    },
+    "abliteratedllm\u0000glm-5.3-cyber-abliterated": {
+      "id": "glm-5.3-cyber-abliterated",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.9,
+          "out": 1.8,
+          "cache_read": 0.135,
+          "cache_write": 0.9,
           "source": "abliteratedllm"
         }
       ]
@@ -59591,6 +59934,20 @@
         }
       ]
     },
+    "aihubmix\u0000claude-fable-5-2": {
+      "id": "claude-fable-5-2",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 8.8,
+          "out": 44,
+          "cache_read": 0.22,
+          "cache_write": 11,
+          "cache_write_1h": 17.6,
+          "source": "aihubmix"
+        }
+      ]
+    },
     "aihubmix\u0000claude-haiku-4-5": {
       "id": "claude-haiku-4-5",
       "rates": [
@@ -60610,6 +60967,45 @@
         }
       ]
     },
+    "aihubmix\u0000gemini-4-carbon": {
+      "id": "gemini-4-carbon",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 2.2,
+          "out": 11,
+          "cache_read": 0.11,
+          "cache_write": 2.2,
+          "source": "aihubmix"
+        }
+      ]
+    },
+    "aihubmix\u0000gemini-4-hydrogen": {
+      "id": "gemini-4-hydrogen",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 1.5,
+          "out": 7.5,
+          "cache_read": 0.075,
+          "cache_write": 1.5,
+          "source": "aihubmix"
+        }
+      ]
+    },
+    "aihubmix\u0000gemini-4-neon": {
+      "id": "gemini-4-neon",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 3.3,
+          "out": 16.5,
+          "cache_read": 0.165,
+          "cache_write": 3.3,
+          "source": "aihubmix"
+        }
+      ]
+    },
     "aihubmix\u0000gemma-4-26b-a4b-it-free": {
       "id": "gemma-4-26b-a4b-it-free",
       "rates": [
@@ -60785,6 +61181,19 @@
         }
       ]
     },
+    "aihubmix\u0000gpt-4.1": {
+      "id": "gpt-4.1",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 2,
+          "out": 8,
+          "cache_read": 0.5,
+          "cache_write": 2,
+          "source": "aihubmix"
+        }
+      ]
+    },
     "aihubmix\u0000gpt-4.1-mini": {
       "id": "gpt-4.1-mini",
       "rates": [
@@ -60794,6 +61203,19 @@
           "out": 1.6,
           "cache_read": 0.1,
           "cache_write": 0.4,
+          "source": "aihubmix"
+        }
+      ]
+    },
+    "aihubmix\u0000gpt-4.1-nano": {
+      "id": "gpt-4.1-nano",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.1,
+          "out": 0.4,
+          "cache_read": 0.025,
+          "cache_write": 0.1,
           "source": "aihubmix"
         }
       ]
@@ -61126,6 +61548,60 @@
       "rates": [
         {
           "from": "2026-10-13",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "tier_threshold": 272000,
+          "tier_in": 4,
+          "tier_out": 15,
+          "tier_cache_read": 0.2,
+          "tier_cache_write": 5,
+          "source": "aihubmix"
+        }
+      ]
+    },
+    "aihubmix\u0000gpt-6.1-terra": {
+      "id": "gpt-6.1-terra",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 1,
+          "out": 5,
+          "cache_read": 0.05,
+          "cache_write": 1.25,
+          "tier_threshold": 272000,
+          "tier_in": 2,
+          "tier_out": 7.5,
+          "tier_cache_read": 0.1,
+          "tier_cache_write": 2.5,
+          "source": "aihubmix"
+        }
+      ]
+    },
+    "aihubmix\u0000gpt-6.2-astra": {
+      "id": "gpt-6.2-astra",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 10,
+          "tier_threshold": 272000,
+          "tier_in": 16,
+          "tier_out": 60,
+          "tier_cache_read": 0.8,
+          "tier_cache_write": 20,
+          "source": "aihubmix"
+        }
+      ]
+    },
+    "aihubmix\u0000gpt-6.2-sol": {
+      "id": "gpt-6.2-sol",
+      "rates": [
+        {
+          "from": "2026-11-29",
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
@@ -79588,6 +80064,19 @@
         }
       ]
     },
+    "berget\u0000kimi-k3.1-pro": {
+      "id": "kimi-k3.1-pro",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 3.2967,
+          "out": 10.989,
+          "cache_read": 0.98901,
+          "cache_write": 3.2967,
+          "source": "berget"
+        }
+      ]
+    },
     "berget\u0000llama-3.3-70b-instruct": {
       "id": "llama-3.3-70b-instruct",
       "rates": [
@@ -81720,6 +82209,19 @@
           "out": 8,
           "cache_read": 0.9,
           "cache_write": 3,
+          "source": "claudinio"
+        }
+      ]
+    },
+    "claudinio\u0000deepseek-v4.1-flash": {
+      "id": "deepseek-v4.1-flash",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.003,
+          "cache_write": 0.15,
           "source": "claudinio"
         }
       ]
@@ -87246,6 +87748,19 @@
         }
       ]
     },
+    "concentrate\u0000qwen3-14b": {
+      "id": "qwen3-14b",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.12,
+          "out": 0.24,
+          "cache_read": 0,
+          "cache_write": 0.12,
+          "source": "concentrate"
+        }
+      ]
+    },
     "concentrate\u0000qwen3-235b-a22b-instruct": {
       "id": "qwen3-235b-a22b-instruct",
       "rates": [
@@ -92001,6 +92516,19 @@
         }
       ]
     },
+    "crusoe\u0000deepseek-v4.1-flash": {
+      "id": "deepseek-v4.1-flash",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.29,
+          "out": 1.2,
+          "cache_read": 0.007,
+          "cache_write": 0.29,
+          "source": "crusoe"
+        }
+      ]
+    },
     "crusoe\u0000gemma-4-31b-it": {
       "id": "gemma-4-31b-it",
       "rates": [
@@ -92032,6 +92560,19 @@
       "rates": [
         {
           "from": "2026-08-27",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.26,
+          "cache_write": 1.4,
+          "source": "crusoe"
+        }
+      ]
+    },
+    "crusoe\u0000glm-5.3": {
+      "id": "glm-5.3",
+      "rates": [
+        {
+          "from": "2026-11-29",
           "in": 1.4,
           "out": 4.4,
           "cache_read": 0.26,
@@ -92122,6 +92663,19 @@
           "out": 2.4,
           "cache_read": 0.15,
           "cache_write": 0.3,
+          "source": "crusoe"
+        }
+      ]
+    },
+    "crusoe\u0000nvidia-nemotron-3.5-super-vl": {
+      "id": "nvidia-nemotron-3.5-super-vl",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.1,
+          "out": 0.4,
+          "cache_read": 0.08,
+          "cache_write": 0.1,
           "source": "crusoe"
         }
       ]
@@ -94332,6 +94886,45 @@
           "out": 0.5,
           "cache_read": 0.02,
           "cache_write": 0.15,
+          "source": "deepinfra"
+        }
+      ]
+    },
+    "deepinfra\u0000phi-4": {
+      "id": "phi-4",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.07,
+          "out": 0.14,
+          "cache_read": 0,
+          "cache_write": 0.07,
+          "source": "deepinfra"
+        }
+      ]
+    },
+    "deepinfra\u0000qwen2.5-72b-instruct": {
+      "id": "qwen2.5-72b-instruct",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.36,
+          "out": 0.4,
+          "cache_read": 0,
+          "cache_write": 0.36,
+          "source": "deepinfra"
+        }
+      ]
+    },
+    "deepinfra\u0000qwen3-14b": {
+      "id": "qwen3-14b",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.12,
+          "out": 0.24,
+          "cache_read": 0,
+          "cache_write": 0.12,
           "source": "deepinfra"
         }
       ]
@@ -108481,6 +109074,19 @@
         }
       ]
     },
+    "fortytwo\u0000nemotron-3.5-super-vl": {
+      "id": "nemotron-3.5-super-vl",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.15,
+          "out": 0.45,
+          "cache_read": 0.015,
+          "cache_write": 0.15,
+          "source": "fortytwo"
+        }
+      ]
+    },
     "fortytwo\u0000qwen3.8-27b": {
       "id": "qwen3.8-27b",
       "rates": [
@@ -110959,6 +111565,14 @@
           "out": 0.224,
           "cache_read": 0.022,
           "cache_write": 0.112,
+          "source": "gmicloud"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.091,
+          "out": 0.182,
+          "cache_read": 0.0182,
+          "cache_write": 0.091,
           "source": "gmicloud"
         }
       ]
@@ -115956,6 +116570,19 @@
         }
       ]
     },
+    "huggingface\u0000deepseek-tng-r1t2-chimera": {
+      "id": "deepseek-tng-r1t2-chimera",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 1,
+          "out": 2.625,
+          "cache_read": 0,
+          "cache_write": 1,
+          "source": "huggingface"
+        }
+      ]
+    },
     "huggingface\u0000deepseek-v3": {
       "id": "deepseek-v3",
       "rates": [
@@ -116346,6 +116973,14 @@
           "out": 0.238,
           "cache_read": 0,
           "cache_write": 0.142,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.154,
+          "out": 0.258,
+          "cache_read": 0,
+          "cache_write": 0.154,
           "source": "huggingface"
         }
       ]
@@ -117015,6 +117650,19 @@
         }
       ]
     },
+    "huggingface\u0000lfm2.5-24b-a2b": {
+      "id": "lfm2.5-24b-a2b",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.05,
+          "out": 0.7,
+          "cache_read": 0,
+          "cache_write": 0.05,
+          "source": "huggingface"
+        }
+      ]
+    },
     "huggingface\u0000ling-3.0-flash": {
       "id": "ling-3.0-flash",
       "rates": [
@@ -117628,6 +118276,19 @@
         }
       ]
     },
+    "huggingface\u0000qwen3-14b": {
+      "id": "qwen3-14b",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.1,
+          "out": 0.22,
+          "cache_read": 0,
+          "cache_write": 0.1,
+          "source": "huggingface"
+        }
+      ]
+    },
     "huggingface\u0000qwen3-235b-a22b": {
       "id": "qwen3-235b-a22b",
       "rates": [
@@ -118133,6 +118794,14 @@
           "out": 0.89,
           "cache_read": 0,
           "cache_write": 0.1,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.115,
+          "out": 0.861,
+          "cache_read": 0,
+          "cache_write": 0.115,
           "source": "huggingface"
         }
       ]
@@ -121512,6 +122181,19 @@
         }
       ]
     },
+    "infer\u0000gemini-3.1-pro-preview:official": {
+      "id": "gemini-3.1-pro-preview:official",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 2.5,
+          "out": 15,
+          "cache_read": 0.25,
+          "cache_write": 0.46875,
+          "source": "infer"
+        }
+      ]
+    },
     "infer\u0000gemini-3.8-flash:low-cost": {
       "id": "gemini-3.8-flash:low-cost",
       "rates": [
@@ -121547,6 +122229,14 @@
           "out": 12.5,
           "cache_read": 0.25,
           "cache_write": 3.125,
+          "source": "infer"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 5,
+          "out": 25,
+          "cache_read": 0.5,
+          "cache_write": 6.25,
           "source": "infer"
         }
       ]
@@ -124921,6 +125611,19 @@
           "out": 0.7485,
           "cache_read": 0.015,
           "cache_write": 0.1497,
+          "source": "jzstoken"
+        }
+      ]
+    },
+    "jzstoken\u0000deepseek-v4.1-flash-1017": {
+      "id": "deepseek-v4.1-flash-1017",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.0683,
+          "out": 0.273,
+          "cache_read": 0.0014,
+          "cache_write": 0.0683,
           "source": "jzstoken"
         }
       ]
@@ -130829,6 +131532,14 @@
           "out": 0.18,
           "cache_read": 0.025,
           "cache_write": 0.05,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.048,
+          "out": 0.173,
+          "cache_read": 0.024,
+          "cache_write": 0.048,
           "source": "kilo"
         }
       ]
@@ -138944,14 +139655,6 @@
           "out": 0.057,
           "cache_read": 0.035,
           "cache_write": 0.038,
-          "source": "kilo"
-        },
-        {
-          "from": "2026-11-28",
-          "in": 0.0425,
-          "out": 0.0625,
-          "cache_read": 0.03825,
-          "cache_write": 0.0425,
           "source": "kilo"
         }
       ]
@@ -151339,6 +152042,14 @@
           "cache_read": 0.125,
           "cache_write": 0.5,
           "source": "lyceum"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.33,
+          "out": 1.3,
+          "cache_read": 0.033,
+          "cache_write": 0.33,
+          "source": "lyceum"
         }
       ]
     },
@@ -151390,6 +152101,19 @@
           "out": 10,
           "cache_read": 0.2,
           "cache_write": 2,
+          "source": "lyceum"
+        }
+      ]
+    },
+    "lyceum\u0000minimax-m3.1-flash": {
+      "id": "minimax-m3.1-flash",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.075,
+          "cache_write": 0.3,
           "source": "lyceum"
         }
       ]
@@ -157523,6 +158247,19 @@
         }
       ]
     },
+    "modular\u0000glm-5.3": {
+      "id": "glm-5.3",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.26,
+          "cache_write": 1.4,
+          "source": "modular"
+        }
+      ]
+    },
     "modular\u0000minimax-m3": {
       "id": "minimax-m3",
       "rates": [
@@ -157545,6 +158282,45 @@
           "out": 0.6,
           "cache_read": 0.015,
           "cache_write": 0.15,
+          "source": "modular"
+        }
+      ]
+    },
+    "modular\u0000muse-glimmer-30b": {
+      "id": "muse-glimmer-30b",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.04,
+          "cache_write": 0.3,
+          "source": "modular"
+        }
+      ]
+    },
+    "modular\u0000nvidia-nemotron-3.5-lightning-30b-a3b": {
+      "id": "nvidia-nemotron-3.5-lightning-30b-a3b",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.06,
+          "out": 0.16,
+          "cache_read": 0.03,
+          "cache_write": 0.06,
+          "source": "modular"
+        }
+      ]
+    },
+    "modular\u0000qwen3.8-27b": {
+      "id": "qwen3.8-27b",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.45,
+          "out": 2.5,
+          "cache_read": 0.05,
+          "cache_write": 0.45,
           "source": "modular"
         }
       ]
@@ -167147,14 +167923,6 @@
           "out": 2.501,
           "cache_read": 0.042,
           "cache_write": 0.834,
-          "source": "nano-gpt"
-        },
-        {
-          "from": "2026-11-28",
-          "in": 0.7506,
-          "out": 2.2509,
-          "cache_read": 0.0378,
-          "cache_write": 0.7506,
           "source": "nano-gpt"
         }
       ]
@@ -179903,6 +180671,19 @@
         }
       ]
     },
+    "nvidia\u0000kimi-k3.1-pro": {
+      "id": "kimi-k3.1-pro",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "nvidia"
+        }
+      ]
+    },
     "nvidia\u0000laguna-xs-2.1": {
       "id": "laguna-xs-2.1",
       "rates": [
@@ -180259,6 +181040,19 @@
       "rates": [
         {
           "from": "2026-08-27",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "nvidia"
+        }
+      ]
+    },
+    "nvidia\u0000mistral-large-4-1t-a52b": {
+      "id": "mistral-large-4-1t-a52b",
+      "rates": [
+        {
+          "from": "2026-11-29",
           "in": 0,
           "out": 0,
           "cache_read": 0,
@@ -180865,6 +181659,32 @@
         }
       ]
     },
+    "oathbreaker\u0000oathbreaker-deepseek-v4.1-flash": {
+      "id": "oathbreaker-deepseek-v4.1-flash",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.4,
+          "out": 1.2,
+          "cache_read": 0.05,
+          "cache_write": 0.4,
+          "source": "oathbreaker"
+        }
+      ]
+    },
+    "oathbreaker\u0000oathbreaker-deepseek-v4.1-flash-fast": {
+      "id": "oathbreaker-deepseek-v4.1-flash-fast",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.5,
+          "out": 1.5,
+          "cache_read": 0.05,
+          "cache_write": 0.5,
+          "source": "oathbreaker"
+        }
+      ]
+    },
     "oathbreaker\u0000oathbreaker-glm-5.3": {
       "id": "oathbreaker-glm-5.3",
       "rates": [
@@ -180872,6 +181692,14 @@
           "from": "2026-11-14",
           "in": 3,
           "out": 5,
+          "cache_read": 0.3,
+          "cache_write": 3,
+          "source": "oathbreaker"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 3,
+          "out": 4,
           "cache_read": 0.3,
           "cache_write": 3,
           "source": "oathbreaker"
@@ -180887,6 +181715,27 @@
           "out": 1.5,
           "cache_read": 0.05,
           "cache_write": 0.5,
+          "source": "oathbreaker"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.4,
+          "out": 1.2,
+          "cache_read": 0.05,
+          "cache_write": 0.4,
+          "source": "oathbreaker"
+        }
+      ]
+    },
+    "oathbreaker\u0000oathbreaker-kimi-k3.1-pro": {
+      "id": "oathbreaker-kimi-k3.1-pro",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 4.5,
+          "out": 9,
+          "cache_read": 0.45,
+          "cache_write": 4.5,
           "source": "oathbreaker"
         }
       ]
@@ -186145,6 +186994,14 @@
           "cache_read": 0.1,
           "cache_write": 2,
           "source": "opencode"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 4,
+          "source": "opencode"
         }
       ]
     },
@@ -186157,6 +187014,14 @@
           "out": 10,
           "cache_read": 0.1,
           "cache_write": 2,
+          "source": "opencode"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 4,
           "source": "opencode"
         }
       ]
@@ -187868,6 +188733,14 @@
           "out": 10,
           "cache_read": 0.1,
           "cache_write": 2,
+          "source": "opencode-go"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 4,
           "source": "opencode-go"
         }
       ]
@@ -195628,6 +196501,14 @@
           "cache_read": 0.03,
           "cache_write": 0.03,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.075,
+          "out": 0.3,
+          "cache_read": 0.0375,
+          "cache_write": 0.075,
+          "source": "openrouter"
         }
       ]
     },
@@ -197344,6 +198225,14 @@
           "out": 8.4023,
           "cache_read": 0.2,
           "cache_write": 0.2403,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.253,
+          "out": 8.8,
+          "cache_read": 0.18,
+          "cache_write": 0.253,
           "source": "openrouter"
         }
       ]
@@ -199359,6 +200248,14 @@
           "cache_read": 0.1,
           "cache_write": 0.5,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.5,
+          "out": 2.15,
+          "cache_read": 0.1,
+          "cache_write": 0.5,
+          "source": "openrouter"
         }
       ]
     },
@@ -200929,6 +201826,14 @@
           "out": 0.125,
           "cache_read": 0.0765,
           "cache_write": 0.085,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.075,
+          "out": 0.11,
+          "cache_read": 0.067,
+          "cache_write": 0.075,
           "source": "openrouter"
         }
       ]
@@ -213551,6 +214456,25 @@
         }
       ]
     },
+    "requesty\u0000claude-haiku-5-5@apac": {
+      "id": "claude-haiku-5-5@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.11,
+          "out": 0.55,
+          "cache_read": 0.011,
+          "cache_write": 0.1375,
+          "cache_write_1h": 0.22,
+          "tier_threshold": 100000,
+          "tier_in": 0.55,
+          "tier_out": 2.75,
+          "tier_cache_read": 0.055,
+          "tier_cache_write": 0.6875,
+          "source": "requesty"
+        }
+      ]
+    },
     "requesty\u0000claude-haiku-5-5@eu": {
       "id": "claude-haiku-5-5@eu",
       "rates": [
@@ -213787,6 +214711,20 @@
         }
       ]
     },
+    "requesty\u0000claude-opus-4-8@apac": {
+      "id": "claude-opus-4-8@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 5.5,
+          "out": 27.5,
+          "cache_read": 0.55,
+          "cache_write": 6.875,
+          "cache_write_1h": 11,
+          "source": "requesty"
+        }
+      ]
+    },
     "requesty\u0000claude-opus-4-8@eu": {
       "id": "claude-opus-4-8@eu",
       "rates": [
@@ -213856,6 +214794,20 @@
         }
       ]
     },
+    "requesty\u0000claude-opus-5-5@apac": {
+      "id": "claude-opus-5-5@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 4.4,
+          "out": 22,
+          "cache_read": 0.22,
+          "cache_write": 5.5,
+          "cache_write_1h": 8.8,
+          "source": "requesty"
+        }
+      ]
+    },
     "requesty\u0000claude-opus-5-5@eu": {
       "id": "claude-opus-5-5@eu",
       "rates": [
@@ -213889,6 +214841,20 @@
           "cache_read": 0.22,
           "cache_write": 5.5,
           "cache_write_1h": 8.8,
+          "source": "requesty"
+        }
+      ]
+    },
+    "requesty\u0000claude-opus-5@apac": {
+      "id": "claude-opus-5@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 5.5,
+          "out": 27.5,
+          "cache_read": 0.55,
+          "cache_write": 6.875,
+          "cache_write_1h": 11,
           "source": "requesty"
         }
       ]
@@ -213993,6 +214959,20 @@
           "tier_cache_read": 0.6,
           "tier_cache_write": 8.25,
           "source": "requesty"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 3.3,
+          "out": 16.5,
+          "cache_read": 0.33,
+          "cache_write": 4.125,
+          "cache_write_1h": 6.6,
+          "tier_threshold": 200000,
+          "tier_in": 6.6,
+          "tier_out": 24.75,
+          "tier_cache_read": 0.6,
+          "tier_cache_write": 8.25,
+          "source": "requesty"
         }
       ]
     },
@@ -214004,6 +214984,20 @@
           "in": 3.3,
           "out": 16.5,
           "cache_read": 0.3,
+          "cache_write": 4.125,
+          "cache_write_1h": 6.6,
+          "tier_threshold": 200000,
+          "tier_in": 6.6,
+          "tier_out": 24.75,
+          "tier_cache_read": 0.6,
+          "tier_cache_write": 8.25,
+          "source": "requesty"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 3.3,
+          "out": 16.5,
+          "cache_read": 0.33,
           "cache_write": 4.125,
           "cache_write_1h": 6.6,
           "tier_threshold": 200000,
@@ -214058,6 +215052,15 @@
           "cache_write": 4.125,
           "cache_write_1h": 6.6,
           "source": "requesty"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 3.3,
+          "out": 16.5,
+          "cache_read": 0.33,
+          "cache_write": 4.125,
+          "cache_write_1h": 6.6,
+          "source": "requesty"
         }
       ]
     },
@@ -214069,6 +215072,15 @@
           "in": 3.3,
           "out": 16.5,
           "cache_read": 0.3,
+          "cache_write": 4.125,
+          "cache_write_1h": 6.6,
+          "source": "requesty"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 3.3,
+          "out": 16.5,
+          "cache_read": 0.33,
           "cache_write": 4.125,
           "cache_write_1h": 6.6,
           "source": "requesty"
@@ -214154,6 +215166,20 @@
         }
       ]
     },
+    "requesty\u0000claude-sonnet-5-5@apac": {
+      "id": "claude-sonnet-5-5@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 2.2,
+          "out": 11,
+          "cache_read": 0.11,
+          "cache_write": 2.75,
+          "cache_write_1h": 4.4,
+          "source": "requesty"
+        }
+      ]
+    },
     "requesty\u0000claude-sonnet-5-5@eu": {
       "id": "claude-sonnet-5-5@eu",
       "rates": [
@@ -214185,6 +215211,20 @@
           "in": 2.2,
           "out": 11,
           "cache_read": 0.11,
+          "cache_write": 2.75,
+          "cache_write_1h": 4.4,
+          "source": "requesty"
+        }
+      ]
+    },
+    "requesty\u0000claude-sonnet-5@apac": {
+      "id": "claude-sonnet-5@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 2.2,
+          "out": 11,
+          "cache_read": 0.22,
           "cache_write": 2.75,
           "cache_write_1h": 4.4,
           "source": "requesty"
@@ -214654,6 +215694,14 @@
           "in": 0.5,
           "out": 2,
           "cache_read": 0,
+          "cache_write": 0.5,
+          "source": "requesty"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.5,
+          "out": 3,
+          "cache_read": 0.05,
           "cache_write": 0.5,
           "source": "requesty"
         }
@@ -215226,6 +216274,19 @@
         }
       ]
     },
+    "requesty\u0000glm-5.3-flash@apac": {
+      "id": "glm-5.3-flash@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.15,
+          "out": 0.5,
+          "cache_read": 0.03,
+          "cache_write": 0.15,
+          "source": "requesty"
+        }
+      ]
+    },
     "requesty\u0000glm-5.3-flash@eu": {
       "id": "glm-5.3-flash@eu",
       "rates": [
@@ -215243,6 +216304,19 @@
           "out": 0.6,
           "cache_read": 0.07,
           "cache_write": 0.2,
+          "source": "requesty"
+        }
+      ]
+    },
+    "requesty\u0000glm-5.3@apac": {
+      "id": "glm-5.3@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.26,
+          "cache_write": 1.4,
           "source": "requesty"
         }
       ]
@@ -215827,6 +216901,24 @@
           "tier_out": 30,
           "tier_cache_read": 0.8,
           "tier_cache_write": 10,
+          "source": "requesty"
+        }
+      ]
+    },
+    "requesty\u0000gpt-5.6-sol@apac": {
+      "id": "gpt-5.6-sol@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 4.4,
+          "out": 22,
+          "cache_read": 0.44,
+          "cache_write": 5.5,
+          "tier_threshold": 272000,
+          "tier_in": 8.8,
+          "tier_out": 33,
+          "tier_cache_read": 0.88,
+          "tier_cache_write": 11,
           "source": "requesty"
         }
       ]
@@ -216795,6 +217887,14 @@
           "cache_read": 0.95,
           "cache_write": 0.95,
           "source": "requesty"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.8,
+          "out": 3.5,
+          "cache_read": 0.2,
+          "cache_write": 0.8,
+          "source": "requesty"
         }
       ]
     },
@@ -216925,6 +218025,19 @@
           "out": 10,
           "cache_read": 0.2,
           "cache_write": 2,
+          "source": "requesty"
+        }
+      ]
+    },
+    "requesty\u0000kimi-k3@apac": {
+      "id": "kimi-k3@apac",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 3,
+          "out": 15,
+          "cache_read": 0.3,
+          "cache_write": 3,
           "source": "requesty"
         }
       ]
@@ -217152,6 +218265,14 @@
           "in": 0.14,
           "out": 0.28,
           "cache_read": 0.0027,
+          "cache_write": 0.14,
+          "source": "requesty"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.14,
+          "out": 0.28,
+          "cache_read": 0.0028,
           "cache_write": 0.14,
           "source": "requesty"
         }
@@ -218467,6 +219588,24 @@
           "tier_out": 21.6,
           "tier_cache_read": 0.48,
           "tier_cache_write": 6,
+          "source": "ruapi"
+        }
+      ]
+    },
+    "ruapi\u0000gpt-6-luna": {
+      "id": "gpt-6-luna",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.12,
+          "out": 0.6,
+          "cache_read": 0.012,
+          "cache_write": 0.15,
+          "tier_threshold": 272000,
+          "tier_in": 0.24,
+          "tier_out": 0.9,
+          "tier_cache_read": 0.024,
+          "tier_cache_write": 0.3,
           "source": "ruapi"
         }
       ]
@@ -229602,6 +230741,19 @@
         }
       ]
     },
+    "tokenwatt\u0000qwen3.8-27b": {
+      "id": "qwen3.8-27b",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 0.06,
+          "out": 2,
+          "cache_read": 0.03,
+          "cache_write": 0.06,
+          "source": "tokenwatt"
+        }
+      ]
+    },
     "uberllm\u0000claude-haiku-4.5": {
       "id": "claude-haiku-4.5",
       "rates": [
@@ -230190,6 +231342,14 @@
           "out": 1.95,
           "cache_read": 0.28,
           "cache_write": 0.7,
+          "source": "uncensuredai"
+        },
+        {
+          "from": "2026-11-29",
+          "in": 0.39,
+          "out": 1.32,
+          "cache_read": 0.15,
+          "cache_write": 0.39,
           "source": "uncensuredai"
         }
       ]
@@ -240815,6 +241975,19 @@
         }
       ]
     },
+    "vivgrid\u0000glm-5.4": {
+      "id": "glm-5.4",
+      "rates": [
+        {
+          "from": "2026-11-29",
+          "in": 1.2,
+          "out": 4.2,
+          "cache_read": 0.3,
+          "cache_write": 1.2,
+          "source": "vivgrid"
+        }
+      ]
+    },
     "vivgrid\u0000gpt-5-mini": {
       "id": "gpt-5-mini",
       "rates": [
@@ -248778,6 +249951,7 @@
     "claude-haiku-4p5": "claude-haiku-4.5",
     "claude-haiku-4p5:thinking": "claude-haiku-4.5:thinking",
     "claude-haiku-5-5-latest": "claude-haiku-5-5",
+    "claude-haiku-5-5@apac-latest": "claude-haiku-5-5@apac",
     "claude-haiku-5-5@default-latest": "claude-haiku-5-5@default",
     "claude-haiku-5-5@eu-latest": "claude-haiku-5-5@eu",
     "claude-haiku-5-5@us-latest": "claude-haiku-5-5@us",
@@ -248825,6 +249999,7 @@
     "claude-opus-4-8-latest": "claude-opus-4-8",
     "claude-opus-4-8-think-latest": "claude-opus-4-8-think",
     "claude-opus-4-8:thinking": "claude-opus-4.8:thinking",
+    "claude-opus-4-8@apac-latest": "claude-opus-4-8@apac",
     "claude-opus-4-8@default-latest": "claude-opus-4-8@default",
     "claude-opus-4-8@eu-latest": "claude-opus-4-8@eu",
     "claude-opus-4-latest": "claude-opus-4",
@@ -248868,6 +250043,7 @@
     "claude-opus-5-5-fast-latest": "claude-opus-5-5-fast",
     "claude-opus-5-5-latest": "claude-opus-5-5",
     "claude-opus-5-5:low-cost-latest": "claude-opus-5-5:low-cost",
+    "claude-opus-5-5@apac-latest": "claude-opus-5-5@apac",
     "claude-opus-5-5@default-latest": "claude-opus-5-5@default",
     "claude-opus-5-5@eu-latest": "claude-opus-5-5@eu",
     "claude-opus-5-5@us-latest": "claude-opus-5-5@us",
@@ -248876,6 +250052,7 @@
     "claude-opus-5-thinking-latest": "claude-opus-5-thinking",
     "claude-opus-5.5-fast-latest": "claude-opus-5.5-fast",
     "claude-opus-5.5-latest": "claude-opus-5.5",
+    "claude-opus-5@apac-latest": "claude-opus-5@apac",
     "claude-opus-5@default-latest": "claude-opus-5@default",
     "claude-opus-5@eu-latest": "claude-opus-5@eu",
     "claude-opus-5@us-latest": "claude-opus-5@us",
@@ -248932,6 +250109,7 @@
     "claude-sonnet-5-5-latest": "claude-sonnet-5-5",
     "claude-sonnet-5-5:low-cost-latest": "claude-sonnet-5-5:low-cost",
     "claude-sonnet-5-5:thinking": "claude-sonnet-5.5:thinking",
+    "claude-sonnet-5-5@apac-latest": "claude-sonnet-5-5@apac",
     "claude-sonnet-5-5@default-latest": "claude-sonnet-5-5@default",
     "claude-sonnet-5-5@eu-latest": "claude-sonnet-5-5@eu",
     "claude-sonnet-5-5@us-latest": "claude-sonnet-5-5@us",
@@ -248940,6 +250118,7 @@
     "claude-sonnet-5.5-latest": "claude-sonnet-5.5",
     "claude-sonnet-5.5:thinking-latest": "claude-sonnet-5.5:thinking",
     "claude-sonnet-5:thinking-latest": "claude-sonnet-5:thinking",
+    "claude-sonnet-5@apac-latest": "claude-sonnet-5@apac",
     "claude-sonnet-5@default-latest": "claude-sonnet-5@default",
     "claude-sonnet-5@eu-latest": "claude-sonnet-5@eu",
     "claude-sonnet-5@us-latest": "claude-sonnet-5@us",
@@ -249825,6 +251004,7 @@
     "gemini-3-1-pro-preview-latest": "gemini-3-1-pro-preview",
     "gemini-3-1-pro-preview-low": "gemini-3.1-pro-preview-low",
     "gemini-3-1-pro-preview:low-cost": "gemini-3.1-pro-preview:low-cost",
+    "gemini-3-1-pro-preview:official": "gemini-3.1-pro-preview:official",
     "gemini-3-5-flash-latest": "gemini-3-5-flash",
     "gemini-3-5-flash-lite-latest": "gemini-3-5-flash-lite",
     "gemini-3-5-flash-lite@eu": "gemini-3.5-flash-lite@eu",
@@ -249871,6 +251051,7 @@
     "gemini-3.1-pro-preview-latest": "gemini-3.1-pro-preview",
     "gemini-3.1-pro-preview-low-latest": "gemini-3.1-pro-preview-low",
     "gemini-3.1-pro-preview:low-cost-latest": "gemini-3.1-pro-preview:low-cost",
+    "gemini-3.1-pro-preview:official-latest": "gemini-3.1-pro-preview:official",
     "gemini-3.5-flash-latest": "gemini-3.5-flash",
     "gemini-3.5-flash-lite-latest": "gemini-3.5-flash-lite",
     "gemini-3.5-flash-lite@eu-latest": "gemini-3.5-flash-lite@eu",
@@ -249910,6 +251091,7 @@
     "gemini-3p1-pro-preview-high": "gemini-3.1-pro-preview-high",
     "gemini-3p1-pro-preview-low": "gemini-3.1-pro-preview-low",
     "gemini-3p1-pro-preview:low-cost": "gemini-3.1-pro-preview:low-cost",
+    "gemini-3p1-pro-preview:official": "gemini-3.1-pro-preview:official",
     "gemini-3p5-flash": "gemini-3.5-flash",
     "gemini-3p5-flash-lite": "gemini-3.5-flash-lite",
     "gemini-3p5-flash-lite@eu": "gemini-3.5-flash-lite@eu",
@@ -250231,6 +251413,7 @@
     "glm-5-2:thinking": "glm-5.2:thinking",
     "glm-5-2@eu": "glm-5.2@eu",
     "glm-5-3-abliterated": "glm-5.3-abliterated",
+    "glm-5-3-cyber-abliterated": "glm-5.3-cyber-abliterated",
     "glm-5-3-fast": "glm-5.3-fast",
     "glm-5-3-flash-260828-latest": "glm-5-3-flash-260828",
     "glm-5-3-flash-abliterated": "glm-5.3-flash-abliterated",
@@ -250246,6 +251429,7 @@
     "glm-5-3-flash-uncensored-latest": "glm-5-3-flash-uncensored",
     "glm-5-3-flash:fast": "glm-5.3-flash:fast",
     "glm-5-3-flash:peft:262144": "glm-5.3-flash:peft:262144",
+    "glm-5-3-flash@apac": "glm-5.3-flash@apac",
     "glm-5-3-flash@eu": "glm-5.3-flash@eu",
     "glm-5-3-flashx": "glm-5.3-flashx",
     "glm-5-3-flashx-legal": "glm-5.3-flashx-legal",
@@ -250261,6 +251445,7 @@
     "glm-5-3:fast": "glm-5.3:fast",
     "glm-5-3:peft:262144": "glm-5.3:peft:262144",
     "glm-5-3:thinking": "glm-5.3:thinking",
+    "glm-5-3@apac": "glm-5.3@apac",
     "glm-5-3@eu": "glm-5.3@eu",
     "glm-5-3@us": "glm-5.3@us",
     "glm-5-4": "glm-5.4",
@@ -250304,6 +251489,7 @@
     "glm-5.2:thinking-latest": "glm-5.2:thinking",
     "glm-5.2@eu-latest": "glm-5.2@eu",
     "glm-5.3-abliterated-latest": "glm-5.3-abliterated",
+    "glm-5.3-cyber-abliterated-latest": "glm-5.3-cyber-abliterated",
     "glm-5.3-fast-latest": "glm-5.3-fast",
     "glm-5.3-flash-abliterated-latest": "glm-5.3-flash-abliterated",
     "glm-5.3-flash-apex-abliterated-latest": "glm-5.3-flash-apex-abliterated",
@@ -250317,6 +251503,7 @@
     "glm-5.3-flash-uncensored-latest": "glm-5.3-flash-uncensored",
     "glm-5.3-flash:fast-latest": "glm-5.3-flash:fast",
     "glm-5.3-flash:peft:262144-latest": "glm-5.3-flash:peft:262144",
+    "glm-5.3-flash@apac-latest": "glm-5.3-flash@apac",
     "glm-5.3-flash@eu-latest": "glm-5.3-flash@eu",
     "glm-5.3-flashx-latest": "glm-5.3-flashx",
     "glm-5.3-flashx-legal-latest": "glm-5.3-flashx-legal",
@@ -250332,6 +251519,7 @@
     "glm-5.3:fast-latest": "glm-5.3:fast",
     "glm-5.3:peft:262144-latest": "glm-5.3:peft:262144",
     "glm-5.3:thinking-latest": "glm-5.3:thinking",
+    "glm-5.3@apac-latest": "glm-5.3@apac",
     "glm-5.3@eu-latest": "glm-5.3@eu",
     "glm-5.3@us-latest": "glm-5.3@us",
     "glm-5.4-latest": "glm-5.4",
@@ -250371,6 +251559,7 @@
     "glm-5p2:thinking": "glm-5.2:thinking",
     "glm-5p2@eu": "glm-5.2@eu",
     "glm-5p3-abliterated": "glm-5.3-abliterated",
+    "glm-5p3-cyber-abliterated": "glm-5.3-cyber-abliterated",
     "glm-5p3-fast-latest": "glm-5p3-fast",
     "glm-5p3-flash-abliterated": "glm-5.3-flash-abliterated",
     "glm-5p3-flash-apex": "glm-5.3-flash-apex",
@@ -250385,6 +251574,7 @@
     "glm-5p3-flash-uncensored": "glm-5.3-flash-uncensored",
     "glm-5p3-flash:fast": "glm-5.3-flash:fast",
     "glm-5p3-flash:peft:262144": "glm-5.3-flash:peft:262144",
+    "glm-5p3-flash@apac": "glm-5.3-flash@apac",
     "glm-5p3-flash@eu": "glm-5.3-flash@eu",
     "glm-5p3-flashx": "glm-5.3-flashx",
     "glm-5p3-flashx-legal": "glm-5.3-flashx-legal",
@@ -250403,6 +251593,7 @@
     "glm-5p3:fast": "glm-5.3:fast",
     "glm-5p3:peft:262144": "glm-5.3:peft:262144",
     "glm-5p3:thinking": "glm-5.3:thinking",
+    "glm-5p3@apac": "glm-5.3@apac",
     "glm-5p3@eu": "glm-5.3@eu",
     "glm-5p3@us": "glm-5.3@us",
     "glm-5p4": "glm-5.4",
@@ -250684,6 +251875,7 @@
     "gpt-5-6-sol-latest": "gpt-5-6-sol",
     "gpt-5-6-sol-pro": "gpt-5.6-sol-pro",
     "gpt-5-6-sol:official": "gpt-5.6-sol:official",
+    "gpt-5-6-sol@apac": "gpt-5.6-sol@apac",
     "gpt-5-6-sol@eu": "gpt-5.6-sol@eu",
     "gpt-5-6-sol@us": "gpt-5.6-sol@us",
     "gpt-5-6-terra-fast": "gpt-5.6-terra-fast",
@@ -250757,6 +251949,7 @@
     "gpt-5.6-sol-latest": "gpt-5.6-sol",
     "gpt-5.6-sol-pro-latest": "gpt-5.6-sol-pro",
     "gpt-5.6-sol:official-latest": "gpt-5.6-sol:official",
+    "gpt-5.6-sol@apac-latest": "gpt-5.6-sol@apac",
     "gpt-5.6-sol@eu-latest": "gpt-5.6-sol@eu",
     "gpt-5.6-sol@us-latest": "gpt-5.6-sol@us",
     "gpt-5.6-terra-fast-latest": "gpt-5.6-terra-fast",
@@ -250817,6 +252010,7 @@
     "gpt-5p6-sol-fast": "gpt-5.6-sol-fast",
     "gpt-5p6-sol-pro": "gpt-5.6-sol-pro",
     "gpt-5p6-sol:official": "gpt-5.6-sol:official",
+    "gpt-5p6-sol@apac": "gpt-5.6-sol@apac",
     "gpt-5p6-sol@eu": "gpt-5.6-sol@eu",
     "gpt-5p6-sol@us": "gpt-5.6-sol@us",
     "gpt-5p6-terra": "gpt-5.6-terra",
@@ -251362,6 +252556,7 @@
     "kimi-k3.1-pro:peft:262144-latest": "kimi-k3.1-pro:peft:262144",
     "kimi-k3.1-pro@eu-latest": "kimi-k3.1-pro@eu",
     "kimi-k3:fast-latest": "kimi-k3:fast",
+    "kimi-k3@apac-latest": "kimi-k3@apac",
     "kimi-k3@eu-latest": "kimi-k3@eu",
     "kimi-k3@us-latest": "kimi-k3@us",
     "kimi-k3p1-pro": "kimi-k3.1-pro",
@@ -252467,12 +253662,21 @@
     "o4-mini-high-latest": "o4-mini-high",
     "o4-mini-latest": "o4-mini",
     "o4-mini@eu-latest": "o4-mini@eu",
+    "oathbreaker-deepseek-v4-1-flash": "oathbreaker-deepseek-v4.1-flash",
+    "oathbreaker-deepseek-v4-1-flash-fast": "oathbreaker-deepseek-v4.1-flash-fast",
+    "oathbreaker-deepseek-v4.1-flash-fast-latest": "oathbreaker-deepseek-v4.1-flash-fast",
+    "oathbreaker-deepseek-v4.1-flash-latest": "oathbreaker-deepseek-v4.1-flash",
+    "oathbreaker-deepseek-v4p1-flash": "oathbreaker-deepseek-v4.1-flash",
+    "oathbreaker-deepseek-v4p1-flash-fast": "oathbreaker-deepseek-v4.1-flash-fast",
     "oathbreaker-glm-5-3": "oathbreaker-glm-5.3",
     "oathbreaker-glm-5-3-flash": "oathbreaker-glm-5.3-flash",
     "oathbreaker-glm-5.3-flash-latest": "oathbreaker-glm-5.3-flash",
     "oathbreaker-glm-5.3-latest": "oathbreaker-glm-5.3",
     "oathbreaker-glm-5p3": "oathbreaker-glm-5.3",
     "oathbreaker-glm-5p3-flash": "oathbreaker-glm-5.3-flash",
+    "oathbreaker-kimi-k3-1-pro": "oathbreaker-kimi-k3.1-pro",
+    "oathbreaker-kimi-k3.1-pro-latest": "oathbreaker-kimi-k3.1-pro",
+    "oathbreaker-kimi-k3p1-pro": "oathbreaker-kimi-k3.1-pro",
     "olafangensan-glm-4-7-flash-heretic": "olafangensan-glm-4.7-flash-heretic",
     "olafangensan-glm-4.7-flash-heretic-latest": "olafangensan-glm-4.7-flash-heretic",
     "olafangensan-glm-4p7-flash-heretic": "olafangensan-glm-4.7-flash-heretic",
