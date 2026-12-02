@@ -25,7 +25,8 @@ const replayGap = time.Second
 // when available. Older turns retain a separately labelled token_count fallback.
 type Codex struct {
 	root string
-	// extra holds the shared homes of T3 Code codex instances
+	// extra holds the homes agent hosts such as T3 Code, Orca and Paradev run
+	// codex under
 	extra []string
 }
 
@@ -34,7 +35,7 @@ func NewCodex() *Codex {
 	// an explicit CODEX_HOME means exactly that home, as it does for codex
 	if os.Getenv("CODEX_HOME") == "" {
 		if home := homeDir(); home != "" {
-			c.extra = t3CodexHomes(home)
+			c.extra = append(t3CodexHomes(home), hostCodexHomes(home)...)
 		}
 	}
 	return c

@@ -62,7 +62,7 @@ func cmdReport(cmd string, args []string) int {
 	if len(opts.imports) > 0 {
 		res.Import(imported)
 	}
-	lineage, lineageErr := projectmeta.LoadT3ProjectLineage(ctx)
+	lineage, lineageErr := projectmeta.LoadProjectLineage(ctx)
 
 	g := report.Daily
 	switch cmd {

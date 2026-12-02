@@ -125,3 +125,58 @@ func TestCodexFollowsT3CodeInstanceHomes(t *testing.T) {
 		t.Fatalf("explicit CODEX_HOME picked up t3 homes: %v", roots)
 	}
 }
+
+func TestClaudeFollowsAgentHostAccountHomes(t *testing.T) {
+	home := t.TempDir()
+	orca := filepath.Join(home, "orca-data")
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("CLAUDE_CONFIG_DIRS", "")
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	t.Setenv("T3CODE_HOME", filepath.Join(home, "no-t3"))
+	t.Setenv("ORCA_USER_DATA_PATH", orca)
+	first := claudeLine("message-a", "request-a", "claude-sonnet-4", "2026-09-01T10:00:00Z", 100, 30, 0, 0)
+	// a paradev account and an orca account, which also holds a copy of the first call
+	writeFile(t, filepath.Join(home, ".claude-work", "projects", "p", "a.jsonl"), first)
+	writeFile(t, filepath.Join(orca, "claude-profiles", "acct", "home", "projects", "p", "b.jsonl"),
+		first+"\n"+claudeLine("message-b", "request-b", "claude-sonnet-4", "2026-09-01T11:00:00Z", 50, 40, 0, 0))
+	// claude squad's state dir shares the prefix but is not a config dir
+	writeFile(t, filepath.Join(home, ".claude-squad", "state.json"), `{}`)
+	r, err := Run(context.Background(), []Scanner{NewClaude()})
+	if err != nil || len(r.Turns) != 2 || r.Duplicates != 1 || totalOut(r.Turns) != 70 {
+		t.Fatalf("want both account homes counted once, got %+v, dup = %d, err = %v", r.Turns, r.Duplicates, err)
+	}
+	t.Setenv("CLAUDE_CONFIG_DIR", filepath.Join(home, "missing"))
+	if roots := NewClaude().Roots(); len(roots) != 0 {
+		t.Fatalf("explicit override picked up host homes: %v", roots)
+	}
+}
+
+func TestCodexFollowsAgentHostAccountHomes(t *testing.T) {
+	home := t.TempDir()
+	orca := filepath.Join(home, "orca-data")
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("CODEX_HOME", "")
+	t.Setenv("T3CODE_HOME", filepath.Join(home, "no-t3"))
+	t.Setenv("ORCA_USER_DATA_PATH", orca)
+	for _, dir := range []string{
+		filepath.Join(home, ".codex", "sessions"),
+		filepath.Join(home, ".codex-work", "sessions"),
+		filepath.Join(home, ".codex-empty"),
+		filepath.Join(orca, "codex-accounts", "acct", "home", "archived_sessions"),
+		filepath.Join(orca, "codex-runtime-home", "home", "sessions"),
+	} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if roots := NewCodex().Roots(); len(roots) != 4 {
+		t.Fatalf("roots = %v, want the default, paradev and both orca homes", roots)
+	}
+	t.Setenv("CODEX_HOME", filepath.Join(home, ".codex"))
+	if roots := NewCodex().Roots(); len(roots) != 1 {
+		t.Fatalf("explicit CODEX_HOME picked up host homes: %v", roots)
+	}
+}
