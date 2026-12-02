@@ -120,16 +120,7 @@ func t3StateDBPath() (string, error) {
 
 func loadT3ProjectLineage(ctx context.Context, dbPath string) (model.ProjectLineage, error) {
 	lineage := emptyLineage()
-	uriPath := filepath.ToSlash(dbPath)
-	if filepath.VolumeName(dbPath) != "" && !strings.HasPrefix(uriPath, "/") {
-		uriPath = "/" + uriPath
-	}
-	dsn := (&url.URL{
-		Scheme:   "file",
-		Path:     uriPath,
-		RawQuery: "mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(3000)",
-	}).String()
-	db, err := sql.Open("sqlite", dsn)
+	db, err := openReadOnly(dbPath)
 	if err != nil {
 		return lineage, fmt.Errorf("open T3 project metadata: %w", err)
 	}
@@ -160,7 +151,7 @@ func readT3WorktreeRoots(ctx context.Context, db *sql.DB) (map[string]string, er
 	if err := collectT3WorktreeRoots(ctx, db, t3WorktreeRootsQuery, candidates); err != nil {
 		return nil, err
 	}
-	if ok, err := t3TableExists(ctx, db, "orchestration_v2_projection_threads"); err != nil {
+	if ok, err := tableExists(ctx, db, "orchestration_v2_projection_threads"); err != nil {
 		return nil, err
 	} else if ok {
 		if err := collectT3WorktreeRoots(ctx, db, t3V2WorktreeRootsQuery, candidates); err != nil {
@@ -263,14 +254,29 @@ func cleanAbsolutePath(value string) (string, bool) {
 	return filepath.Clean(value), true
 }
 
-func t3TableExists(ctx context.Context, db *sql.DB, name string) (bool, error) {
+// openReadOnly opens a host's SQLite database without ever writing to it or
+// creating it.
+func openReadOnly(dbPath string) (*sql.DB, error) {
+	uriPath := filepath.ToSlash(dbPath)
+	if filepath.VolumeName(dbPath) != "" && !strings.HasPrefix(uriPath, "/") {
+		uriPath = "/" + uriPath
+	}
+	dsn := (&url.URL{
+		Scheme:   "file",
+		Path:     uriPath,
+		RawQuery: "mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(3000)",
+	}).String()
+	return sql.Open("sqlite", dsn)
+}
+
+func tableExists(ctx context.Context, db *sql.DB, name string) (bool, error) {
 	var found int
 	err := db.QueryRowContext(ctx, `SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`, name).Scan(&found)
 	if err == sql.ErrNoRows {
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("inspect T3 metadata tables: %w", err)
+		return false, fmt.Errorf("inspect metadata tables: %w", err)
 	}
 	return true, nil
 }
@@ -280,7 +286,7 @@ func t3TableExists(ctx context.Context, db *sql.DB, name string) (bool, error) {
 // to Linux keeps its Windows spelling for the report to normalise.
 func readT3MovedRoots(ctx context.Context, db *sql.DB) (map[string]string, error) {
 	moved := make(map[string]string)
-	if ok, err := t3TableExists(ctx, db, "orchestration_events"); err != nil || !ok {
+	if ok, err := tableExists(ctx, db, "orchestration_events"); err != nil || !ok {
 		return moved, err
 	}
 	rows, err := db.QueryContext(ctx, t3ProjectRootEventsQuery)

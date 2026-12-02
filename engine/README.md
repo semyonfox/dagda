@@ -106,8 +106,10 @@ report. Every other report covers all history unless filtered.
 
 Project grouping normalizes path separators. An exact Codex session link from
 an active T3 project takes precedence; otherwise live Git metadata groups nested
-CWDs and linked worktrees under the main checkout. Unambiguous T3 worktree
-metadata can also recover deleted worktrees. Unknown or ambiguous paths stay
+CWDs and linked worktrees under the main checkout. Unambiguous worktree
+records from T3 Code, Paradev, Emdash, Vibe Kanban and Claude Squad also
+recover deleted, archived or paused worktrees. A worktree two hosts place in
+different repos stays separate. Unknown or ambiguous paths stay
 separate rather than being guessed together. JSON project rows retain their
 recorded CWDs in `project_paths`.
 

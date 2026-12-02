@@ -53,6 +53,7 @@ func NewClaude() *Claude {
 			}
 			candidates = []string{filepath.Join(xdg, "claude"), filepath.Join(home, ".claude")}
 			candidates = append(candidates, t3ClaudeHomes(home)...)
+			candidates = append(candidates, hostClaudeHomes(home)...)
 		}
 	}
 	c := &Claude{}
