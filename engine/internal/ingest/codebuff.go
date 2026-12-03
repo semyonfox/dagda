@@ -8,7 +8,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -257,10 +256,10 @@ func parseFlexibleTime(raw json.RawMessage) time.Time {
 	return time.Time{}
 }
 
-var codebuffChatStamp = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2})(.*)$`)
+var codebuffChatStamp = lazyRegexp(`^(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2})(.*)$`)
 
 func codebuffChatTime(id string) time.Time {
-	match := codebuffChatStamp.FindStringSubmatch(id)
+	match := codebuffChatStamp().FindStringSubmatch(id)
 	if len(match) == 5 {
 		return parseTime(match[1] + ":" + match[2] + ":" + match[3] + match[4])
 	}

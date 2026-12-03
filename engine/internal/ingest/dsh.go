@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -25,7 +24,7 @@ const (
 	dshMaxFrameBytes = 64 << 20
 )
 
-var dshSessionName = regexp.MustCompile(`^session(?:\.v([0-9]+))?\.jsonl(\.zstd)?$`)
+var dshSessionName = lazyRegexp(`^session(?:\.v([0-9]+))?\.jsonl(\.zstd)?$`)
 
 // DSH reads DeepSeek Harness's versioned JSONL session store.
 type DSH struct{ root string }
@@ -76,7 +75,7 @@ func (d *DSH) Scan(ctx context.Context, emit func(model.Turn)) error {
 		if entry.IsDir() {
 			return nil
 		}
-		match := dshSessionName.FindStringSubmatch(entry.Name())
+		match := dshSessionName().FindStringSubmatch(entry.Name())
 		if match == nil {
 			return nil
 		}

@@ -6,6 +6,7 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"sync"
 )
 
 // commandDirPatterns find where a tool call explicitly worked: a cd, a tool's
@@ -19,14 +20,20 @@ import (
 // input, and patch inputs run to megabytes. Checking the literal first skips
 // almost all of them without changing what matches.
 var commandDirPatterns = []struct {
-	re      *regexp.Regexp
+	re      func() *regexp.Regexp
 	file    bool
 	needles []string
 }{
-	{re: regexp.MustCompile("(?:^|[\\s;&|(\"'`])cd\\s+[\"']?((?:/|~/)[^\\s\"';&|)`\\\\]*)"), needles: []string{"cd"}},
-	{re: regexp.MustCompile("\\bgit\\s+-C\\s+[\"']?((?:/|~/)[^\\s\"';&|)`\\\\]*)"), needles: []string{"-C"}},
-	{re: regexp.MustCompile("\\b(?:make|pnpm|npm)\\s+(?:-C|--dir|--prefix)\\s+[\"']?((?:/|~/)[^\\s\"';&|)`\\\\]*)"), needles: []string{"-C", "--dir", "--prefix"}},
-	{re: regexp.MustCompile(`\*\*\* (?:Add|Update|Delete) File:\s*((?:/|~/)[^\s\\]+)`), file: true, needles: []string{"*** "}},
+	{re: lazyRegexp("(?:^|[\\s;&|(\"'`])cd\\s+[\"']?((?:/|~/)[^\\s\"';&|)`\\\\]*)"), needles: []string{"cd"}},
+	{re: lazyRegexp("\\bgit\\s+-C\\s+[\"']?((?:/|~/)[^\\s\"';&|)`\\\\]*)"), needles: []string{"-C"}},
+	{re: lazyRegexp("\\b(?:make|pnpm|npm)\\s+(?:-C|--dir|--prefix)\\s+[\"']?((?:/|~/)[^\\s\"';&|)`\\\\]*)"), needles: []string{"-C", "--dir", "--prefix"}},
+	{re: lazyRegexp(`\*\*\* (?:Add|Update|Delete) File:\s*((?:/|~/)[^\s\\]+)`), file: true, needles: []string{"*** "}},
+}
+
+// lazyRegexp compiles a pattern on first use. Package-level patterns compiled
+// at init would cost every run, including statusline, which never parses a log.
+func lazyRegexp(expr string) func() *regexp.Regexp {
+	return sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(expr) })
 }
 
 func containsAny(text string, needles []string) bool {
@@ -41,7 +48,7 @@ func containsAny(text string, needles []string) bool {
 // workdirPattern finds a shell's starting directory written inline, as Codex's
 // code mode does in JavaScript. A cd inside the command moves on from it, so it
 // only counts when the command names no location of its own.
-var workdirPattern = regexp.MustCompile(`(?:"workdir"|\bworkdir)\s*:\s*["']((?:/|~/)[^"'\n\\]*)["']`)
+var workdirPattern = lazyRegexp(`(?:"workdir"|\bworkdir)\s*:\s*["']((?:/|~/)[^"'\n\\]*)["']`)
 
 // shellArgs is a shell tool's JSON arguments. Codex writes the command as a
 // string or as an argv list.
@@ -71,7 +78,7 @@ func commandDir(input, home string) string {
 	if !strings.Contains(input, "workdir") {
 		return ""
 	}
-	if m := workdirPattern.FindAllStringSubmatch(input, -1); len(m) > 0 {
+	if m := workdirPattern().FindAllStringSubmatch(input, -1); len(m) > 0 {
 		return expandHomeDir(m[len(m)-1][1], home)
 	}
 	return ""
@@ -110,7 +117,7 @@ func locationIn(text, home string) string {
 		if !containsAny(text, p.needles) {
 			continue
 		}
-		for _, m := range p.re.FindAllStringSubmatchIndex(text, -1) {
+		for _, m := range p.re().FindAllStringSubmatchIndex(text, -1) {
 			if m[2] < bestAt {
 				continue
 			}

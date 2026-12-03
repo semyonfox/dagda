@@ -6,7 +6,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -101,8 +100,8 @@ func scanLegacyClineTasks(ctx context.Context, roots []string, agent model.Agent
 }
 
 var (
-	clineModelTag  = regexp.MustCompile(`<model>([^<]+)</model>`)
-	clineWorkspace = regexp.MustCompile(`Current Workspace Directory \(([^)]+)\)`)
+	clineModelTag  = lazyRegexp(`<model>([^<]+)</model>`)
+	clineWorkspace = lazyRegexp(`Current Workspace Directory \(([^)]+)\)`)
 )
 
 func scanLegacyClineTask(taskDir string, agent model.Agent, rooSemantics bool) []model.Turn {
@@ -204,12 +203,12 @@ func legacyClineHistoryMeta(taskDir string) (modelID, project string) {
 		}
 		for _, block := range message.Content {
 			if modelID == "" {
-				if match := clineModelTag.FindStringSubmatch(block.Text); len(match) == 2 {
+				if match := clineModelTag().FindStringSubmatch(block.Text); len(match) == 2 {
 					modelID = strings.TrimSpace(match[1])
 				}
 			}
 			if project == "" {
-				if match := clineWorkspace.FindStringSubmatch(block.Text); len(match) == 2 {
+				if match := clineWorkspace().FindStringSubmatch(block.Text); len(match) == 2 {
 					project = strings.TrimSpace(match[1])
 				}
 			}

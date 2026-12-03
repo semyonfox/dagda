@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"os"
 	"strings"
 	"testing"
@@ -221,5 +222,23 @@ func TestStatuslineCorruptSnapshotOverwritten(t *testing.T) {
 	saved, err := ingest.ReadPlanSnapshot(dir, model.AgentClaude)
 	if err != nil || len(saved) != 2 {
 		t.Fatalf("snapshot not replaced: %+v, %v", saved, err)
+	}
+}
+
+// the steady state of the hook: the same windows again with a fresh
+// snapshot on disk, so nothing is written
+func BenchmarkStatusline(b *testing.B) {
+	dir := b.TempDir()
+	input := []byte(statuslineDocExample)
+	if _, err := recordStatusline(bytes.NewReader(input), dir, statuslineNow); err != nil {
+		b.Fatal(err)
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		windows, err := recordStatusline(bytes.NewReader(input), dir, statuslineNow)
+		if err != nil || formatStatusline(windows, statuslineNow) == "" {
+			b.Fatalf("windows=%v err=%v", windows, err)
+		}
 	}
 }

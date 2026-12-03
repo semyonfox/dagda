@@ -20,6 +20,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -363,14 +364,14 @@ func (tbl *Table) Canonical(model, provider string) (string, bool) {
 		return id, false
 	}
 	candidate := id
-	if i := strings.IndexByte(id, ':'); i > 0 && localSizeTag.MatchString(id[i+1:]) {
+	if i := strings.IndexByte(id, ':'); i > 0 && localSizeTag().MatchString(id[i+1:]) {
 		candidate = id[:i] + "-" + id[i+1:]
 		if known(candidate) {
 			return candidate, true
 		}
 	}
 	// a recognised quantisation tag uses the base model's cloud rate
-	if loc := quantSuffix.FindStringIndex(candidate); loc != nil {
+	if loc := quantSuffix().FindStringIndex(candidate); loc != nil {
 		if base := candidate[:loc[0]]; known(base) {
 			return base, true
 		}
@@ -378,9 +379,15 @@ func (tbl *Table) Canonical(model, provider string) (string, bool) {
 	return id, false
 }
 
+// compiled on first use, so commands that never price anything skip the work
+// at startup
 var (
-	localSizeTag = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?[bm](-|$)`)
-	quantSuffix  = regexp.MustCompile(`-(q[2-8](_[01]|_k(_[sml])?)?|iq[1-4]_(xxs|xs|s|m|nl)|f16|fp16|bf16)$`)
+	localSizeTag = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`^[0-9]+(\.[0-9]+)?[bm](-|$)`)
+	})
+	quantSuffix = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`-(q[2-8](_[01]|_k(_[sml])?)?|iq[1-4]_(xxs|xs|s|m|nl)|f16|fp16|bf16)$`)
+	})
 )
 
 // Lookup resolves a model (and optional provider) to the rate in force at t.
