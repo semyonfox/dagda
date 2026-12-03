@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.0 (2026-12-03)
+
+- The Claude Code status line hook runs in about half the time as
+  `dagda-statusline`, a small binary that ships next to `dagda` in the
+  release archives and the npm package. Set `"command": "dagda-statusline"`
+  in `~/.claude/settings.json`. `dagda statusline` still works. Through npm
+  the Node launcher costs about 17 ms a render, so a release binary on `PATH`
+  is the fast route.
+- Count Claude Code and Codex usage that Orca and Paradev keep under
+  per-account config dirs. Worktree records from Paradev, Emdash, Vibe Kanban
+  and Claude Squad now group usage under its repo after the worktree is gone,
+  as T3 Code's already did.
+- A reader that crashes on one log file now prints a warning naming the file
+  instead of quietly dropping its usage, and that scan is not cached.
+- Reading Claude Code transcripts takes about a fifth less time and memory,
+  and every command starts a little faster.
+- Model pricing refreshed.
+
 ## 0.5.0 (2026-11-28)
 
 - Combine machines without counting copied sessions twice. `dagda export`
