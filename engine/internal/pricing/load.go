@@ -105,7 +105,7 @@ func applyOverride(tbl *Table) {
 		return
 	}
 	for id, m := range f.Models {
-		if m == nil || len(m.Rates) == 0 {
+		if m == nil || len(m.Rates) == 0 || hasNegativeRate(m) {
 			continue
 		}
 		m.ID = id
@@ -124,7 +124,7 @@ func applyOverride(tbl *Table) {
 		}
 	}
 	for key, m := range f.ByProvider {
-		if m == nil || len(m.Rates) == 0 {
+		if m == nil || len(m.Rates) == 0 || hasNegativeRate(m) {
 			continue
 		}
 		sortRates(m)

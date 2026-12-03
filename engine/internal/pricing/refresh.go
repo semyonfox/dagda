@@ -111,15 +111,33 @@ func parseDataset(raw []byte) (fileFormat, bool) {
 				if r.From.IsZero() {
 					return fileFormat{}, false
 				}
-				for _, v := range []float64{r.In, r.Out, r.CacheRead, r.CacheWrite, r.CacheWrite1h, r.TierIn, r.TierOut, r.TierCacheRead, r.TierCacheWrite} {
-					if v < 0 {
-						return fileFormat{}, false
-					}
-				}
+			}
+			if hasNegativeRate(m) {
+				return fileFormat{}, false
 			}
 		}
 	}
 	return f, true
+}
+
+// hasNegativeRate reports a rate no price source can mean, so a downloaded
+// dataset and a user's own price file reject the same values
+func hasNegativeRate(m *Model) bool {
+	for _, r := range m.Rates {
+		for _, v := range []float64{r.In, r.Out, r.CacheRead, r.CacheWrite, r.CacheWrite1h, r.TierIn, r.TierOut, r.TierCacheRead, r.TierCacheWrite} {
+			if v < 0 {
+				return true
+			}
+		}
+		if o := r.OffPeak; o != nil {
+			for _, v := range []float64{o.In, o.Out, o.CacheRead, o.CacheWrite} {
+				if v < 0 {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // datasetAt returns the refreshed dataset at path when it is valid and not

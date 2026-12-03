@@ -5,6 +5,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestVercelSnapshotUsesActualSingleGroupingContract(t *testing.T) {
@@ -35,5 +36,21 @@ func TestVercelRejectsMixedSnapshotsAndOverflowWithoutPartialTotals(t *testing.T
 		if err == nil || emitted != 0 {
 			t.Fatalf("partial/overflow report accepted: %v %d", err, emitted)
 		}
+	}
+}
+
+func TestVercelDayRowKeepsItsCalendarDayWestOfUTC(t *testing.T) {
+	old := time.Local
+	time.Local = time.FixedZone("UTC-7", -7*60*60)
+	t.Cleanup(func() { time.Local = old })
+
+	path := filepath.Join(t.TempDir(), "report.json")
+	writeFile(t, path, `{"results":[{"day":"2026-09-01","input_tokens":100,"output_tokens":10}]}`)
+	turns := scan(t, &VercelGateway{path: path})
+	if len(turns) != 1 {
+		t.Fatalf("turns = %d, want 1", len(turns))
+	}
+	if got := turns[0].Timestamp.In(time.Local).Format("2006-01-02"); got != "2026-09-01" {
+		t.Errorf("local day = %s, want 2026-09-01", got)
 	}
 }

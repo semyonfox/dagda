@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A negative rate in `~/.dagda/pricing.json` is ignored, like the downloaded
+  price data already ignores one, so a typo can't pull a total below zero.
+- Vercel AI Gateway rows grouped by day stay on their labelled day. West of
+  UTC they used to land on the day before.
+
 ## 0.6.0 (2026-12-03)
 
 - The Claude Code status line hook runs in about half the time as

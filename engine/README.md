@@ -333,7 +333,7 @@ packages plus the npm launcher into `engine/dist/npm`. Publishing is separate;
 use the local binary to test this checkout. Distributed packages include the MIT
 licence notice.
 
-The [provider inventory](../docs/provider-inventory.md) describes all 42 audited adapters.
+The [provider inventory](../docs/provider-inventory.md) describes all 43 audited adapters.
 The [contributor map](../docs/development.md) points to the CLI, ingest,
 reporting and pricing packages.
 
