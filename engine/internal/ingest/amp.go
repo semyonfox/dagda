@@ -129,12 +129,9 @@ func (a *Amp) Scan(ctx context.Context, emit func(model.Turn)) error {
 			return err
 		}
 	}
-	for _, turn := range mapFiles(ctx, paths, func(path string) []model.Turn {
+	return errors.Join(scanErr, mapFiles(ctx, paths, func(path string) []model.Turn {
 		return cachedParsedFile(ctx, path, "amp-thread-v1", func() []model.Turn { return scanAmpThread(path) })
-	}) {
-		emit(turn)
-	}
-	return scanErr
+	}, emit))
 }
 
 func scanAmpThread(path string) []model.Turn {

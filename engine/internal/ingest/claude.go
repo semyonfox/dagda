@@ -180,16 +180,13 @@ func (c *Claude) Scan(ctx context.Context, emit func(model.Turn)) error {
 			return err
 		}
 	}
-	turns := mapFiles(ctx, paths, func(path string) []model.Turn {
+	panicked := mapFiles(ctx, paths, func(path string) []model.Turn {
 		subagent := strings.Contains(filepath.ToSlash(path), "/subagents/")
 		return cachedParsedFile(ctx, path, "claude-jsonl-v1", func() []model.Turn {
 			return c.scanFile(path, subagent)
 		})
-	})
-	for _, t := range turns {
-		emit(t)
-	}
-	return errors.Join(scanErrors...)
+	}, emit)
+	return errors.Join(append(scanErrors, panicked)...)
 }
 
 func globJSONL(pattern string) []string {

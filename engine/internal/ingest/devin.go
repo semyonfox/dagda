@@ -105,10 +105,7 @@ func (d *Devin) Scan(ctx context.Context, emit func(model.Turn)) error {
 			paths = append(paths, filepath.Join(d.root, "transcripts", e.Name()))
 		}
 	}
-	for _, turn := range mapFiles(ctx, paths, func(path string) []model.Turn { return scanDevinTranscript(path, sessions) }) {
-		emit(turn)
-	}
-	return nil
+	return mapFiles(ctx, paths, func(path string) []model.Turn { return scanDevinTranscript(path, sessions) }, emit)
 }
 
 func scanDevinTranscript(path string, sessions map[string]devinSession) []model.Turn {

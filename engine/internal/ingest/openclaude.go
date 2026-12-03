@@ -75,10 +75,7 @@ func (o *OpenClaude) Scan(ctx context.Context, emit func(model.Turn)) error {
 	if err != nil {
 		return err
 	}
-	for _, turn := range mapFiles(ctx, paths, scanOpenClaudeFile) {
-		emit(turn)
-	}
-	return scanErr
+	return errors.Join(scanErr, mapFiles(ctx, paths, scanOpenClaudeFile, emit))
 }
 
 func scanOpenClaudeFile(path string) []model.Turn {

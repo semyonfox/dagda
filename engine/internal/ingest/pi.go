@@ -72,10 +72,7 @@ func (p *Pi) Scan(ctx context.Context, emit func(model.Turn)) error {
 		}
 		paths = append(paths, globJSONL(filepath.Join(p.root, d.Name(), "*.jsonl"))...)
 	}
-	for _, t := range mapFiles(ctx, paths, p.scanFile) {
-		emit(t)
-	}
-	return nil
+	return mapFiles(ctx, paths, p.scanFile, emit)
 }
 
 func (p *Pi) scanFile(path string) []model.Turn {

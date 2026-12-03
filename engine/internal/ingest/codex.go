@@ -169,12 +169,9 @@ func (c *Codex) Scan(ctx context.Context, emit func(model.Turn)) error {
 		paths = append(paths, f.path)
 	}
 	sort.Strings(paths)
-	for _, t := range mapFiles(ctx, paths, func(path string) []model.Turn {
+	return mapFiles(ctx, paths, func(path string) []model.Turn {
 		return cachedParsedFile(ctx, path, "codex-rollout-v2", func() []model.Turn { return c.scanFile(path) })
-	}) {
-		emit(t)
-	}
-	return nil
+	}, emit)
 }
 
 // codexFile is a rollout found while walking the roots. The file name carries

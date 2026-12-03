@@ -42,7 +42,7 @@ func ibmBobRoots() []string {
 }
 
 func (b *IBMBob) Scan(ctx context.Context, emit func(model.Turn)) error {
-	var firstErr error
+	var firstErr, panicked error
 	for _, root := range b.roots {
 		entries, err := os.ReadDir(filepath.Join(root, "tasks"))
 		if err != nil {
@@ -57,11 +57,9 @@ func (b *IBMBob) Scan(ctx context.Context, emit func(model.Turn)) error {
 				paths = append(paths, filepath.Join(root, "tasks", e.Name()))
 			}
 		}
-		for _, turn := range mapFiles(ctx, paths, scanIBMBobTask) {
-			emit(turn)
-		}
+		panicked = errors.Join(panicked, mapFiles(ctx, paths, scanIBMBobTask, emit))
 	}
-	return firstErr
+	return errors.Join(firstErr, panicked)
 }
 
 func scanIBMBobTask(taskDir string) []model.Turn {

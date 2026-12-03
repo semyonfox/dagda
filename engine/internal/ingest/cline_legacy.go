@@ -72,7 +72,7 @@ type legacyClineMetrics struct {
 }
 
 func scanLegacyClineTasks(ctx context.Context, roots []string, agent model.Agent, rooSemantics bool, emit func(model.Turn)) error {
-	var firstErr error
+	var firstErr, panicked error
 	for _, root := range roots {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -90,13 +90,11 @@ func scanLegacyClineTasks(ctx context.Context, roots []string, agent model.Agent
 				paths = append(paths, filepath.Join(root, "tasks", entry.Name()))
 			}
 		}
-		for _, turn := range mapFiles(ctx, paths, func(path string) []model.Turn {
+		panicked = errors.Join(panicked, mapFiles(ctx, paths, func(path string) []model.Turn {
 			return scanLegacyClineTask(path, agent, rooSemantics)
-		}) {
-			emit(turn)
-		}
+		}, emit))
 	}
-	return firstErr
+	return errors.Join(firstErr, panicked)
 }
 
 var (

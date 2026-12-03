@@ -65,10 +65,7 @@ func (o *OMP) Scan(ctx context.Context, emit func(model.Turn)) error {
 	if err != nil {
 		return err
 	}
-	for _, turn := range mapFiles(ctx, paths, o.scanFile) {
-		emit(turn)
-	}
-	return scanErr
+	return errors.Join(scanErr, mapFiles(ctx, paths, o.scanFile, emit))
 }
 
 func (o *OMP) scanFile(path string) []model.Turn {
