@@ -146,6 +146,10 @@ line itself. In ~/.claude/settings.json:
 
   { "statusLine": { "type": "command", "command": "dagda statusline" } }
 
+The release archives also ship dagda-statusline, the same hook in a smaller
+binary that starts faster on every render. Use "dagda-statusline" as the
+command when it is installed.
+
 Windows appear only for Claude Pro and Max subscribers and only after the
 first response in a session. The summary shows the latest recorded windows
 next to Codex's, which come from its own session logs without a hook.

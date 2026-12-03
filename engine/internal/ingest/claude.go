@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/planstore"
 )
 
 // Claude scans Claude Code transcripts.
@@ -57,7 +58,7 @@ func NewClaude() *Claude {
 		}
 	}
 	c := &Claude{}
-	if dir, err := DefaultPlanDir(); err == nil {
+	if dir, err := planstore.DefaultDir(); err == nil {
 		c.planDir = dir
 	}
 	seen := make(map[string]bool)

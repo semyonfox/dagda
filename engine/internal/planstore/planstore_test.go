@@ -1,4 +1,4 @@
-package ingest
+package planstore
 
 import (
 	"os"
@@ -10,7 +10,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-func TestPlanWindowExpired(t *testing.T) {
+func TestExpired(t *testing.T) {
 	now := time.Date(2026, 10, 9, 12, 0, 0, 0, time.UTC)
 	cases := []struct {
 		name string
@@ -27,30 +27,30 @@ func TestPlanWindowExpired(t *testing.T) {
 		{"no reset, 90m seen 2h ago", model.PlanWindow{Window: "90m", ObservedAt: now.Add(-2 * time.Hour)}, true},
 	}
 	for _, c := range cases {
-		if got := PlanWindowExpired(c.w, now); got != c.want {
+		if got := Expired(c.w, now); got != c.want {
 			t.Errorf("%s: expired = %v, want %v", c.name, got, c.want)
 		}
 	}
-	live := LivePlanWindows([]model.PlanWindow{cases[0].w, cases[1].w, cases[3].w}, now)
+	live := Live([]model.PlanWindow{cases[0].w, cases[1].w, cases[3].w}, now)
 	if len(live) != 2 {
 		t.Fatalf("live windows = %+v", live)
 	}
 }
 
-func TestPlanResetTimeRange(t *testing.T) {
-	if got := PlanResetTime(1791561600); !got.Equal(time.Unix(1791561600, 0)) {
+func TestResetTimeRange(t *testing.T) {
+	if got := ResetTime(1791561600); !got.Equal(time.Unix(1791561600, 0)) {
 		t.Fatalf("in-range reset = %v", got)
 	}
 	for _, bad := range []int64{0, -1, 1738425600000, 946684799, 4102444801} {
-		if got := PlanResetTime(bad); !got.IsZero() {
-			t.Errorf("PlanResetTime(%d) = %v, want zero", bad, got)
+		if got := ResetTime(bad); !got.IsZero() {
+			t.Errorf("ResetTime(%d) = %v, want zero", bad, got)
 		}
 	}
 }
 
-func TestPlanSnapshotRoundTripAndStaleTemp(t *testing.T) {
+func TestSnapshotRoundTripAndStaleTemp(t *testing.T) {
 	dir := t.TempDir()
-	if got, err := ReadPlanSnapshot(dir, model.AgentClaude); got != nil || err != nil {
+	if got, err := Read(dir, model.AgentClaude); got != nil || err != nil {
 		t.Fatalf("missing snapshot = %v, %v", got, err)
 	}
 	stale := filepath.Join(dir, "claude.stale.tmp")
@@ -66,7 +66,7 @@ func TestPlanSnapshotRoundTripAndStaleTemp(t *testing.T) {
 	}
 	seen := time.Date(2026, 10, 9, 12, 0, 0, 0, time.UTC)
 	want := []model.PlanWindow{{Agent: model.AgentClaude, Window: "5h", UsedPercent: 12.5, ObservedAt: seen}}
-	if err := WritePlanSnapshot(dir, model.AgentClaude, want); err != nil {
+	if err := Write(dir, model.AgentClaude, want); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(stale); !os.IsNotExist(err) {
@@ -75,7 +75,7 @@ func TestPlanSnapshotRoundTripAndStaleTemp(t *testing.T) {
 	if _, err := os.Stat(live); err != nil {
 		t.Fatalf("fresh temp file removed: %v", err)
 	}
-	got, err := ReadPlanSnapshot(dir, model.AgentClaude)
+	got, err := Read(dir, model.AgentClaude)
 	if err != nil || len(got) != 1 {
 		t.Fatalf("round trip = %+v, %v", got, err)
 	}
@@ -83,7 +83,7 @@ func TestPlanSnapshotRoundTripAndStaleTemp(t *testing.T) {
 		!g.ObservedAt.Equal(want[0].ObservedAt) || !g.ResetsAt.IsZero() {
 		t.Fatalf("round trip = %+v, want %+v", g, want[0])
 	}
-	data, err := os.ReadFile(PlanSnapshotPath(dir, model.AgentClaude))
+	data, err := os.ReadFile(Path(dir, model.AgentClaude))
 	if err != nil || strings.Contains(string(data), "resets_at") {
 		t.Fatalf("unknown reset should be omitted from JSON (%v):\n%s", err, data)
 	}

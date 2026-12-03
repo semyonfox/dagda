@@ -13,6 +13,7 @@ import (
 
 	"github.com/semyonfox/dagda/engine/internal/ingest"
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/planstore"
 	"github.com/semyonfox/dagda/engine/internal/pricing"
 	"github.com/semyonfox/dagda/engine/internal/projectmeta"
 	"github.com/semyonfox/dagda/engine/internal/report"
@@ -78,7 +79,7 @@ func cmdReport(cmd string, args []string) int {
 		// only the overview shows plan windows, so only it pays for the lookup;
 		// expired ones are dropped here so JSON and the table agree
 		windows, planErrs := ingest.PlanWindows(ctx, scanners)
-		rep.PlanWindows = ingest.LivePlanWindows(windows, time.Now())
+		rep.PlanWindows = planstore.Live(windows, time.Now())
 		res.Errors = append(res.Errors, planErrs...)
 	}
 	progress.Stop()

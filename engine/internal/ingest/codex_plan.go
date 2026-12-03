@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/planstore"
 )
 
 // codexPlanFiles bounds how many recent rollouts are read for a snapshot: the
@@ -110,7 +111,7 @@ func (c *Codex) PlanWindows(ctx context.Context) ([]model.PlanWindow, error) {
 			Plan:        best.PlanType,
 		}
 		if w.win.ResetsAt != nil {
-			pw.ResetsAt = PlanResetTime(*w.win.ResetsAt)
+			pw.ResetsAt = planstore.ResetTime(*w.win.ResetsAt)
 		}
 		out = append(out, pw)
 	}
