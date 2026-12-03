@@ -112,6 +112,7 @@ func TestPaymentReportRejectsInvalidBillingConfig(t *testing.T) {
 		{"null amount", `"date":"2026-10-08","currency":"EUR","amount_minor":null`, "amount_minor is required"},
 		{"invalid date", `"date":"2026-02-30","currency":"EUR","amount_minor":100`, "invalid date"},
 		{"unsupported currency", `"date":"2026-10-08","currency":"JPY","amount_minor":100`, "unsupported currency"},
+		{"unknown agent", `"agent":"claude-code","date":"2026-10-08","currency":"EUR","amount_minor":100`, "unknown agent"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			body := `{"payments":[{"id":"fixture","provider":"Example",` + tc.fields + `}]}`
@@ -119,8 +120,12 @@ func TestPaymentReportRejectsInvalidBillingConfig(t *testing.T) {
 				t.Fatal(err)
 			}
 			code, stdout, stderr := runCapturedCLI(t, "-a", "--json")
-			if code != 2 || stdout != "" || !strings.Contains(stderr, "billing configuration") || !strings.Contains(stderr, tc.want) {
+			if code != 1 || stdout != "" || !strings.Contains(stderr, "billing configuration") || !strings.Contains(stderr, tc.want) {
 				t.Fatalf("exit=%d stdout=%q stderr=%q, want billing error containing %q", code, stdout, stderr, tc.want)
+			}
+			// a filter that omits payments must not hide a bad ledger
+			if code, _, _ := runCapturedCLI(t, "-a", "--json", "--model", "sonnet"); code != 1 {
+				t.Fatalf("model-filtered report exit=%d, want 1", code)
 			}
 		})
 	}

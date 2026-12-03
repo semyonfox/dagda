@@ -30,13 +30,17 @@ func cmdReport(cmd string, args []string) int {
 		return commandError(cmd, err)
 	}
 	f, agents := opts.filter, opts.filter.Agents
+	// a bad plans file is a data problem, not a usage one, so it exits 1 like
+	// a bad import rather than pointing at the command's help
 	cfg, err := plans.Load()
 	if err != nil {
-		return commandError(cmd, fmt.Errorf("billing configuration: %w", err))
+		fmt.Fprintf(os.Stderr, "dagda: billing configuration: %v\n", err)
+		return 1
 	}
 	payments, err := recordedPayments(cfg, f)
 	if err != nil {
-		return commandError(cmd, fmt.Errorf("billing configuration: %w", err))
+		fmt.Fprintf(os.Stderr, "dagda: billing configuration: %v\n", err)
+		return 1
 	}
 	// read imports before the scan so a bad file fails fast
 	imported, err := readImports(opts.imports)
@@ -133,14 +137,26 @@ func cmdReport(cmd string, args []string) int {
 	return 0
 }
 
+// recordedPayments validates the whole ledger on every report, so a bad entry
+// fails the same way whichever filters are set, then omits payments for
+// filters a receipt can't be split by.
 func recordedPayments(cfg plans.Config, f report.Filter) (*plans.PaymentSummary, error) {
-	if len(cfg.Payments) == 0 || len(f.Models) > 0 || len(f.Projects) > 0 || len(f.Sessions) > 0 ||
-		(f.Subagents != "" && f.Subagents != "include") {
+	if len(cfg.Payments) == 0 {
 		return nil, nil
+	}
+	for _, payment := range cfg.Payments {
+		// a mistyped agent would otherwise drop out of --agent reports silently
+		if payment.Agent != "" && !ingest.KnownAgent(payment.Agent) {
+			return nil, fmt.Errorf("payment %q: unknown agent %q", payment.ID, payment.Agent)
+		}
 	}
 	paid, err := plans.SummarizePayments(cfg.Payments, f.From, f.To, f.Agents)
 	if err != nil {
 		return nil, err
+	}
+	if len(f.Models) > 0 || len(f.Projects) > 0 || len(f.Sessions) > 0 ||
+		(f.Subagents != "" && f.Subagents != "include") {
+		return nil, nil
 	}
 	return &paid, nil
 }

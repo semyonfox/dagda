@@ -94,6 +94,13 @@ func TestSubscriptionDateBounds(t *testing.T) {
 }
 
 func TestLoadMissingAndMalformedConfig(t *testing.T) {
+	// cron and containers can run with no home at all
+	t.Setenv("DAGDA_PLANS_FILE", "")
+	t.Setenv("HOME", "")
+	if c, err := Load(); err != nil || !c.Empty() {
+		t.Errorf("no home: got %+v, %v", c, err)
+	}
+
 	t.Setenv("DAGDA_PLANS_FILE", filepath.Join(t.TempDir(), "nope.json"))
 	if c, err := Load(); err != nil || !c.Empty() || len(c.Payments) > 0 {
 		t.Errorf("missing plans file: got %+v, %v", c, err)

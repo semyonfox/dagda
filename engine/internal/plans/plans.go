@@ -59,7 +59,8 @@ func Load() (Config, error) {
 	if path == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return Config{}, err
+			// no home means no plans file, like the rest of the tool treats it
+			return Config{}, nil
 		}
 		path = filepath.Join(home, ".dagda", "plans.json")
 	}
