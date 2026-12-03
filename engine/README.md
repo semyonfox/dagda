@@ -254,6 +254,38 @@ its first and last local days. They are separate from API list value and are not
 an invoice total. Model/project filters do not allocate a subscription's cost to
 that subset of usage. Without a plans file, the CLI does not invent a plan cost.
 
+### Recorded payments
+
+Add receipts to the `payments` array in the same file.
+
+```json
+{
+  "payments": [
+    {
+      "id": "example-receipt-1",
+      "provider": "Example provider",
+      "agent": "codex",
+      "date": "2026-09-01",
+      "currency": "EUR",
+      "amount_minor": 2300
+    }
+  ]
+}
+```
+
+Use integer cents for EUR and USD, or pence for GBP. Negative amounts record
+refunds. Exact duplicate IDs count once. Conflicting IDs, invalid dates and
+unsupported currencies return an error. Keep receipts in your local plans file.
+
+`dagda -a` includes payments even before the first usage log. `--since` and
+`--until` include both endpoints and use local calendar dates. `--agent`
+matches the optional `agent` field. Model, project, session and subagent
+filters omit recorded payments.
+
+The terminal shows totals for each currency and provider. JSON includes
+`recorded_payments`. Payments, monthly plan estimates and API list value
+are separate figures. Each payment stays in its original currency.
+
 ## Plan windows
 
 The summary shows each agent's own subscription rate-limit windows: the

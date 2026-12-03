@@ -6,6 +6,12 @@
   price data already ignores one, so a typo can't pull a total below zero.
 - Vercel AI Gateway rows grouped by day stay on their labelled day. West of
   UTC they used to land on the day before.
+- Add dated receipts and refunds to `~/.dagda/plans.json`. Reports show
+  recorded payments by currency and provider alongside plan estimates and API
+  list value.
+- A malformed `~/.dagda/plans.json` now stops reports with an error instead
+  of being ignored, since it can hold receipts. Before, a typo silently
+  dropped the plan costs too.
 
 ## 0.6.0 (2026-12-03)
 

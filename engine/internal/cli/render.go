@@ -16,11 +16,8 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/report"
 )
 
-// planCharges prorates the configured subscriptions over the window actually on
-// screen. Returns nothing when no plans file exists — a real-spend line is only
-// ever shown from a figure the user supplied, never inferred.
-func planCharges(rep *report.Report, agents []string) []plans.Charge {
-	cfg := plans.Load()
+// planCharges prorates subscriptions over the matched usage window.
+func planCharges(cfg plans.Config, rep *report.Report, agents []string) []plans.Charge {
 	if cfg.Empty() || rep.WindowFrom == "" {
 		return nil
 	}
@@ -45,7 +42,7 @@ func chargeNote(charges []plans.Charge) string {
 	return strings.Join(parts, " + ") + " · " + plural(days, "day")
 }
 
-func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbose, compact bool, agents []string) {
+func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbose, compact bool, charges []plans.Charge) {
 	th := theme{on: color}
 	// Full counts with separators by default. They are what every other usage
 	// tool prints, and an exact figure is what someone reconciling against a
@@ -69,7 +66,7 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 		rows, label = rep.ByProject, "PROJECT"
 	}
 	if len(rows) == 0 {
-		noMatch(w, th)
+		noMatch(w, th, rep.RecordedPayments)
 		return
 	}
 
@@ -158,7 +155,7 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 	}
 	t.render(w)
 
-	summary(w, th, rep, truncated, verbose, agents)
+	summary(w, th, rep, truncated, verbose, charges)
 }
 
 // emitGroup writes one bucket and, recursively, its nested breakdown. depth is
@@ -268,8 +265,12 @@ func plural(n int, noun string) string {
 }
 
 // noMatch is the one empty-result message, shared by every report view.
-func noMatch(w io.Writer, th theme) {
+func noMatch(w io.Writer, th theme, paid *plans.PaymentSummary) {
 	io.WriteString(w, "\n  "+th.dim("No usage matched those filters.")+"\n\n")
+	if rows := paymentRows(th, paid); len(rows) > 0 {
+		fields(w, th, rows)
+		io.WriteString(w, "\n")
+	}
 }
 
 func title(cmd string, rep *report.Report) string {
@@ -297,7 +298,7 @@ func num(th theme, n int64, fmtNum func(int64) string) cell {
 	return plain(fmtNum(n))
 }
 
-func summary(w io.Writer, th theme, rep *report.Report, truncated int, verbose bool, agents []string) {
+func summary(w io.Writer, th theme, rep *report.Report, truncated int, verbose bool, charges []plans.Charge) {
 	t := rep.Totals
 
 	section(w, th, "Summary")
@@ -322,7 +323,7 @@ func summary(w io.Writer, th theme, rep *report.Report, truncated int, verbose b
 	// What the user actually pays. List price is the comparable unit, but it is
 	// not a bill; when the plans file says what the flat subscriptions cost,
 	// show that and the ratio between them.
-	if charges := planCharges(rep, agents); len(charges) > 0 {
+	if len(charges) > 0 {
 		paid := plans.Total(charges)
 		rows = append(rows,
 			fieldRow{label: "Configured plan cost", value: th.strong(th.money(money(paid))), note: chargeNote(charges)})
@@ -334,7 +335,7 @@ func summary(w io.Writer, th theme, rep *report.Report, truncated int, verbose b
 		}
 	}
 
-	fields(w, th, rows)
+	fields(w, th, append(rows, paymentRows(th, rep.RecordedPayments)...))
 
 	// Caveats sit directly under the figures they qualify rather than in their
 	// own section: a heading plus its blank lines cost more screen than the one
@@ -368,12 +369,7 @@ func summary(w io.Writer, th theme, rep *report.Report, truncated int, verbose b
 		note(th.warn, "!", fmt.Sprintf("%s measured tokens lack an input/output/cache split; cost excluded", tokens(t.Usage.Unclassified)))
 	}
 	for _, reason := range t.UnpricedReasons {
-		note(th.warn, "!", strings.Map(func(r rune) rune {
-			if unicode.IsControl(r) {
-				return ' '
-			}
-			return r
-		}, reason))
+		note(th.warn, "!", terminalLabel(reason))
 	}
 	creditAgents := make([]string, 0, len(t.CreditsByAgent))
 	for agent := range t.CreditsByAgent {
@@ -407,6 +403,54 @@ func summary(w io.Writer, th theme, rep *report.Report, truncated int, verbose b
 			humanInt(rep.ScannedTurns), humanInt(rep.MatchedTurns))))
 	}
 	io.WriteString(w, "\n")
+}
+
+func paymentRows(th theme, paid *plans.PaymentSummary) []fieldRow {
+	if paid == nil {
+		return nil
+	}
+	period := "all recorded payment dates"
+	if paid.From != "" || paid.To != "" {
+		period = "requested payment dates"
+	}
+	var rows []fieldRow
+	for _, total := range paid.Totals {
+		rows = append(rows, fieldRow{
+			label: "Recorded payments (" + total.Currency + ")",
+			value: th.strong(minorMoney(total.Currency, total.AmountMinor)),
+			note:  plural(total.Payments, "payment") + " · " + period,
+		})
+		for _, provider := range paid.ByProvider {
+			if provider.Currency == total.Currency {
+				rows = append(rows, fieldRow{
+					label: terminalLabel(provider.Provider),
+					value: minorMoney(provider.Currency, provider.AmountMinor),
+					sub:   true,
+				})
+			}
+		}
+	}
+	return rows
+}
+
+func terminalLabel(label string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, label)
+}
+
+func minorMoney(currency string, amount int64) string {
+	whole, fraction := amount/100, amount%100
+	if fraction < 0 {
+		fraction = -fraction
+	}
+	if amount < 0 && whole == 0 {
+		return fmt.Sprintf("%s -0.%02d", currency, fraction)
+	}
+	return fmt.Sprintf("%s %d.%02d", currency, whole, fraction)
 }
 
 // ratesLine dates the prices and, when it matters, says how much of the total

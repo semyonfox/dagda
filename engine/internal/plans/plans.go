@@ -1,5 +1,5 @@
-// Package plans records what the user actually pays for flat-rate
-// subscriptions, so a report can show real spend next to API list value.
+// Package plans reads flat-rate subscription estimates and dated payments
+// from the local plans file.
 //
 // Everything else in this tool prices usage at API list rates, which is the
 // right unit for comparing agents and models. But it answers the wrong
@@ -15,12 +15,11 @@
 //	    {"agent": "claude", "name": "Claude Pro",  "monthly_usd": 20, "from": "2026-03-01"}
 //	  ]
 //	}
-//
-// Absent config means no real-spend line is shown — never a guess.
 package plans
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -43,6 +42,7 @@ type Subscription struct {
 // Config is the whole plans file.
 type Config struct {
 	Subscriptions []Subscription `json:"subscriptions"`
+	Payments      []Payment      `json:"payments,omitempty"`
 }
 
 // Charge is one subscription's prorated cost over a window.
@@ -53,24 +53,27 @@ type Charge struct {
 	Days  int
 }
 
-// Load reads the plans file. A missing or malformed file yields an empty
-// config, because a real-spend line is a bonus and must never break a report.
-func Load() Config {
+// Load reads the plans file. A missing file yields an empty config.
+func Load() (Config, error) {
 	path := os.Getenv("DAGDA_PLANS_FILE")
 	if path == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return Config{}
+			// no home means no plans file, like the rest of the tool treats it
+			return Config{}, nil
 		}
 		path = filepath.Join(home, ".dagda", "plans.json")
 	}
 	raw, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return Config{}, nil
+	}
 	if err != nil {
-		return Config{}
+		return Config{}, err
 	}
 	var c Config
 	if err := json.Unmarshal(raw, &c); err != nil {
-		return Config{}
+		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}
 	// Drop entries that carry no usable figure rather than treating them as free.
 	out := c.Subscriptions[:0]
@@ -80,7 +83,7 @@ func Load() Config {
 		}
 	}
 	c.Subscriptions = out
-	return c
+	return c, nil
 }
 
 // Empty reports whether any subscription is configured.

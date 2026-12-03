@@ -13,6 +13,7 @@ import (
 
 	"github.com/semyonfox/dagda/engine/internal/ingest"
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/plans"
 	"github.com/semyonfox/dagda/engine/internal/planstore"
 	"github.com/semyonfox/dagda/engine/internal/pricing"
 	"github.com/semyonfox/dagda/engine/internal/projectmeta"
@@ -29,6 +30,18 @@ func cmdReport(cmd string, args []string) int {
 		return commandError(cmd, err)
 	}
 	f, agents := opts.filter, opts.filter.Agents
+	// a bad plans file is a data problem, not a usage one, so it exits 1 like
+	// a bad import rather than pointing at the command's help
+	cfg, err := plans.Load()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "dagda: billing configuration: %v\n", err)
+		return 1
+	}
+	payments, err := recordedPayments(cfg, f)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "dagda: billing configuration: %v\n", err)
+		return 1
+	}
 	// read imports before the scan so a bad file fails fast
 	imported, err := readImports(opts.imports)
 	if err != nil {
@@ -49,7 +62,7 @@ func cmdReport(cmd string, args []string) int {
 	defer cancel()
 	progress.Update("Finding agent logs...")
 	scanners := ingest.Available(agents...)
-	if len(scanners) == 0 && len(opts.imports) == 0 {
+	if len(scanners) == 0 && len(opts.imports) == 0 && (payments == nil || len(payments.Totals) == 0) {
 		progress.Stop()
 		fmt.Fprintln(os.Stderr, "dagda: "+errNoLogs)
 		return 1
@@ -74,6 +87,7 @@ func cmdReport(cmd string, args []string) int {
 	}
 	progress.Update("Calculating usage and costs...")
 	rep := report.BuildWithProjectLineage(res.Turns, tbl, f, g, res.Duplicates, opts.dimensions, lineage)
+	rep.RecordedPayments = payments
 	rep.ImportedDuplicates, rep.ImportedUnkeyed = res.ImportedDuplicates, res.ImportedUnkeyed
 	if cmd == "summary" {
 		// only the overview shows plan windows, so only it pays for the lookup;
@@ -110,16 +124,41 @@ func cmdReport(cmd string, args []string) int {
 		}
 		return 0
 	}
+	charges := planCharges(cfg, rep, agents)
 	if cmd == "summary" {
-		renderOverview(os.Stdout, rep, opts.limit, colorEnabled(opts.noColor), opts.verbose, !opts.plainOutput, agents)
+		renderOverview(os.Stdout, rep, opts.limit, colorEnabled(opts.noColor), opts.verbose, !opts.plainOutput, charges)
 		if opts.defaultWindow {
 			// other reports default to all history, so say why this one is shorter
 			fmt.Fprintln(os.Stdout, "\n    last 30 days by default · dagda -a for all history")
 		}
 		return 0
 	}
-	render(os.Stdout, cmd, rep, opts.limit, colorEnabled(opts.noColor), opts.verbose, opts.compact, agents)
+	render(os.Stdout, cmd, rep, opts.limit, colorEnabled(opts.noColor), opts.verbose, opts.compact, charges)
 	return 0
+}
+
+// recordedPayments validates the whole ledger on every report, so a bad entry
+// fails the same way whichever filters are set, then omits payments for
+// filters a receipt can't be split by.
+func recordedPayments(cfg plans.Config, f report.Filter) (*plans.PaymentSummary, error) {
+	if len(cfg.Payments) == 0 {
+		return nil, nil
+	}
+	for _, payment := range cfg.Payments {
+		// a mistyped agent would otherwise drop out of --agent reports silently
+		if payment.Agent != "" && !ingest.KnownAgent(payment.Agent) {
+			return nil, fmt.Errorf("payment %q: unknown agent %q", payment.ID, payment.Agent)
+		}
+	}
+	paid, err := plans.SummarizePayments(cfg.Payments, f.From, f.To, f.Agents)
+	if err != nil {
+		return nil, err
+	}
+	if len(f.Models) > 0 || len(f.Projects) > 0 || len(f.Sessions) > 0 ||
+		(f.Subagents != "" && f.Subagents != "include") {
+		return nil, nil
+	}
+	return &paid, nil
 }
 
 // readImports loads record files, with - for stdin, so an export can be piped
