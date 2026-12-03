@@ -97,6 +97,7 @@ func TestLoadMissingAndMalformedConfig(t *testing.T) {
 	// cron and containers can run with no home at all
 	t.Setenv("DAGDA_PLANS_FILE", "")
 	t.Setenv("HOME", "")
+	t.Setenv("USERPROFILE", "")
 	if c, err := Load(); err != nil || !c.Empty() {
 		t.Errorf("no home: got %+v, %v", c, err)
 	}

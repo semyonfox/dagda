@@ -104,6 +104,7 @@ func TestPaymentReportDatesFiltersJSONAndTerminal(t *testing.T) {
 }
 
 func TestPaymentReportRejectsInvalidBillingConfig(t *testing.T) {
+	isolatedMachine(t)
 	path := filepath.Join(t.TempDir(), "plans.json")
 	t.Setenv("DAGDA_PLANS_FILE", path)
 	for _, tc := range []struct{ name, fields, want string }{
