@@ -136,6 +136,16 @@ func hasNegativeRate(m *Model) bool {
 				}
 			}
 		}
+		for _, s := range []*SpeedRate{r.Priority, r.Ultrafast} {
+			if s == nil {
+				continue
+			}
+			for _, v := range []float64{s.In, s.Out, s.CacheRead, s.CacheWrite, s.TierIn, s.TierOut, s.TierCacheRead, s.TierCacheWrite} {
+				if v < 0 {
+					return true
+				}
+			}
+		}
 	}
 	return false
 }
