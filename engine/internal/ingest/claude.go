@@ -116,9 +116,10 @@ type claudeRecord struct {
 	Message     struct {
 		ID    string `json:"id"`
 		Model string `json:"model"`
-		// Content stays raw: only assistant tool calls are decoded, and a user
-		// record's content may be a plain string.
-		Content json.RawMessage `json:"content"`
+		// decoded in the same pass as the record, so a large tool input is
+		// scanned once rather than copied out and decoded again. A user
+		// record's content may be a plain string, see claudeContentOnly.
+		Content []claudeToolUse `json:"content"`
 		Usage   struct {
 			Input         int64  `json:"input_tokens"`
 			Output        int64  `json:"output_tokens"`
@@ -212,16 +213,16 @@ type claudeToolUse struct {
 	} `json:"input"`
 }
 
+// claudeContentOnly reports whether a decode error is only a record's content
+// not being a list of blocks. The rest of the record still decoded.
+func claudeContentOnly(err error) bool {
+	var typeErr *json.UnmarshalTypeError
+	return errors.As(err, &typeErr) && strings.HasPrefix(typeErr.Field, "message.content")
+}
+
 // claudeCommandDir is the last place this record's tool calls explicitly
 // worked: a file an edit tool wrote, or a directory a shell command named.
-func claudeCommandDir(content json.RawMessage, home string) string {
-	if len(content) == 0 || content[0] != '[' || !bytes.Contains(content, []byte(`"tool_use"`)) {
-		return ""
-	}
-	var blocks []claudeToolUse
-	if json.Unmarshal(content, &blocks) != nil {
-		return ""
-	}
+func claudeCommandDir(blocks []claudeToolUse, home string) string {
 	dir := ""
 	for _, b := range blocks {
 		if b.Type != "tool_use" {
@@ -261,7 +262,7 @@ func (c *Claude) scanFile(path string, subagent bool) []model.Turn {
 			continue
 		}
 		var r claudeRecord
-		if err := json.Unmarshal(line, &r); err != nil {
+		if err := json.Unmarshal(line, &r); err != nil && !claudeContentOnly(err) {
 			continue // a truncated tail line is normal on a live session
 		}
 		if r.Type != "assistant" {
