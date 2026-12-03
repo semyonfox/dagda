@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/planstore"
 )
 
 func TestClaudePlanWindowsReadsSnapshot(t *testing.T) {
@@ -15,7 +16,7 @@ func TestClaudePlanWindowsReadsSnapshot(t *testing.T) {
 		{Agent: model.AgentClaude, Window: "5h", UsedPercent: 23.5, ResetsAt: time.Unix(1738425600, 0).UTC(), ObservedAt: observed},
 		{Agent: model.AgentClaude, Window: "7d", UsedPercent: 41.2, ResetsAt: time.Unix(1738857600, 0).UTC(), ObservedAt: observed},
 	}
-	if err := WritePlanSnapshot(dir, model.AgentClaude, want); err != nil {
+	if err := planstore.Write(dir, model.AgentClaude, want); err != nil {
 		t.Fatal(err)
 	}
 	got, err := (&Claude{planDir: dir}).PlanWindows(context.Background())

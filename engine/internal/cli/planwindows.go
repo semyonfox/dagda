@@ -5,8 +5,8 @@ import (
 	"io"
 	"time"
 
-	"github.com/semyonfox/dagda/engine/internal/ingest"
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/planstore"
 )
 
 // renderPlanWindows shows each agent's own subscription windows under the
@@ -14,7 +14,7 @@ import (
 // past, so every row says when. An expired window is left out: its old
 // percentage says nothing about the current one.
 func renderPlanWindows(w io.Writer, th theme, windows []model.PlanWindow, now time.Time) {
-	live := ingest.LivePlanWindows(windows, now)
+	live := planstore.Live(windows, now)
 	showPlan := false
 	for _, pw := range live {
 		showPlan = showPlan || pw.Plan != ""

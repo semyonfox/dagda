@@ -1,4 +1,4 @@
-package cli
+package statusline
 
 import (
 	"bytes"
@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/semyonfox/dagda/engine/internal/ingest"
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/planstore"
 )
 
 // the example values from the Claude Code status line docs
@@ -25,7 +25,7 @@ var statuslineNow = time.Unix(1738425600, 0).Add(-time.Hour)
 
 func TestStatuslineRecordsDocExample(t *testing.T) {
 	dir := t.TempDir()
-	got, err := recordStatusline(strings.NewReader(statuslineDocExample), dir, statuslineNow)
+	got, err := Record(strings.NewReader(statuslineDocExample), dir, statuslineNow)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestStatuslineRecordsDocExample(t *testing.T) {
 		{Agent: model.AgentClaude, Window: "7d", UsedPercent: 41.2, ResetsAt: time.Unix(1738857600, 0), ObservedAt: statuslineNow},
 	}
 	assertPlanWindows(t, got, want)
-	saved, err := ingest.ReadPlanSnapshot(dir, model.AgentClaude)
+	saved, err := planstore.Read(dir, model.AgentClaude)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,11 +49,11 @@ func TestStatuslineKeepsUnexpiredRecordedWindows(t *testing.T) {
 		{Agent: model.AgentClaude, Window: "5h", UsedPercent: 30, ResetsAt: statuslineNow.Add(2 * time.Hour), ObservedAt: earlier},
 		{Agent: model.AgentClaude, Window: "custom", UsedPercent: 5, ResetsAt: statuslineNow.Add(-time.Second), ObservedAt: earlier},
 	}
-	if err := ingest.WritePlanSnapshot(dir, model.AgentClaude, recorded); err != nil {
+	if err := planstore.Write(dir, model.AgentClaude, recorded); err != nil {
 		t.Fatal(err)
 	}
 	input := `{"rate_limits": {"seven_day": {"used_percentage": 41, "resets_at": 1738857600}}}`
-	got, err := recordStatusline(strings.NewReader(input), dir, statuslineNow)
+	got, err := Record(strings.NewReader(input), dir, statuslineNow)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestStatuslineKeepsUnexpiredRecordedWindows(t *testing.T) {
 		{Agent: model.AgentClaude, Window: "7d", UsedPercent: 41, ResetsAt: time.Unix(1738857600, 0), ObservedAt: statuslineNow},
 	}
 	assertPlanWindows(t, got, want)
-	saved, err := ingest.ReadPlanSnapshot(dir, model.AgentClaude)
+	saved, err := planstore.Read(dir, model.AgentClaude)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,16 +71,16 @@ func TestStatuslineKeepsUnexpiredRecordedWindows(t *testing.T) {
 
 func TestStatuslineSkipsUnchangedRewrite(t *testing.T) {
 	dir := t.TempDir()
-	if _, err := recordStatusline(strings.NewReader(statuslineDocExample), dir, statuslineNow); err != nil {
+	if _, err := Record(strings.NewReader(statuslineDocExample), dir, statuslineNow); err != nil {
 		t.Fatal(err)
 	}
-	path := ingest.PlanSnapshotPath(dir, model.AgentClaude)
+	path := planstore.Path(dir, model.AgentClaude)
 	before, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := recordStatusline(strings.NewReader(statuslineDocExample), dir, statuslineNow.Add(4*time.Minute)); err != nil {
+	if _, err := Record(strings.NewReader(statuslineDocExample), dir, statuslineNow.Add(4*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	after, err := os.ReadFile(path)
@@ -93,10 +93,10 @@ func TestStatuslineSkipsUnchangedRewrite(t *testing.T) {
 
 	// past the refresh interval the same input refreshes ObservedAt
 	later := statuslineNow.Add(6 * time.Minute)
-	if _, err := recordStatusline(strings.NewReader(statuslineDocExample), dir, later); err != nil {
+	if _, err := Record(strings.NewReader(statuslineDocExample), dir, later); err != nil {
 		t.Fatal(err)
 	}
-	saved, err := ingest.ReadPlanSnapshot(dir, model.AgentClaude)
+	saved, err := planstore.Read(dir, model.AgentClaude)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,18 +112,18 @@ func TestStatuslineWithoutRateLimitsWritesNothing(t *testing.T) {
 		`{"rate_limits": {"spend_limit": {"used_percentage": 50, "resets_at": 1738857600}}}`,
 	} {
 		dir := t.TempDir()
-		got, err := recordStatusline(strings.NewReader(input), dir, statuslineNow)
+		got, err := Record(strings.NewReader(input), dir, statuslineNow)
 		if err != nil || got != nil {
 			t.Fatalf("%s: got %v, %v; want nil, nil", input, got, err)
 		}
-		if _, err := os.Stat(ingest.PlanSnapshotPath(dir, model.AgentClaude)); !os.IsNotExist(err) {
+		if _, err := os.Stat(planstore.Path(dir, model.AgentClaude)); !os.IsNotExist(err) {
 			t.Fatalf("%s: snapshot written: %v", input, err)
 		}
 	}
 }
 
 func TestStatuslineInvalidJSON(t *testing.T) {
-	if _, err := recordStatusline(strings.NewReader(`{"rate_limits":`), t.TempDir(), statuslineNow); err == nil {
+	if _, err := Record(strings.NewReader(`{"rate_limits":`), t.TempDir(), statuslineNow); err == nil {
 		t.Fatal("expected an error for invalid JSON")
 	}
 }
@@ -137,10 +137,10 @@ func TestStatuslineFormat(t *testing.T) {
 		{Window: "7d", UsedPercent: 41.2, ResetsAt: time.Date(2026, 10, 8, 7, 0, 0, 0, time.UTC)},
 	}
 	want := "5h 24% · resets 14:05 · 7d 41% · resets Thu 09:00"
-	if got := formatStatusline(windows, now); got != want {
+	if got := Format(windows, now); got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
-	if got := formatStatusline(nil, now); got != "" {
+	if got := Format(nil, now); got != "" {
 		t.Fatalf("got %q for no windows", got)
 	}
 }
@@ -165,25 +165,25 @@ func TestStatuslineStaleSessionKeepsHigherFigure(t *testing.T) {
 	recorded := []model.PlanWindow{
 		{Agent: model.AgentClaude, Window: "5h", UsedPercent: 62, ResetsAt: reset, ObservedAt: statuslineNow.Add(-10 * time.Minute)},
 	}
-	if err := ingest.WritePlanSnapshot(dir, model.AgentClaude, recorded); err != nil {
+	if err := planstore.Write(dir, model.AgentClaude, recorded); err != nil {
 		t.Fatal(err)
 	}
 	// an idle session reports an older, lower figure for the same window
-	got, err := recordStatusline(strings.NewReader(`{"rate_limits": {"five_hour": {"used_percentage": 40, "resets_at": 1738425600}}}`), dir, statuslineNow)
+	got, err := Record(strings.NewReader(`{"rate_limits": {"five_hour": {"used_percentage": 40, "resets_at": 1738425600}}}`), dir, statuslineNow)
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertPlanWindows(t, got, []model.PlanWindow{{Agent: model.AgentClaude, Window: "5h", UsedPercent: 62, ResetsAt: reset, ObservedAt: statuslineNow}})
 
 	// a report from an older window loses to the recorded newer one
-	got, err = recordStatusline(strings.NewReader(`{"rate_limits": {"five_hour": {"used_percentage": 99, "resets_at": 1738407600}}}`), dir, statuslineNow)
+	got, err = Record(strings.NewReader(`{"rate_limits": {"five_hour": {"used_percentage": 99, "resets_at": 1738407600}}}`), dir, statuslineNow)
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertPlanWindows(t, got, []model.PlanWindow{{Agent: model.AgentClaude, Window: "5h", UsedPercent: 62, ResetsAt: reset, ObservedAt: statuslineNow}})
 
 	// a later reset is a new window and replaces the figure outright
-	got, err = recordStatusline(strings.NewReader(`{"rate_limits": {"five_hour": {"used_percentage": 3, "resets_at": 1738443600}}}`), dir, statuslineNow)
+	got, err = Record(strings.NewReader(`{"rate_limits": {"five_hour": {"used_percentage": 3, "resets_at": 1738443600}}}`), dir, statuslineNow)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +194,7 @@ func TestStatuslineOutOfRangeResetIsUnknown(t *testing.T) {
 	dir := t.TempDir()
 	// milliseconds instead of seconds, and a value beyond int64
 	input := `{"rate_limits": {"five_hour": {"used_percentage": 10, "resets_at": 1738425600000}, "seven_day": {"used_percentage": 20, "resets_at": 1e30}}}`
-	got, err := recordStatusline(strings.NewReader(input), dir, statuslineNow)
+	got, err := Record(strings.NewReader(input), dir, statuslineNow)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +202,7 @@ func TestStatuslineOutOfRangeResetIsUnknown(t *testing.T) {
 		{Agent: model.AgentClaude, Window: "5h", UsedPercent: 10, ObservedAt: statuslineNow},
 		{Agent: model.AgentClaude, Window: "7d", UsedPercent: 20, ObservedAt: statuslineNow},
 	})
-	if _, err := ingest.ReadPlanSnapshot(dir, model.AgentClaude); err != nil {
+	if _, err := planstore.Read(dir, model.AgentClaude); err != nil {
 		t.Fatalf("snapshot unreadable after unknown resets: %v", err)
 	}
 }
@@ -212,14 +212,14 @@ func TestStatuslineCorruptSnapshotOverwritten(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(ingest.PlanSnapshotPath(dir, model.AgentClaude), []byte("{not json"), 0o600); err != nil {
+	if err := os.WriteFile(planstore.Path(dir, model.AgentClaude), []byte("{not json"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	got, err := recordStatusline(strings.NewReader(statuslineDocExample), dir, statuslineNow)
+	got, err := Record(strings.NewReader(statuslineDocExample), dir, statuslineNow)
 	if err != nil || len(got) != 2 {
 		t.Fatalf("got %+v, %v", got, err)
 	}
-	saved, err := ingest.ReadPlanSnapshot(dir, model.AgentClaude)
+	saved, err := planstore.Read(dir, model.AgentClaude)
 	if err != nil || len(saved) != 2 {
 		t.Fatalf("snapshot not replaced: %+v, %v", saved, err)
 	}
@@ -230,14 +230,14 @@ func TestStatuslineCorruptSnapshotOverwritten(t *testing.T) {
 func BenchmarkStatusline(b *testing.B) {
 	dir := b.TempDir()
 	input := []byte(statuslineDocExample)
-	if _, err := recordStatusline(bytes.NewReader(input), dir, statuslineNow); err != nil {
+	if _, err := Record(bytes.NewReader(input), dir, statuslineNow); err != nil {
 		b.Fatal(err)
 	}
 	b.ReportAllocs()
 	b.ResetTimer()
 	for range b.N {
-		windows, err := recordStatusline(bytes.NewReader(input), dir, statuslineNow)
-		if err != nil || formatStatusline(windows, statuslineNow) == "" {
+		windows, err := Record(bytes.NewReader(input), dir, statuslineNow)
+		if err != nil || Format(windows, statuslineNow) == "" {
 			b.Fatalf("windows=%v err=%v", windows, err)
 		}
 	}

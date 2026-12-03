@@ -29,13 +29,14 @@ Linux or macOS (swap in `darwin` and `arm64` as needed):
 
 ```sh
 curl -fsSL https://github.com/semyonfox/dagda/releases/latest/download/dagda_linux_amd64.tar.gz | tar -xz
-mv dagda_linux_amd64/dagda ~/.local/bin/
+mv dagda_linux_amd64/dagda dagda_linux_amd64/dagda-statusline ~/.local/bin/
 ```
 
 With Go 1.26 or newer:
 
 ```sh
 go install github.com/semyonfox/dagda/engine/cmd/dagda@latest
+go install github.com/semyonfox/dagda/engine/cmd/dagda-statusline@latest
 ```
 
 Windows zips, the other platforms and `checksums.txt` are on the
@@ -152,7 +153,7 @@ local usage are classified separately. Optional plan costs in
 They do not establish actual invoiced spend or allocate a plan's cost to a
 particular model or project. The summary also shows the five-hour and weekly
 subscription windows an agent reports about itself: Codex from its session
-logs, Claude Code through the `dagda statusline` hook described in the
+logs, Claude Code through the `dagda-statusline` hook described in the
 [engine README](engine/README.md#plan-windows).
 
 Accuracy has limits:

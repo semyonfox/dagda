@@ -1,0 +1,227 @@
+// Package statusline is the Claude Code status line hook. Both dagda
+// statusline and the dagda-statusline binary run it, and it imports nothing
+// heavier than planstore so the small binary starts fast.
+package statusline
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/mattn/go-isatty"
+
+	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/planstore"
+)
+
+// refreshAfter is how stale an unchanged snapshot may get before it is
+// rewritten anyway, so ObservedAt stays roughly current without a write on
+// every hook run.
+const refreshAfter = 5 * time.Minute
+
+// Run is the whole hook: it records the windows in the status line JSON on in
+// and writes them to out as one line. A snapshot that could not be saved goes
+// to warn, because the line is still worth showing.
+func Run(in *os.File, out io.Writer, warn func(error)) error {
+	// a terminal on stdin means nobody piped the hook JSON in; reading would
+	// just hang
+	if isatty.IsTerminal(in.Fd()) || isatty.IsCygwinTerminal(in.Fd()) {
+		return errors.New("expects Claude Code's status line JSON on stdin")
+	}
+	dir, err := planstore.DefaultDir()
+	if err != nil {
+		return err
+	}
+	now := time.Now()
+	windows, err := Record(in, dir, now)
+	if err != nil && windows == nil {
+		return err
+	}
+	if err != nil {
+		warn(err)
+	}
+	if line := Format(windows, now); line != "" {
+		fmt.Fprintln(out, line)
+	}
+	return nil
+}
+
+// hookInput is the part of Claude Code's status line JSON we read, see
+// https://code.claude.com/docs/en/statusline. rate_limits only appears for
+// Pro and Max subscribers after a session's first API response, and each
+// window is dropped once it resets. spend_limit is for gateway users and is
+// ignored.
+type hookInput struct {
+	RateLimits *struct {
+		FiveHour *hookWindow `json:"five_hour"`
+		SevenDay *hookWindow `json:"seven_day"`
+	} `json:"rate_limits"`
+}
+
+type hookWindow struct {
+	UsedPercentage float64 `json:"used_percentage"`
+	// documented as integer seconds; a float keeps a fractional value from
+	// failing the whole hook
+	ResetsAt float64 `json:"resets_at"`
+}
+
+// Record merges the rate-limit windows in r into the Claude plan
+// snapshot under dir and returns the merged windows. It writes nothing when
+// the input has no windows, and skips the write when nothing changed and the
+// snapshot is fresh, since the hook can fire every few hundred milliseconds.
+func Record(r io.Reader, dir string, now time.Time) ([]model.PlanWindow, error) {
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return nil, err
+	}
+	var in hookInput
+	if err := json.Unmarshal(data, &in); err != nil {
+		return nil, fmt.Errorf("status line input: %w", err)
+	}
+	if in.RateLimits == nil {
+		return nil, nil
+	}
+	var fresh []model.PlanWindow
+	for _, w := range []struct {
+		label string
+		raw   *hookWindow
+	}{{"5h", in.RateLimits.FiveHour}, {"7d", in.RateLimits.SevenDay}} {
+		if w.raw == nil {
+			continue
+		}
+		pw := model.PlanWindow{
+			Agent:       model.AgentClaude,
+			Window:      w.label,
+			UsedPercent: w.raw.UsedPercentage,
+			ObservedAt:  now,
+		}
+		// a missing or absurd resets_at stays unknown rather than becoming
+		// 1970, or a year that cannot be written back out
+		if r := w.raw.ResetsAt; r > 0 && r < math.MaxInt64 {
+			pw.ResetsAt = planstore.ResetTime(int64(r))
+		}
+		fresh = append(fresh, pw)
+	}
+	if len(fresh) == 0 {
+		return nil, nil
+	}
+
+	// an unreadable snapshot is overwritten rather than failing every run
+	existing, err := planstore.Read(dir, model.AgentClaude)
+	if err != nil {
+		existing = nil
+	}
+	merged := make([]model.PlanWindow, 0, len(fresh)+len(existing))
+	for _, f := range fresh {
+		for _, old := range existing {
+			if old.Window == f.Window {
+				f = reconcilePlanWindow(f, old)
+			}
+		}
+		merged = append(merged, f)
+	}
+	for _, old := range existing {
+		if hasPlanWindow(fresh, old.Window) || planstore.Expired(old, now) {
+			continue
+		}
+		merged = append(merged, old)
+	}
+	sort.SliceStable(merged, func(i, j int) bool {
+		return windowRank(merged[i].Window) < windowRank(merged[j].Window)
+	})
+
+	if samePlanWindows(merged, existing) && now.Sub(newestObserved(existing)) < refreshAfter {
+		return merged, nil
+	}
+	// recording is best effort: the caller still gets the line to show
+	if err := planstore.Write(dir, model.AgentClaude, merged); err != nil {
+		return merged, err
+	}
+	return merged, nil
+}
+
+// reconcilePlanWindow picks between a fresh report and the recorded one for
+// the same window. Every Claude Code session reports its own last response,
+// so an idle session can send an older figure. Within one window usage only
+// rises, so the higher figure stands; a later reset means a newer window.
+// ObservedAt is the last report either way.
+func reconcilePlanWindow(fresh, old model.PlanWindow) model.PlanWindow {
+	switch {
+	case old.ResetsAt.After(fresh.ResetsAt):
+		old.ObservedAt = fresh.ObservedAt
+		return old
+	case old.ResetsAt.Equal(fresh.ResetsAt) && old.UsedPercent > fresh.UsedPercent:
+		fresh.UsedPercent = old.UsedPercent
+	}
+	return fresh
+}
+
+func hasPlanWindow(windows []model.PlanWindow, label string) bool {
+	for _, w := range windows {
+		if w.Window == label {
+			return true
+		}
+	}
+	return false
+}
+
+func windowRank(label string) int {
+	switch label {
+	case "5h":
+		return 0
+	case "7d":
+		return 1
+	default:
+		return 2
+	}
+}
+
+// samePlanWindows compares everything but ObservedAt.
+func samePlanWindows(a, b []model.PlanWindow) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i].Agent != b[i].Agent || a[i].Window != b[i].Window || a[i].Plan != b[i].Plan ||
+			a[i].UsedPercent != b[i].UsedPercent || !a[i].ResetsAt.Equal(b[i].ResetsAt) {
+			return false
+		}
+	}
+	return true
+}
+
+func newestObserved(windows []model.PlanWindow) time.Time {
+	var newest time.Time
+	for _, w := range windows {
+		if w.ObservedAt.After(newest) {
+			newest = w.ObservedAt
+		}
+	}
+	return newest
+}
+
+// Format renders windows as one short line in now's location,
+// dropping the weekday when the reset falls on the same day.
+func Format(windows []model.PlanWindow, now time.Time) string {
+	var parts []string
+	ny, nm, nd := now.Date()
+	for _, w := range windows {
+		parts = append(parts, fmt.Sprintf("%s %.0f%%", w.Window, w.UsedPercent))
+		if w.ResetsAt.IsZero() {
+			continue
+		}
+		at := w.ResetsAt.In(now.Location())
+		layout := "Mon 15:04"
+		if y, m, d := at.Date(); y == ny && m == nm && d == nd {
+			layout = "15:04"
+		}
+		parts = append(parts, "resets "+at.Format(layout))
+	}
+	return strings.Join(parts, " · ")
+}

@@ -32,7 +32,7 @@ for target in $targets; do
 	# pure Go sqlite means no cgo, so one toolchain builds every target
 	(cd "$root/engine" && CGO_ENABLED=0 GOOS=$goos GOARCH=$goarch go build -trimpath \
 		-ldflags "-s -w -X $module/internal/cli.Version=$version" \
-		-o "$stage/" ./cmd/dagda)
+		-o "$stage/" ./cmd/dagda ./cmd/dagda-statusline)
 	cp "$root/LICENSE" "$root/README.md" "$stage/"
 	if [[ $goos == windows ]]; then
 		(cd "$out" && zip -qrX "$name.zip" "$name")

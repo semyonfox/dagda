@@ -4,7 +4,7 @@
 # static like the release builds: a cgo binary pays for the dynamic loader on
 # every run, which shows on statusline
 build:
-	cd engine && CGO_ENABLED=0 go build -trimpath -o ../dist/ ./cmd/dagda
+	cd engine && CGO_ENABLED=0 go build -trimpath -o ../dist/ ./cmd/dagda ./cmd/dagda-statusline
 
 test:
 	cd engine && go test ./...
