@@ -38,7 +38,7 @@ already default to all available history. Usage logs stay local.
 Report flags can be used without a command name: `dagda -a` is an all-time
 summary, and `dagda --plain` is a summary without charts.
 
-See the [complete 42-adapter inventory](../docs/provider-inventory.md) for local
+See the [complete 43-adapter inventory](../docs/provider-inventory.md) for local
 readers, explicit imports, credits-only sources and unsupported source limits.
 `agents --json` includes coverage status and whether explicit selection is required.
 
