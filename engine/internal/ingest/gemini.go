@@ -115,10 +115,7 @@ func (g *Gemini) Scan(ctx context.Context, emit func(model.Turn)) error {
 		}
 		paths = append(paths, globJSONL(filepath.Join(roots[0], p.Name(), "chats", "session-*.json"))...)
 	}
-	for _, t := range mapFiles(ctx, paths, g.scanFile) {
-		emit(t)
-	}
-	return nil
+	return mapFiles(ctx, paths, g.scanFile, emit)
 }
 
 func (g *Gemini) scanFile(path string) []model.Turn {

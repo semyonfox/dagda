@@ -123,10 +123,7 @@ func (c *ClineCLI) Scan(ctx context.Context, emit func(model.Turn)) error {
 		id := entry.Name()
 		paths = append(paths, filepath.Join(roots[0], id, id+".json"))
 	}
-	for _, turn := range mapFiles(ctx, paths, c.scanManifest) {
-		emit(turn)
-	}
-	return nil
+	return mapFiles(ctx, paths, c.scanManifest, emit)
 }
 
 func (c *ClineCLI) scanManifest(path string) []model.Turn {

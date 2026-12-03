@@ -78,10 +78,7 @@ func (o *OpenDesign) Scan(ctx context.Context, emit func(model.Turn)) error {
 		paths[i] = s.path
 		byPath[s.path] = s.project
 	}
-	for _, turn := range mapFiles(ctx, paths, func(path string) []model.Turn { return scanOpenDesignFile(path, byPath[path]) }) {
-		emit(turn)
-	}
-	return nil
+	return mapFiles(ctx, paths, func(path string) []model.Turn { return scanOpenDesignFile(path, byPath[path]) }, emit)
 }
 
 func discoverOpenDesign(root string) ([]openDesignSource, error) {

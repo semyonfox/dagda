@@ -511,3 +511,47 @@ func fill(t *testing.T, v reflect.Value, n *int) {
 		t.Fatalf("fill does not handle %s; extend it and the cache codec", v.Type())
 	}
 }
+
+// parses each file under root with mapFiles, panicking on one named "bad"
+type panicTestScanner struct {
+	root  string
+	calls int
+}
+
+func (s *panicTestScanner) Agent() model.Agent    { return "cache-test" }
+func (s *panicTestScanner) Roots() []string       { return []string{s.root} }
+func (s *panicTestScanner) cacheInputs() []string { return []string{s.root} }
+func (s *panicTestScanner) Scan(ctx context.Context, emit func(model.Turn)) error {
+	s.calls++
+	paths := []string{filepath.Join(s.root, "bad"), filepath.Join(s.root, "good")}
+	return mapFiles(ctx, paths, func(path string) []model.Turn {
+		if filepath.Base(path) == "bad" {
+			panic("boom")
+		}
+		return []model.Turn{cacheTestTurn("good", 5)}
+	}, emit)
+}
+
+// a parser panic loses only its own file, is reported, and keeps the
+// incomplete result out of the cache
+func TestParserPanicIsReportedAndNotCached(t *testing.T) {
+	root, cacheDir := t.TempDir(), t.TempDir()
+	writeFile(t, filepath.Join(root, "bad"), "x")
+	writeFile(t, filepath.Join(root, "good"), "y")
+	scanner := &panicTestScanner{root: root}
+	for run := range 2 {
+		res, err := RunCached(context.Background(), []Scanner{scanner}, cacheDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(res.Turns) != 1 || res.Turns[0].Usage.Output != 5 {
+			t.Fatalf("run %d turns = %+v, want only the good file's", run, res.Turns)
+		}
+		if len(res.Errors) != 1 || !strings.Contains(res.Errors[0].Error(), filepath.Join(root, "bad")+": parser panicked: boom") {
+			t.Fatalf("run %d errors = %v", run, res.Errors)
+		}
+	}
+	if scanner.calls != 2 {
+		t.Fatalf("scanned %d times, want 2: the incomplete result must not be cached", scanner.calls)
+	}
+}

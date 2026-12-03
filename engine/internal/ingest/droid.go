@@ -64,10 +64,7 @@ func (d *Droid) Scan(ctx context.Context, emit func(model.Turn)) error {
 	if err != nil {
 		return err
 	}
-	for _, turn := range mapFiles(ctx, paths, d.scanFile) {
-		emit(turn)
-	}
-	return scanErr
+	return errors.Join(scanErr, mapFiles(ctx, paths, d.scanFile, emit))
 }
 
 func (d *Droid) scanFile(path string) []model.Turn {
