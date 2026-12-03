@@ -2,7 +2,10 @@ package ingest
 
 import (
 	"context"
+	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -105,6 +108,35 @@ func TestClaudeBatchTierSurvivesSnapshotOrder(t *testing.T) {
 	for _, turn := range res.Turns {
 		if turn.ServiceTier != "batch" || turn.Usage.Output != 90 {
 			t.Fatalf("snapshot lost batch tier or usage: %+v", turn)
+		}
+	}
+}
+
+// one transcript shaped like a real session: Claude Code writes a record per
+// content block, so each call is a text record and a tool call record, then a
+// large tool result the parser has to skip
+func BenchmarkClaudeScanFile(b *testing.B) {
+	path := filepath.Join(b.TempDir(), "session.jsonl")
+	output := strings.Repeat("x", 8<<10)
+	var lines []string
+	for i := range 1000 {
+		id := strconv.Itoa(i)
+		usage := `"usage":{"input_tokens":10,"output_tokens":200,"cache_read_input_tokens":30000,"cache_creation_input_tokens":500,"cache_creation":{"ephemeral_1h_input_tokens":0},"service_tier":"standard"}`
+		lines = append(lines,
+			`{"type":"assistant","timestamp":"2026-08-01T10:00:00.000Z","requestId":"req_`+id+`","sessionId":"s1","cwd":"/proj","message":{"id":"msg_`+id+`","model":"claude-opus-5","content":[{"type":"text","text":"`+strings.Repeat("words ", 100)+`"}],`+usage+`}}`,
+			`{"type":"assistant","timestamp":"2026-08-01T10:00:00.000Z","requestId":"req_`+id+`","sessionId":"s1","cwd":"/proj","message":{"id":"msg_`+id+`","model":"claude-opus-5","content":[{"type":"text","text":"running it"},{"type":"tool_use","id":"tu_`+id+`","name":"Bash","input":{"command":"cd /proj/sub && make test"}}],`+usage+`}}`,
+			`{"type":"user","timestamp":"2026-08-01T10:00:01.000Z","sessionId":"s1","cwd":"/proj","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu_`+id+`","content":"`+output+`"}]}}`,
+		)
+	}
+	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
+		b.Fatal(err)
+	}
+	c := &Claude{}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		if got := c.scanFile(path, false); len(got) != 2000 {
+			b.Fatalf("got %d turns", len(got))
 		}
 	}
 }

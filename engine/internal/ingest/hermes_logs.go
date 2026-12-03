@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -28,13 +27,13 @@ type hermesLogCall struct {
 
 // Hermes's normal INFO format carries local wall-clock time and session context.
 // These logs contain gross prompt counts, including both cache buckets.
-var hermesCallLine = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3}) INFO \[([^\]]+)\] agent\.(?:conversation_loop|turn_usage): API call #(\d+): model=(\S+) provider=(\S+) in=(\d+) out=(\d+) total=(\d+) latency=[0-9.]+s(.*)$`)
-var hermesCache = regexp.MustCompile(`(?:^| )cache=(\d+)/(\d+)(?: |$)`)
-var hermesWrite = regexp.MustCompile(`(?:^| )write=(\d+)(?: |$)`)
-var hermesResponseID = regexp.MustCompile(`(?:^| )id=(\S+)`)
+var hermesCallLine = lazyRegexp(`^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3}) INFO \[([^\]]+)\] agent\.(?:conversation_loop|turn_usage): API call #(\d+): model=(\S+) provider=(\S+) in=(\d+) out=(\d+) total=(\d+) latency=[0-9.]+s(.*)$`)
+var hermesCache = lazyRegexp(`(?:^| )cache=(\d+)/(\d+)(?: |$)`)
+var hermesWrite = lazyRegexp(`(?:^| )write=(\d+)(?: |$)`)
+var hermesResponseID = lazyRegexp(`(?:^| )id=(\S+)`)
 
 func parseHermesCall(line string) (hermesLogCall, bool) {
-	m := hermesCallLine.FindStringSubmatch(line)
+	m := hermesCallLine().FindStringSubmatch(line)
 	if m == nil {
 		return hermesLogCall{}, false
 	}
@@ -53,7 +52,7 @@ func parseHermesCall(line string) (hermesLogCall, bool) {
 		return hermesLogCall{}, false
 	}
 	var read, write int64
-	if v := hermesCache.FindStringSubmatch(m[9]); v != nil {
+	if v := hermesCache().FindStringSubmatch(m[9]); v != nil {
 		var ok bool
 		read, ok = parse(v[1])
 		den, ok2 := parse(v[2])
@@ -63,7 +62,7 @@ func parseHermesCall(line string) (hermesLogCall, bool) {
 	} else if strings.Contains(m[9], "cache=") {
 		return hermesLogCall{}, false
 	}
-	if v := hermesWrite.FindStringSubmatch(m[9]); v != nil {
+	if v := hermesWrite().FindStringSubmatch(m[9]); v != nil {
 		var ok bool
 		write, ok = parse(v[1])
 		if !ok {
@@ -76,7 +75,7 @@ func parseHermesCall(line string) (hermesLogCall, bool) {
 		return hermesLogCall{}, false
 	}
 	key := identityKey("log-line", m[2], m[1], m[3])
-	if id := hermesResponseID.FindStringSubmatch(m[9]); id != nil {
+	if id := hermesResponseID().FindStringSubmatch(m[9]); id != nil {
 		key = identityKey("response", m[2], id[1])
 	}
 	return hermesLogCall{session: m[2], model: m[4], provider: m[5], key: key, timestamp: ts, usage: model.Usage{
