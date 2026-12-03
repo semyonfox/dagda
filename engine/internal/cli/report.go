@@ -13,6 +13,7 @@ import (
 
 	"github.com/semyonfox/dagda/engine/internal/ingest"
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/plans"
 	"github.com/semyonfox/dagda/engine/internal/planstore"
 	"github.com/semyonfox/dagda/engine/internal/pricing"
 	"github.com/semyonfox/dagda/engine/internal/projectmeta"
@@ -29,6 +30,14 @@ func cmdReport(cmd string, args []string) int {
 		return commandError(cmd, err)
 	}
 	f, agents := opts.filter, opts.filter.Agents
+	cfg, err := plans.Load()
+	if err != nil {
+		return commandError(cmd, fmt.Errorf("billing configuration: %w", err))
+	}
+	payments, err := recordedPayments(cfg, f)
+	if err != nil {
+		return commandError(cmd, fmt.Errorf("billing configuration: %w", err))
+	}
 	// read imports before the scan so a bad file fails fast
 	imported, err := readImports(opts.imports)
 	if err != nil {
@@ -49,7 +58,7 @@ func cmdReport(cmd string, args []string) int {
 	defer cancel()
 	progress.Update("Finding agent logs...")
 	scanners := ingest.Available(agents...)
-	if len(scanners) == 0 && len(opts.imports) == 0 {
+	if len(scanners) == 0 && len(opts.imports) == 0 && (payments == nil || len(payments.Totals) == 0) {
 		progress.Stop()
 		fmt.Fprintln(os.Stderr, "dagda: "+errNoLogs)
 		return 1
@@ -74,6 +83,7 @@ func cmdReport(cmd string, args []string) int {
 	}
 	progress.Update("Calculating usage and costs...")
 	rep := report.BuildWithProjectLineage(res.Turns, tbl, f, g, res.Duplicates, opts.dimensions, lineage)
+	rep.RecordedPayments = payments
 	rep.ImportedDuplicates, rep.ImportedUnkeyed = res.ImportedDuplicates, res.ImportedUnkeyed
 	if cmd == "summary" {
 		// only the overview shows plan windows, so only it pays for the lookup;
@@ -110,16 +120,29 @@ func cmdReport(cmd string, args []string) int {
 		}
 		return 0
 	}
+	charges := planCharges(cfg, rep, agents)
 	if cmd == "summary" {
-		renderOverview(os.Stdout, rep, opts.limit, colorEnabled(opts.noColor), opts.verbose, !opts.plainOutput, agents)
+		renderOverview(os.Stdout, rep, opts.limit, colorEnabled(opts.noColor), opts.verbose, !opts.plainOutput, charges)
 		if opts.defaultWindow {
 			// other reports default to all history, so say why this one is shorter
 			fmt.Fprintln(os.Stdout, "\n    last 30 days by default · dagda -a for all history")
 		}
 		return 0
 	}
-	render(os.Stdout, cmd, rep, opts.limit, colorEnabled(opts.noColor), opts.verbose, opts.compact, agents)
+	render(os.Stdout, cmd, rep, opts.limit, colorEnabled(opts.noColor), opts.verbose, opts.compact, charges)
 	return 0
+}
+
+func recordedPayments(cfg plans.Config, f report.Filter) (*plans.PaymentSummary, error) {
+	if len(cfg.Payments) == 0 || len(f.Models) > 0 || len(f.Projects) > 0 || len(f.Sessions) > 0 ||
+		(f.Subagents != "" && f.Subagents != "include") {
+		return nil, nil
+	}
+	paid, err := plans.SummarizePayments(cfg.Payments, f.From, f.To, f.Agents)
+	if err != nil {
+		return nil, err
+	}
+	return &paid, nil
 }
 
 // readImports loads record files, with - for stdin, so an export can be piped

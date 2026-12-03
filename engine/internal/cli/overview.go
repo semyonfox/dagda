@@ -7,22 +7,22 @@ import (
 	"sort"
 	"strings"
 	"time"
-	"unicode"
 
+	"github.com/semyonfox/dagda/engine/internal/plans"
 	"github.com/semyonfox/dagda/engine/internal/report"
 )
 
 // renderOverview uses the same aggregates as detailed reports. The limit caps
 // chart rows only, 0 meaning all of them; the headline and JSON always include
 // all matching usage.
-func renderOverview(w io.Writer, rep *report.Report, limit int, color, verbose, bars bool, agents []string) {
+func renderOverview(w io.Writer, rep *report.Report, limit int, color, verbose, bars bool, charges []plans.Charge) {
 	th := theme{on: color}
 	if rep.MatchedTurns == 0 {
-		noMatch(w, th)
+		noMatch(w, th, rep.RecordedPayments)
 		return
 	}
 	section(w, th, "Dagda · "+rep.WindowFrom+" to "+rep.WindowTo)
-	summary(w, th, rep, 0, verbose, agents)
+	summary(w, th, rep, 0, verbose, charges)
 	renderPlanWindows(w, th, rep.PlanWindows, time.Now())
 	// Bars need 64 cells; on anything narrower than 72 the charts drop them
 	// rather than wrap.
@@ -264,11 +264,5 @@ const chartLabelWidth = 28
 // characters are blanked so a name cannot inject escape sequences or rows, and
 // the width is measured in terminal cells so wide runes still align.
 func chartLabel(s string) string {
-	s = strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
-			return ' '
-		}
-		return r
-	}, s)
-	return pad(truncate(s, chartLabelWidth), chartLabelWidth, false)
+	return pad(truncate(terminalLabel(s), chartLabelWidth), chartLabelWidth, false)
 }

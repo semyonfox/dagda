@@ -93,11 +93,10 @@ func TestSubscriptionDateBounds(t *testing.T) {
 	}
 }
 
-// Absent or malformed config yields no real-spend line — never a guess.
-func TestMissingConfigIsEmpty(t *testing.T) {
+func TestLoadMissingAndMalformedConfig(t *testing.T) {
 	t.Setenv("DAGDA_PLANS_FILE", filepath.Join(t.TempDir(), "nope.json"))
-	if !Load().Empty() {
-		t.Error("missing plans file produced subscriptions")
+	if c, err := Load(); err != nil || !c.Empty() || len(c.Payments) > 0 {
+		t.Errorf("missing plans file: got %+v, %v", c, err)
 	}
 
 	bad := filepath.Join(t.TempDir(), "plans.json")
@@ -105,8 +104,8 @@ func TestMissingConfigIsEmpty(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("DAGDA_PLANS_FILE", bad)
-	if !Load().Empty() {
-		t.Error("malformed plans file produced subscriptions")
+	if _, err := Load(); err == nil {
+		t.Error("malformed plans file loaded")
 	}
 }
 
@@ -118,7 +117,10 @@ func TestZeroFeeEntriesDropped(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("DAGDA_PLANS_FILE", path)
-	c := Load()
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(c.Subscriptions) != 1 || c.Subscriptions[0].Agent != "claude" {
 		t.Errorf("subscriptions = %+v, want only the claude entry", c.Subscriptions)
 	}

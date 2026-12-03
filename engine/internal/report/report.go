@@ -21,6 +21,7 @@ import (
 
 	"github.com/semyonfox/dagda/engine/internal/cost"
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/plans"
 	"github.com/semyonfox/dagda/engine/internal/pricing"
 )
 
@@ -169,6 +170,8 @@ type Report struct {
 	// PlanWindows are the agents' own subscription windows, attached by the CLI
 	// for the summary. They come from the agents, not from the turns.
 	PlanWindows []model.PlanWindow `json:"plan_windows,omitempty"`
+	// RecordedPayments uses the requested window, including days without usage.
+	RecordedPayments *plans.PaymentSummary `json:"recorded_payments,omitempty"`
 
 	// WindowFrom/WindowTo bound the matched turns as local day keys, used to
 	// prorate flat-rate subscriptions over exactly the period on screen.
