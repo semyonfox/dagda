@@ -38,7 +38,7 @@ already default to all available history. Usage logs stay local.
 Report flags can be used without a command name: `dagda -a` is an all-time
 summary, and `dagda --plain` is a summary without charts.
 
-See the [complete 42-adapter inventory](../docs/provider-inventory.md) for local
+See the [complete 43-adapter inventory](../docs/provider-inventory.md) for local
 readers, explicit imports, credits-only sources and unsupported source limits.
 `agents --json` includes coverage status and whether explicit selection is required.
 
@@ -333,7 +333,7 @@ packages plus the npm launcher into `engine/dist/npm`. Publishing is separate;
 use the local binary to test this checkout. Distributed packages include the MIT
 licence notice.
 
-The [provider inventory](../docs/provider-inventory.md) describes all 42 audited adapters.
+The [provider inventory](../docs/provider-inventory.md) describes all 43 audited adapters.
 The [contributor map](../docs/development.md) points to the CLI, ingest,
 reporting and pricing packages.
 

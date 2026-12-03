@@ -368,3 +368,26 @@ func TestScheduleSubstitutesOffPeakRatesOutsideWindows(t *testing.T) {
 		t.Errorf("zero-time output = %v (ok=%v), want 0.66 (off-peak default)", r.Out, ok)
 	}
 }
+
+// a user price file must not pull a total below zero, so a negative rate is
+// dropped the same way a downloaded dataset rejects it
+func TestUserOverrideWithNegativeRateKeepsBundledRate(t *testing.T) {
+	path := t.TempDir() + "/pricing.json"
+	body := `{"schema":2,"models":{"m1":{"id":"m1","rates":[{"from":"2026-01-01","in":-5,"out":99}]}}}`
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("DAGDA_PRICING_FILE", path)
+
+	tbl := &Table{
+		Models:     map[string]*Model{"m1": {ID: "m1", Rates: []Rate{{From: MustParseDate("2026-01-01"), In: 1, Out: 2}}}},
+		ByProvider: map[string]*Model{},
+		Aliases:    map[string]string{},
+	}
+	applyOverride(tbl)
+
+	r, _, ok := tbl.Lookup("m1", "", day("2026-06-01"))
+	if !ok || r.In != 1 || r.Out != 2 {
+		t.Errorf("rate = %+v (ok=%v), want the bundled 1/2", r, ok)
+	}
+}
