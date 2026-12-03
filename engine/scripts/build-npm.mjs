@@ -58,8 +58,7 @@ function build() {
     const binDir = join(pkgDir, "bin");
     mkdirSync(binDir, { recursive: true });
 
-    const exe = t.os === "win32" ? "dagda.exe" : "dagda";
-    const outPath = join(binDir, exe);
+    const exe = (name) => (t.os === "win32" ? `${name}.exe` : name);
 
     process.stderr.write(`building ${t.goos}/${t.goarch} … `);
     execFileSync(
@@ -72,9 +71,11 @@ function build() {
         // download every user pays for.
         "-ldflags",
         `-s -w -X github.com/semyonfox/dagda/engine/internal/cli.Version=${VERSION}`,
+        // a directory output takes both commands in one build
         "-o",
-        outPath,
+        binDir + "/",
         "./cmd/dagda",
+        "./cmd/dagda-statusline",
       ],
       {
         cwd: engineDir,
@@ -87,7 +88,9 @@ function build() {
         stdio: ["ignore", "ignore", "inherit"],
       }
     );
-    if (t.os !== "win32") chmodSync(outPath, 0o755);
+    if (t.os !== "win32") {
+      for (const name of ["dagda", "dagda-statusline"]) chmodSync(join(binDir, exe(name)), 0o755);
+    }
     process.stderr.write("ok\n");
 
     writeFileSync(
@@ -117,6 +120,7 @@ function build() {
   mkdirSync(launcherDir, { recursive: true });
   cpSync(join(launcherSrc, "bin"), join(launcherDir, "bin"), { recursive: true });
   chmodSync(join(launcherDir, "bin", "dagda.js"), 0o755);
+  chmodSync(join(launcherDir, "bin", "dagda-statusline.js"), 0o755);
 
   writeFileSync(
     join(launcherDir, "package.json"),
@@ -129,6 +133,7 @@ function build() {
         keywords: ["ai", "agents", "claude", "codex", "tokens", "cost", "observability", "ccusage"],
         bin: {
           dagda: "bin/dagda.js",
+          "dagda-statusline": "bin/dagda-statusline.js",
         },
         files: ["bin", "README.md"],
         optionalDependencies,

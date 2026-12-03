@@ -274,8 +274,9 @@ estimate from token counts, and an agent that has reported none shows nothing.
   `dagda-statusline` records the windows under the user cache directory and
   prints them on one line, so it can be the status line itself. It ships next
   to `dagda` in the release archives. It is `dagda statusline` without the
-  agent readers, so each render takes about a quarter less time.
-  An npm install only has `dagda statusline`. To keep an existing status line
+  agent readers, so each render takes about half the time. The npm package
+  has it too, but its Node launcher costs more than the hook itself, so use
+  a release binary on `PATH` where you can. To keep an existing status line
   script, give it the same input afterwards:
 
   ```sh
