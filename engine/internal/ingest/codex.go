@@ -355,30 +355,11 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 		forked    bool
 		subagent  bool
 		turns     []codexSnapshot
-
-		// Replay detection — see replayGap.
-		lastTS        time.Time
-		burstResolved bool
-		pending       []codexSnapshot
+		replay    codexReplay
 
 		// signature of the previous usage snapshot, see codexSignature
 		lastSig string
 	)
-
-	// flushBurst decides what to do with the held opening run once the first
-	// real gap appears. More than one densely-packed leading event is inherited
-	// history and is dropped; a single event is this thread's own first call
-	// and is kept.
-	flushBurst := func() {
-		if burstResolved {
-			return
-		}
-		burstResolved = true
-		if len(pending) == 1 {
-			turns = append(turns, pending[0])
-		}
-		pending = nil
-	}
 
 	for _, r := range records {
 		if r.Type == "session_meta" {
@@ -394,6 +375,9 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 				}
 				subagent = r.Payload.ThreadSource == "subagent"
 				forked = subagent || r.Payload.ForkedFromID != "" || r.Payload.ParentThreadID != ""
+				if forked {
+					replay.open()
+				}
 			}
 			continue
 		}
@@ -456,21 +440,9 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 			ServiceTier:     r.tier,
 		}, repeat: repeat}
 
-		if !forked || burstResolved {
-			turns = append(turns, turn)
-			continue
-		}
-		// Still in the leading run: hold the turn while events keep arriving
-		// back-to-back, and cut the run at the first real pause.
-		if len(pending) > 0 && turn.Timestamp.Sub(lastTS) >= replayGap {
-			flushBurst()
-			turns = append(turns, turn)
-			continue
-		}
-		lastTS = turn.Timestamp
-		pending = append(pending, turn)
+		turns = append(turns, replay.admit(turn)...)
 	}
-	flushBurst()
+	turns = append(turns, replay.settle()...)
 
 	// repeats stay in the sequence until keys are assigned, so dropping them
 	// leaves the keys of the kept turns unchanged
@@ -487,6 +459,76 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 		}
 	}
 	return kept
+}
+
+// codexReplayPhase is where a legacy rollout stands against the replayed
+// parent history a fork opens with.
+type codexReplayPhase uint8
+
+const (
+	// replayNone: not a fork, or the rollout already had usage when it said it
+	// was one. Every turn counts.
+	replayNone codexReplayPhase = iota
+	// replayHolding: a fork still inside its opening burst. Turns are held
+	// until the first real pause shows where the inherited history ends.
+	replayHolding
+	// replaySettled: the burst is decided and every later turn counts.
+	replaySettled
+)
+
+// codexReplay drops the burst of parent history a forked rollout replays
+// before its own work. The only transitions are
+//
+//	none    -open->   holding   (fork meta before any usage)
+//	holding -pause->  settled   (dated turn replayGap after the last dated one)
+//	holding -settle-> settled   (end of file)
+//
+// The gap is measured between dated turns only. An undated turn is held but
+// cannot end the burst, since a zero time looks like a pause from anything.
+type codexReplay struct {
+	phase  codexReplayPhase
+	held   []codexSnapshot
+	clock  time.Time // last dated held turn, zero until one arrives
+	opened bool      // a turn was admitted, so a burst can no longer open
+}
+
+func (r *codexReplay) open() {
+	if r.phase == replayNone && !r.opened {
+		r.phase = replayHolding
+	}
+}
+
+// admit returns the turns that count now that turn has arrived.
+func (r *codexReplay) admit(turn codexSnapshot) []codexSnapshot {
+	r.opened = true
+	if r.phase != replayHolding {
+		return []codexSnapshot{turn}
+	}
+	ts := turn.Timestamp
+	if !ts.IsZero() && !r.clock.IsZero() && ts.Sub(r.clock) >= replayGap {
+		return append(r.settle(), turn)
+	}
+	if !ts.IsZero() {
+		r.clock = ts
+	}
+	r.held = append(r.held, turn)
+	return nil
+}
+
+// settle decides the held run. More than one densely packed leading event is
+// inherited history and is dropped; a single event is this thread's own first
+// call and is kept.
+func (r *codexReplay) settle() []codexSnapshot {
+	if r.phase != replayHolding {
+		return nil
+	}
+	r.phase = replaySettled
+	held := r.held
+	r.held = nil
+	if len(held) == 1 {
+		return held
+	}
+	return nil
 }
 
 // codexSnapshot is a legacy token_count turn before repeats are dropped.
