@@ -345,6 +345,39 @@ func TestCodexSkipsReplayWithDriftingTimestamps(t *testing.T) {
 	}
 }
 
+// An undated event has no place on the clock, so it cannot open or close the
+// replay burst. Measuring a gap from it once ended the burst on the first
+// replayed event and counted the whole inherited history.
+func TestCodexUndatedEventCannotEndReplay(t *testing.T) {
+	for name, lines := range map[string][]string{
+		"undated first": {
+			codexTokens("", 1_000, 0, 1_000),
+			codexTokens("2026-08-02T22:48:11.650Z", 2_000, 0, 2_000),
+			codexTokens("2026-08-02T22:48:11.651Z", 3_000, 0, 3_000),
+		},
+		"undated middle": {
+			codexTokens("2026-08-02T22:48:11.650Z", 1_000, 0, 1_000),
+			codexTokens("", 2_000, 0, 2_000),
+			codexTokens("2026-08-02T22:48:11.651Z", 3_000, 0, 3_000),
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			lines = append([]string{
+				codexMeta("s9", "s1", "subagent", "gpt-5.6-terra"),
+				codexMeta("s1", "", "user", "gpt-5.6-terra"),
+			}, lines...)
+			lines = append(lines, codexTokens("2026-08-02T22:53:00.000Z", 500, 0, 42))
+			writeFile(t, filepath.Join(root, "sessions", "2026", "08", "02", "rollout-x-s9.jsonl"), lines...)
+
+			turns := scan(t, newCodexAt(root))
+			if got, want := totalOut(turns), int64(42); got != want {
+				t.Errorf("output = %d, want %d (inherited history must not be counted)", got, want)
+			}
+		})
+	}
+}
+
 // Real consecutive API calls are seconds apart and must all survive, even on a
 // forked thread.
 func TestCodexKeepsSpacedCallsOnFork(t *testing.T) {
