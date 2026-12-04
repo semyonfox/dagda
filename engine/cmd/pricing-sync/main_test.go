@@ -253,8 +253,6 @@ func TestSameDayRequotesKeepTheLast(t *testing.T) {
 	}
 }
 
-// once Google publishes Carbon itself, its rate wins outright, including over
-// the 1 December rise firstparty.json had scheduled
 func TestUpstreamFirstPartyDropsScheduledOverlayRate(t *testing.T) {
 	prev := &dataset{Models: map[string]*pricing.Model{"gemini-4-carbon": {ID: "gemini-4-carbon", FirstParty: true, Rates: []pricing.Rate{
 		{From: pricing.MustParseDate("2026-11-10"), In: 2, Out: 10, Source: "google"},
@@ -321,13 +319,10 @@ func TestSpeedCardsComeFromOpenAIsOwnListing(t *testing.T) {
 	if next.ByProvider[providerLookupKey("openai", "gpt-x")].Rates[0].Priority == nil {
 		t.Fatal("openai's provider-keyed rate lost the card")
 	}
-	// cheaper than standard is a mapping bug, and a reseller rate gets no card
 	if next.Models["gpt-cheap"].Rates[0].Priority != nil || next.Models["resold"].Rates[0].Priority != nil {
 		t.Fatalf("unexpected cards: %+v %+v", next.Models["gpt-cheap"].Rates[0], next.Models["resold"].Rates[0])
 	}
 
-	// a card arriving on an unchanged standard rate keeps the rate's date,
-	// so calls made before today get priced at it too
 	prev := &dataset{Models: map[string]*pricing.Model{"gpt-x": {ID: "gpt-x", Rates: []pricing.Rate{std}}}}
 	merge(prev, next, pricing.MustParseDate("2026-11-28"))
 	rates := next.Models["gpt-x"].Rates
@@ -335,7 +330,6 @@ func TestSpeedCardsComeFromOpenAIsOwnListing(t *testing.T) {
 		t.Fatalf("rates = %+v", rates)
 	}
 
-	// an unreachable list keeps the published cards instead of withdrawing them
 	later := &dataset{Models: map[string]*pricing.Model{"gpt-x": {ID: "gpt-x", Rates: []pricing.Rate{std}}}}
 	carrySpeedRates(next, later)
 	merge(next, later, pricing.MustParseDate("2026-11-29"))

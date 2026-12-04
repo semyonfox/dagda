@@ -14,7 +14,7 @@ jobs:
           go-version-file: engine/go.mod
           cache-dependency-path: engine/go.sum
       - run: make test && make check
-      # the same script works locally; it skips a tag that was already published
+      # the release script skips tags it has already published
       - run: make publish TAG=${{ github.ref_name }}
         env:
           GH_TOKEN: ${{ github.token }}

@@ -512,7 +512,6 @@ func fill(t *testing.T, v reflect.Value, n *int) {
 	}
 }
 
-// parses each file under root with mapFiles, panicking on one named "bad"
 type panicTestScanner struct {
 	root  string
 	calls int

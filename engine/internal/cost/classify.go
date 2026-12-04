@@ -7,9 +7,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// subscriptionHosts are endpoints that bill a flat monthly fee rather than
-// per token. Traffic through them is still priced at list rates; the label
-// exists so the UI can say "this is what it would have cost on the API".
+// estimate API list prices for subscription traffic so it can be compared with metered usage
 var subscriptionHosts = []string{
 	"chatgpt.com",
 	"api.githubcopilot.com",
@@ -19,11 +17,7 @@ var subscriptionHosts = []string{
 	"cloudcode-pa.googleapis.com",
 }
 
-// subscriptionProviders bill a flat fee regardless of tokens, so traffic routed
-// through them is list-price-equivalent rather than a bill. This matters most
-// for agents that mix routes: OpenCode serves its own free models, BYOK API
-// keys, and a GitHub Copilot subscription from one binary, and calling all of
-// that "metered API" misreports which dollars are real.
+// the provider id can identify a subscription even when the ledger has no endpoint
 var subscriptionProviders = map[string]bool{
 	"github-copilot": true,
 	"copilot":        true,
@@ -32,7 +26,6 @@ var subscriptionProviders = map[string]bool{
 	"antigravity":    true,
 }
 
-// localProviders always denote inference on the user's own hardware.
 var localProviders = map[string]bool{
 	"ollama": true, "lmstudio": true, "lm-studio": true, "llamacpp": true,
 	"llama.cpp": true, "llama-cpp": true, "vllm": true, "localai": true,
@@ -53,7 +46,6 @@ var subscriptionAgents = map[model.Agent]bool{
 	model.AgentQwen:        true,
 }
 
-// classify decides how a turn was paid for, most specific signal first.
 func classify(t model.Turn) Billing {
 	if p := strings.ToLower(strings.TrimSpace(t.Provider)); p != "" {
 		if localProviders[p] {

@@ -87,10 +87,6 @@ func hermesLogGroup(session, modelID, provider string) string {
 	return identityKey("group", session, modelID, provider)
 }
 
-// Reconciliation is deliberately all-or-nothing per unambiguous route/task row.
-// Rotated logs are not extra spend: incomplete/conflicting groups retain the DB
-// aggregate. Matching all four buckets (and call count, when recorded) prevents
-// older lines missing cache-write detail from producing false precise totals.
 func reconcileHermesLogs(ctx context.Context, dbPath string, aggregates []hermesAggregate) ([]model.Turn, error) {
 	groups := map[string][]hermesLogCall{}
 	invalid := map[string]bool{}

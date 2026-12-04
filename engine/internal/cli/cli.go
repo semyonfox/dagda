@@ -1,4 +1,3 @@
-// Package cli implements the Dagda command line.
 package cli
 
 import (
@@ -11,8 +10,6 @@ import (
 // Version is stamped at build time with -ldflags.
 var Version = "dev"
 
-// version falls back to the module version Go records in the binary, which is
-// all a `go install` build carries
 func version() string {
 	if Version != "dev" {
 		return Version
@@ -23,7 +20,6 @@ func version() string {
 	return Version
 }
 
-// Main runs the CLI and returns a process exit code.
 func Main(args []string) int {
 	if len(args) < 2 {
 		return cmdReport("summary", nil)

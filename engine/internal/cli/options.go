@@ -12,18 +12,16 @@ import (
 )
 
 type reportOptions struct {
-	filter      report.Filter
-	dimensions  []report.Dimension
-	limit       int
-	asJSON      bool
-	plainOutput bool
-	noColor     bool
-	verbose     bool
-	noCache     bool
-	compact     bool
-	// imports are record files from dagda export on other machines
-	imports pathList
-	// summary fell back to its 30-day window, worth saying on screen
+	filter        report.Filter
+	dimensions    []report.Dimension
+	limit         int
+	asJSON        bool
+	plainOutput   bool
+	noColor       bool
+	verbose       bool
+	noCache       bool
+	compact       bool
+	imports       pathList
 	defaultWindow bool
 }
 
@@ -78,8 +76,6 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	if opts.limit < 0 {
 		return opts, fmt.Errorf("--limit must not be negative")
 	}
-	// Summary charts default to seven rows and detailed tables to every row;
-	// an explicit --limit 0 lifts the cap on either.
 	limitSet := false
 	fs.Visit(func(f *flag.Flag) { limitSet = limitSet || f.Name == "limit" })
 	if cmd == "summary" && !limitSet {
@@ -144,9 +140,6 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	return opts, nil
 }
 
-// parseFlags accepts flags before or after positional lookup arguments, while
-// leaving flag validation and value parsing to the standard library. A -- ends
-// option processing, including for identifiers beginning with a dash.
 func parseFlags(fs *flag.FlagSet, args []string) ([]string, error) {
 	var options, positional []string
 	for i := 0; i < len(args); i++ {
@@ -206,9 +199,6 @@ func (p *pathList) Set(v string) error {
 	return nil
 }
 
-// defaultDimensions decides the nesting when --group-by gave none. Timeline
-// and session views nest by model; model, summary and project stay flat unless
-// --breakdown asks for the per-model detail. An explicit "none" is honoured.
 func defaultDimensions(cmd, spec string, breakdown bool, dims []report.Dimension) []report.Dimension {
 	if len(dims) > 0 {
 		return dims

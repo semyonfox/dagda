@@ -18,9 +18,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Grok reads the durable per-turn ledger written by Grok Build 1.0.14 and
-// newer. The ledger contains accounting only; conversation content lives in
-// separate files this scanner never opens.
 type Grok struct {
 	root string
 }
@@ -172,7 +169,6 @@ func grokUsagePaths(ctx context.Context, root string) ([]string, error) {
 			return err
 		}
 		if walkErr != nil {
-			// A concurrently removed or unreadable session must not hide the rest.
 			return nil
 		}
 		if d.IsDir() || d.Name() != "usage.json" || d.Type()&fs.ModeSymlink != 0 {
@@ -200,9 +196,6 @@ func readGrokLedger(path string) (grokLedger, bool, error) {
 	if usage.SessionID == "" {
 		return grokLedger{}, false, fmt.Errorf("%s: authoritative usage.json lacks sessionId", path)
 	}
-	// summary.json enriches accounting with project and delegation metadata,
-	// but is not part of the durable usage contract. Missing or torn summaries
-	// must not discard a valid ledger.
 	summary, _ := decodeGrokJSON[grokSessionSummary](filepath.Join(filepath.Dir(path), "summary.json"))
 	if summary.Info.ID != "" && summary.Info.ID != usage.SessionID {
 		return grokLedger{}, false, fmt.Errorf("%s: usage.json sessionId %q does not match summary id %q", path, usage.SessionID, summary.Info.ID)
@@ -266,8 +259,6 @@ func grokUsageIncomplete(row grokTurnUsage) bool {
 	return false
 }
 
-// grokSessionIndexes keeps one deterministic, newest ledger for each session
-// when copies exist after a fork or interrupted restore.
 func grokSessionIndexes(ledgers []grokLedger) map[string]int {
 	indexes := make(map[string]int, len(ledgers))
 	for i, ledger := range ledgers {
@@ -301,10 +292,6 @@ func grokLedgerHasUsableTurns(ledger grokLedger) bool {
 	return false
 }
 
-// grokSuppressedChildren identifies the one safe parent/child precedence case:
-// the parent update stream records that exact child finishing before a complete
-// turn whose usage matches the durable parent ledger. In every other case the
-// child remains the exact source and the ambiguous parent is handled below.
 func grokSuppressedChildren(ledgers []grokLedger, indexes map[string]int) map[string]bool {
 	suppressed := make(map[string]bool)
 	for _, childIndex := range indexes {
@@ -411,13 +398,6 @@ func grokTurnUsageEqual(a, b grokTurnUsage) bool {
 	return a.EndedAt == b.EndedAt
 }
 
-// grokOmittedParentSessions gives exact child ledgers precedence over their
-// parents' mixed aggregates. The native format records no child identity in a
-// folded parent row, so neither a complete flag nor a later parent rewrite can
-// prove that a particular child was folded. Emitting both can double-count;
-// suppressing the child can lose real usage. Omit the ambiguous parent and
-// report it instead. The omission propagates to ancestors because their
-// aggregates may include the same child usage.
 func grokOmittedParentSessions(ledgers []grokLedger, indexes map[string]int, suppressedChildren map[string]bool) map[string]bool {
 	parentByChild := make(map[string]string, len(indexes))
 	queue := make([]string, 0, len(indexes))
@@ -756,9 +736,6 @@ func normalizeGrokUsage(source grokUsageSummary) (model.Usage, bool) {
 	}
 	if source.ModelCalls == 0 && (source.InputTokens != 0 || source.OutputTokens != 0 ||
 		source.CachedReadTokens != 0 || source.CacheCreationTokens != 0 || source.ReasoningTokens != 0) {
-		// A durable ledger increments modelCalls for every recorded inference.
-		// Treat a populated row without it as incomplete schema/corruption, not
-		// an unbounded aggregate.
 		return model.Usage{}, false
 	}
 	if source.ModelCalls == 1 && (source.InputTokens > model.MaxPerCallTokens || source.OutputTokens > model.MaxPerCallTokens) {

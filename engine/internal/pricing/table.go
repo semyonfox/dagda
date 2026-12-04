@@ -1,18 +1,4 @@
-// Package pricing resolves a model id and a point in time to a token rate.
-//
-// Two properties distinguish this from the table it replaces:
-//
-//  1. Rates are effective-dated. A model carries a series of rates, each with
-//     the date it took effect, and a call is priced with the rate that was
-//     live when the call happened. A price cut does not silently rewrite what
-//     last month cost. This is what makes discount windows and the gpt-5.6
-//     luna/terra cuts representable at all.
-//
-//  2. A miss is a miss. The old table fell back to a substring scan and then
-//     to a $2/$10 "_default", so an unknown model silently produced a
-//     confident-looking wrong number — 965 sessions on a *free* model were
-//     billed $380. Here an unresolved model returns ConfidenceUnpriced and a
-//     zero cost, and the caller is expected to surface that.
+// ADR-0001
 package pricing
 
 import (
@@ -24,19 +10,14 @@ import (
 	"time"
 )
 
-// Confidence records how a rate was resolved, so reports can be honest about
-// which dollars are solid and which are inferred.
 type Confidence uint8
 
 const (
 	// ConfidenceUnpriced means no rate is known. Cost is zero and must be
 	// reported as unknown, never as $0.00 of real spend.
 	ConfidenceUnpriced Confidence = iota
-	// ConfidenceAlias resolved through a known alias of a priced model.
 	ConfidenceAlias
-	// ConfidenceProvider matched a (provider, model) pair exactly.
 	ConfidenceProvider
-	// ConfidenceExact matched the model id in the first-party table.
 	ConfidenceExact
 )
 
@@ -53,22 +34,12 @@ func (c Confidence) String() string {
 	}
 }
 
-// Rate is a price schedule effective from a given date, in USD per 1M tokens.
-//
-// TierThreshold, when non-zero, is the prompt size above which the long-context
-// surcharge applies (OpenAI charges double above 272k on the gpt-5.6 line;
-// Anthropic above 200k). The old implementation dropped tiers entirely and so
-// under-billed exactly the huge-context agent sessions that dominate real cost.
 type Rate struct {
-	From       Date    `json:"from"`
-	In         float64 `json:"in"`
-	Out        float64 `json:"out"`
-	CacheRead  float64 `json:"cache_read"`
-	CacheWrite float64 `json:"cache_write"`
-	// CacheWrite1h prices Anthropic's 1-hour prompt-cache TTL, which bills at
-	// 2x input against the 5-minute TTL's 1.25x. Resolved at sync time rather
-	// than by a multiplier here, because the old code applied Anthropic's
-	// 1.25x rule to every provider's cache writes.
+	From         Date    `json:"from"`
+	In           float64 `json:"in"`
+	Out          float64 `json:"out"`
+	CacheRead    float64 `json:"cache_read"`
+	CacheWrite   float64 `json:"cache_write"`
 	CacheWrite1h float64 `json:"cache_write_1h,omitempty"`
 
 	TierThreshold  int64   `json:"tier_threshold,omitempty"`
@@ -81,19 +52,9 @@ type Rate struct {
 	// number can be traced back to whoever published it.
 	Source string `json:"source,omitempty"`
 
-	// Schedule names an entry in Table.Schedules. When set, the rate fields
-	// above are the PEAK prices and OffPeak carries the cheaper ones that
-	// apply outside the schedule's windows. DeepSeek is the only provider
-	// doing this today (peak is 35 of every 168 hours), and dropping it is a
-	// flat 2x overcharge on every call made outside those hours.
-	Schedule string `json:"schedule,omitempty"`
-	// OffPeak holds the rates in force outside Schedule's windows.
-	OffPeak *OffPeakRate `json:"off_peak,omitempty"`
+	Schedule string       `json:"schedule,omitempty"`
+	OffPeak  *OffPeakRate `json:"off_peak,omitempty"`
 
-	// Priority and Ultrafast are the vendor's published cards for its faster
-	// processing tiers, used when a call records that tier. Only OpenAI
-	// publishes them as list prices. Anthropic's priority tier is negotiated
-	// per account, so its calls stay at the standard card.
 	Priority  *SpeedRate `json:"priority,omitempty"`
 	Ultrafast *SpeedRate `json:"ultrafast,omitempty"`
 }
@@ -111,9 +72,6 @@ type SpeedRate struct {
 	TierCacheWrite float64 `json:"tier_cache_write,omitempty"`
 }
 
-// ForService returns the card for a call's service tier: "priority" (which
-// Codex also calls fast) or "ultrafast". Any other tier, or a tier the model
-// has no published card for, keeps the standard card.
 func (r Rate) ForService(tier string) Rate {
 	var s *SpeedRate
 	switch tier {
@@ -150,10 +108,6 @@ func (r Rate) ForService(tier string) Rate {
 	return fast
 }
 
-// OffPeakRate is the discounted side of a Rate that carries a Schedule.
-//
-// The JSON key for cache reads is "cached_read" here but "cache_read" on Rate;
-// that asymmetry is in the published dataset, not a typo.
 type OffPeakRate struct {
 	In         float64 `json:"in"`
 	Out        float64 `json:"out"`
@@ -161,20 +115,12 @@ type OffPeakRate struct {
 	CacheWrite float64 `json:"cache_write,omitempty"`
 }
 
-// Schedule is a set of recurring weekly windows during which peak rates apply.
 type Schedule struct {
-	// Days are time.Weekday-compatible indices, Monday=0, matching Python's
-	// datetime.weekday() which produced the dataset.
 	Days []int `json:"days"`
 	// Windows are [start, end) pairs of "HH:MM" strings, in UTC.
 	Windows [][]string `json:"windows"`
 }
 
-// covers reports whether t falls inside one of the schedule's windows.
-//
-// A zero time reports false (off-peak). That matches the Python
-// implementation, which cannot resolve an hour from a bare date and so takes
-// the cheaper and far more common side of the split.
 func (s Schedule) covers(t time.Time) bool {
 	if t.IsZero() {
 		return false
@@ -217,8 +163,6 @@ func parseHHMM(s string) (int, error) {
 	return h*60 + m, nil
 }
 
-// atTime returns the rate with off-peak prices substituted when a schedule
-// applies and t falls outside it. Rates without a schedule are returned as-is.
 func (r Rate) atTime(t time.Time, schedules map[string]Schedule) Rate {
 	if r.Schedule == "" || r.OffPeak == nil {
 		return r
@@ -234,23 +178,15 @@ func (r Rate) atTime(t time.Time, schedules map[string]Schedule) Rate {
 	if off.CacheWrite != 0 {
 		r.CacheWrite = off.CacheWrite
 	}
-	// Off-peak prices are a flat discount on the whole rate card; the
-	// long-context tier multipliers do not survive the substitution, so drop
-	// them rather than mixing peak tier prices into an off-peak rate.
 	r.TierThreshold = 0
 	r.TierIn, r.TierOut, r.TierCacheRead, r.TierCacheWrite = 0, 0, 0, 0
 	return r
 }
 
-// ForContext returns the rate components to use for a prompt of the given size,
-// applying the long-context tier when one is configured and exceeded.
 func (r Rate) ForContext(ctx int64) (in, out, cacheRead, cacheWrite float64) {
 	if r.TierThreshold > 0 && ctx > r.TierThreshold {
 		in, out, cacheRead, cacheWrite = r.TierIn, r.TierOut, r.TierCacheRead, r.TierCacheWrite
-		// A blank tier cache field unmarshals as zero. That is an omission,
-		// not a free cache: the base card still has a price. Claude cards are
-		// the ones that carry a 1-hour write rate, and on those a blank tier
-		// cache read follows the multiplier already published on tier input.
+		// a blank tier cache field falls back to the base card, scaled for Claude by the tier input multiplier
 		if cacheRead == 0 && r.CacheRead > 0 {
 			cacheRead = r.CacheRead
 			if r.CacheWrite1h > 0 && r.In > 0 && r.TierIn > 0 {
@@ -265,19 +201,13 @@ func (r Rate) ForContext(ctx int64) (in, out, cacheRead, cacheWrite float64) {
 	return r.In, r.Out, r.CacheRead, r.CacheWrite
 }
 
-// Model is one model's full price history.
 type Model struct {
-	ID string `json:"id"`
-	// Rates sorted ascending by effective date.
-	Rates []Rate `json:"rates"`
-	// FirstParty is true when these rates come from the vendor that makes the
-	// model rather than a reseller.
-	FirstParty bool `json:"first_party,omitempty"`
+	ID         string `json:"id"`
+	Rates      []Rate `json:"rates"`
+	FirstParty bool   `json:"first_party,omitempty"`
 }
 
-// rateAt returns the rate in force at t. Calls that predate the earliest known
-// rate use that earliest rate — the alternative is refusing to price the entire
-// backlog, which is worse than pricing it at the oldest rate we have.
+// price calls older than the history with the oldest rate and flag the date mismatch
 func (m *Model) rateAt(t time.Time) (Rate, bool) {
 	if len(m.Rates) == 0 {
 		return Rate{}, false
@@ -286,7 +216,6 @@ func (m *Model) rateAt(t time.Time) (Rate, bool) {
 		return m.Rates[len(m.Rates)-1], true
 	}
 	d := DateOf(t)
-	// Rates are sorted ascending; find the last one that had taken effect.
 	i := sort.Search(len(m.Rates), func(i int) bool {
 		return m.Rates[i].From.After(d)
 	})
@@ -296,22 +225,12 @@ func (m *Model) rateAt(t time.Time) (Rate, bool) {
 	return m.Rates[i-1], true
 }
 
-// Table is the loaded pricing dataset.
 type Table struct {
-	Updated Date
-	// Models keyed by normalised model id, carrying first-party rates.
-	Models map[string]*Model
-	// ByProvider keyed by "provider\x00model" for reseller-specific rates,
-	// used only when the scanner actually recorded which provider served the
-	// call. Never consulted otherwise — guessing a provider is how the old
-	// table ended up billing luna at a reseller's undiscounted rate.
+	Updated    Date
+	Models     map[string]*Model
 	ByProvider map[string]*Model
-	// Aliases maps a non-canonical id an agent emits to a canonical model id.
-	// This replaces the old substring scan, which matched "auto" inside
-	// "codex-auto-review" and billed it at Claude Sonnet rates.
-	Aliases map[string]string
-	// Schedules are the named peak-hour windows referenced by Rate.Schedule.
-	Schedules map[string]Schedule
+	Aliases    map[string]string
+	Schedules  map[string]Schedule
 }
 
 const providerSep = "\x00"
@@ -320,15 +239,11 @@ func providerKey(provider, model string) string {
 	return strings.ToLower(strings.TrimSpace(provider)) + providerSep + model
 }
 
-// Normalize lowercases a model id and strips aggregator namespace prefixes and
-// the deployment suffixes agents bolt on. It is deliberately conservative:
-// every transformation here is reversible-in-meaning, unlike substring search.
 func Normalize(model string) string {
 	m := strings.ToLower(strings.TrimSpace(model))
 	if m == "" {
 		return ""
 	}
-	// "openrouter/anthropic/claude-opus-5" -> "claude-opus-5"
 	for _, prefix := range []string{"openrouter/", "fireworks/", "together/", "accounts/fireworks/models/", "models/"} {
 		m = strings.TrimPrefix(m, prefix)
 	}
@@ -348,8 +263,6 @@ func Normalize(model string) string {
 	return m
 }
 
-// Canonical resolves aliases and local model tags without replacing an exact
-// model or provider entry. Aliases follow the same one-hop rule as Lookup.
 func (tbl *Table) Canonical(model, provider string) (string, bool) {
 	id := Normalize(model)
 	if canon, ok := tbl.Aliases[id]; ok {
@@ -370,7 +283,6 @@ func (tbl *Table) Canonical(model, provider string) (string, bool) {
 			return candidate, true
 		}
 	}
-	// a recognised quantisation tag uses the base model's cloud rate
 	if loc := quantSuffix().FindStringIndex(candidate); loc != nil {
 		if base := candidate[:loc[0]]; known(base) {
 			return base, true
@@ -390,7 +302,6 @@ var (
 	})
 )
 
-// Lookup resolves a model (and optional provider) to the rate in force at t.
 func (tbl *Table) Lookup(model, provider string, t time.Time) (Rate, Confidence, bool) {
 	lookupID, aliased := tbl.Canonical(model, provider)
 	if lookupID == "" {
@@ -417,8 +328,6 @@ func (tbl *Table) Lookup(model, provider string, t time.Time) (Rate, Confidence,
 	return Rate{}, ConfidenceUnpriced, false
 }
 
-// Find resolves a query to a model, following aliases. The second return is the
-// id the query resolved through, so a caller can show that an alias was used.
 func (tbl *Table) Find(query string) (*Model, string, bool) {
 	id := Normalize(query)
 	if id == "" {

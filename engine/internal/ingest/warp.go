@@ -23,9 +23,7 @@ const (
 	warpPreviewBundle  = "dev.warp.Warp-Preview"
 )
 
-// Warp reads the conversation-level token totals in Warp's local database.
-// Warp does not persist a trustworthy input/output split, so each model total
-// remains unclassified rather than being estimated from transcript text.
+// Warp has measured conversation totals without a trustworthy input or output split
 type Warp struct{ dbPath string }
 
 func NewWarp() *Warp {

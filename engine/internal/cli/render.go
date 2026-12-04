@@ -16,7 +16,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/report"
 )
 
-// planCharges prorates subscriptions over the matched usage window.
 func planCharges(cfg plans.Config, rep *report.Report, agents []string) []plans.Charge {
 	if cfg.Empty() || rep.WindowFrom == "" {
 		return nil
@@ -29,7 +28,6 @@ func planCharges(cfg plans.Config, rep *report.Report, agents []string) []plans.
 	return cfg.ChargesFor(from, to, agents)
 }
 
-// chargeNote names the plans and the period they were prorated over.
 func chargeNote(charges []plans.Charge) string {
 	parts := make([]string, 0, len(charges))
 	days := 0
@@ -44,9 +42,6 @@ func chargeNote(charges []plans.Charge) string {
 
 func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbose, compact bool, charges []plans.Charge) {
 	th := theme{on: color}
-	// Full counts with separators by default. They are what every other usage
-	// tool prints, and an exact figure is what someone reconciling against a
-	// bill actually needs; --compact trades that for a narrower table.
 	fmtNum := func(n int64) string { return group(fmt.Sprintf("%d", n)) }
 	if compact {
 		fmtNum = tokens
@@ -60,9 +55,7 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 	case "model":
 		rows, label, colMax = rep.ByModel, "MODEL", 32
 	case "project":
-		// Project labels are already the shortest unique suffixes. Do not cap
-		// them here: left truncation could erase the segment that distinguished
-		// two otherwise identical project names.
+		// left truncation can erase the path segment that makes a project label unique
 		rows, label = rep.ByProject, "PROJECT"
 	}
 	if len(rows) == 0 {
@@ -78,14 +71,10 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 
 	section(w, th, title(cmd, rep))
 
-	// One column per grouping level, rather than indentation alone: with the
-	// level in its own column the eye can scan a single agent down the page,
-	// which is not possible when the only cue is how far a label is inset.
 	cols := []column{{title: label, align: alignLeft, max: colMax}}
 	if cmd == "model" {
 		cols[0].shorten = shortModelName
 	}
-	// when a model was in use is the model report's own question
 	showDates := cmd == "model"
 	if showDates {
 		cols = append(cols, column{title: "FIRST USED", align: alignLeft}, column{title: "LAST USED", align: alignLeft})
@@ -101,14 +90,8 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 		}
 		cols = append(cols, col)
 	}
-	// Which models produced a row is the first thing anyone asks of a usage
-	// table, so it is shown by default rather than hidden behind a flag. It is
-	// dropped only where it would duplicate a column already present: when
-	// models are themselves a grouping level, or when the rows ARE models.
 	nDims := len(rep.GroupBy)
-	// A flat project table is a ranked overview. Listing every model as a
-	// multi-line cell turns it back into the wall of detail the view avoids;
-	// --group-by model or --breakdown provides that attribution on demand.
+	// keep flat project tables ranked and put per-model attribution behind --breakdown
 	showModels := !slices.Contains(rep.GroupBy, report.DimModel) && cmd != "model" && !(cmd == "project" && nDims == 0)
 	if showModels {
 		cols = append(cols, column{title: "MODELS", align: alignLeft, max: 30, shorten: shortModelName})
@@ -129,8 +112,6 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 		spaced := i > 0 && nDims > 0 && len(r.Breakdown) > 0
 		emitGroup(t, th, r, rowLabel(cmd, r), 0, nDims, showModels, showDates, fmtNum, spaced)
 	}
-	// A closing total, so a truncated or filtered view still shows what the rows
-	// on screen add up to.
 	if len(rows) > 1 {
 		var tot report.Bucket
 		for _, r := range rows {
@@ -158,15 +139,10 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 	summary(w, th, rep, truncated, verbose, charges)
 }
 
-// emitGroup writes one bucket and, recursively, its nested breakdown. depth is
-// which grouping column this bucket's key belongs in.
 func emitGroup(t *table, th theme, b report.Bucket, topLabel string, depth, nDims int, showModels, showDates bool, fmtNum func(int64) string, spaced bool) {
 	cells := make([]cell, 0, nDims+8)
 
-	// Leading label column: only the top-level row carries it.
 	if depth == 0 {
-		// The group's own row is its heading, so it carries the emphasis and the
-		// detail rows beneath stay quiet.
 		cells = append(cells, styled(topLabel, th.strong))
 	} else {
 		cells = append(cells, plain(""))
@@ -177,7 +153,6 @@ func emitGroup(t *table, th theme, b report.Bucket, topLabel string, depth, nDim
 	for i := 0; i < nDims; i++ {
 		switch {
 		case depth == 0 && i == 0:
-			// The top row summarises every group beneath it.
 			cells = append(cells, styled("All", th.dim))
 		case i == depth-1:
 			key := b.Key
@@ -190,8 +165,6 @@ func emitGroup(t *table, th theme, b report.Bucket, topLabel string, depth, nDim
 		}
 	}
 	if showModels {
-		// Models are listed in-cell on the deepest row, where they describe
-		// exactly the usage on that line.
 		if depth == nDims && len(b.Models) > 0 {
 			lines := make([]string, 0, len(b.Models))
 			for _, m := range b.Models {
@@ -219,11 +192,6 @@ func emitGroup(t *table, th theme, b report.Bucket, topLabel string, depth, nDim
 	}
 }
 
-// shortModelName fits a model id into a narrow column by dropping what every
-// reader already knows: a route prefix such as `anthropic/`, then the
-// `claude-` vendor name. The family and version are the identifier, so
-// `claude-opus-4-5-20251101` keeps `opus-4-5` rather than `claude-opus-4…`.
-// A leading "- " list marker survives.
 func shortModelName(s string) string {
 	marker, name := "", s
 	if rest, ok := strings.CutPrefix(s, "- "); ok {
@@ -238,15 +206,12 @@ func shortModelName(s string) string {
 	return marker + name
 }
 
-// markUnpriced replaces the cost cell of a row with no rate for any of its
-// turns, where $0.00 would read as free.
 func markUnpriced(th theme, cells []cell, b report.Bucket) {
 	if b.Turns > 0 && b.Unpriced == b.Turns {
 		cells[len(cells)-1] = styled("unpriced", th.warn)
 	}
 }
 
-// numbers renders the six figure columns.
 func numbers(th theme, u model.Usage, cost float64, fmtNum func(int64) string, costStyle func(string) string) []cell {
 	return []cell{
 		num(th, u.Input, fmtNum), num(th, u.Output, fmtNum),
@@ -256,7 +221,6 @@ func numbers(th theme, u model.Usage, cost float64, fmtNum func(int64) string, c
 	}
 }
 
-// plural renders a count with a correctly inflected noun.
 func plural(n int, noun string) string {
 	if n == 1 {
 		return fmt.Sprintf("%d %s", n, noun)
@@ -264,7 +228,6 @@ func plural(n int, noun string) string {
 	return fmt.Sprintf("%d %ss", n, noun)
 }
 
-// noMatch is the one empty-result message, shared by every report view.
 func noMatch(w io.Writer, th theme, paid *plans.PaymentSummary) {
 	io.WriteString(w, "\n  "+th.dim("No usage matched those filters.")+"\n\n")
 	if rows := paymentRows(th, paid); len(rows) > 0 {
@@ -290,7 +253,6 @@ func title(cmd string, rep *report.Report) string {
 	}
 }
 
-// num renders a token count, dimming zeros so the eye skips them.
 func num(th theme, n int64, fmtNum func(int64) string) cell {
 	if n == 0 {
 		return styled("—", th.dim)
@@ -320,9 +282,6 @@ func summary(w io.Writer, th theme, rep *report.Report, truncated int, verbose b
 			})
 		}
 	}
-	// What the user actually pays. List price is the comparable unit, but it is
-	// not a bill; when the plans file says what the flat subscriptions cost,
-	// show that and the ratio between them.
 	if len(charges) > 0 {
 		paid := plans.Total(charges)
 		rows = append(rows,
@@ -337,9 +296,6 @@ func summary(w io.Writer, th theme, rep *report.Report, truncated int, verbose b
 
 	fields(w, th, append(rows, paymentRows(th, rep.RecordedPayments)...))
 
-	// Caveats sit directly under the figures they qualify rather than in their
-	// own section: a heading plus its blank lines cost more screen than the one
-	// or two short lines it introduces.
 	blank := false
 	note := func(marker func(string) string, glyph, text string) {
 		if !blank {
@@ -349,8 +305,6 @@ func summary(w io.Writer, th theme, rep *report.Report, truncated int, verbose b
 		io.WriteString(w, "    "+marker(glyph)+"  "+text+"\n")
 	}
 
-	// A warning means money is missing from the total and cannot be inferred
-	// from anything else on screen. Nothing else earns a `!`.
 	if t.UnpricedTurns > 0 {
 		noun := "turn"
 		if t.AggregateRecords > 0 {
@@ -390,8 +344,6 @@ func summary(w io.Writer, th theme, rep *report.Report, truncated int, verbose b
 	}
 	note(th.dim, "·", th.dim(ratesLine(rep)))
 
-	// Diagnostics: true, but never actionable. They belong behind a flag rather
-	// than in front of someone checking what they spent.
 	if verbose {
 		if rep.Duplicates > 0 {
 			note(th.dim, "·", th.dim(fmt.Sprintf("%s replayed calls dropped as duplicates", humanInt(rep.Duplicates))))
@@ -453,12 +405,6 @@ func minorMoney(currency string, amount int64) string {
 	return fmt.Sprintf("%s %d.%02d", currency, whole, fraction)
 }
 
-// ratesLine dates the prices and, when it matters, says how much of the total
-// was priced with a rate we only learned after the fact.
-//
-// Deliberately one dim clause rather than a warning: for a backlog older than
-// the price history this covers nearly everything, and a `!` that fires on
-// every run is one nobody reads.
 func ratesLine(rep *report.Report) string {
 	line := "rates " + rep.PricingDate.String()
 	if rep.Totals.Cost > 0 && rep.Totals.StaleRatedCost > 0 {
@@ -492,8 +438,6 @@ func billingNote(k string) string {
 	}
 }
 
-// tokenMix summarises where the tokens went, since cache reads dominate agent
-// workloads and that is not obvious from a single total.
 func tokenMix(t report.Totals) string {
 	total := t.Usage.Total()
 	if total == 0 {
@@ -510,12 +454,10 @@ func tokenMix(t report.Totals) string {
 		pct(t.Usage.CacheRead), pct(t.Usage.CacheWrite), pct(t.Usage.Input), pct(t.Usage.Output))
 }
 
-// rowLabel shortens keys that would otherwise dominate the table.
 func rowLabel(cmd string, b report.Bucket) string {
 	key := b.Key
 	switch cmd {
 	case "session":
-		// "agent:uuid" -> "agent  uuid-prefix"
 		if i := strings.IndexByte(key, ':'); i > 0 {
 			agent, id := key[:i], key[i+1:]
 			if len(id) > 8 {
@@ -543,8 +485,6 @@ func truncateList(items []string, n int) []string {
 	return append(out, fmt.Sprintf("and %d more", len(items)-n))
 }
 
-// tokens renders a count compactly with a fixed one-decimal form, so the
-// figures in a column share a decimal position and can be compared by eye.
 func tokens(n int64) string {
 	switch {
 	case n >= 1_000_000_000:
@@ -558,8 +498,6 @@ func tokens(n int64) string {
 	}
 }
 
-// money renders USD with enough precision to stay useful at both ends of the
-// range: sub-cent calls still show a figure, four-digit totals stay readable.
 func money(v float64) string {
 	switch {
 	case v == 0:
@@ -581,7 +519,6 @@ func humanFloat(v float64) string {
 
 func humanInt(n int) string { return group(fmt.Sprintf("%d", n)) }
 
-// group inserts thousands separators.
 func group(s string) string {
 	neg := strings.HasPrefix(s, "-")
 	if neg {

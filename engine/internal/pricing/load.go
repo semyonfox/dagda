@@ -15,8 +15,6 @@ import (
 //go:embed data/pricing.json
 var dataJSON []byte
 
-// SchemaVersion is the dataset format this build understands. Bumped from the
-// Python implementation's 1, which had no time dimension at all.
 const SchemaVersion = 2
 
 type fileFormat struct {
@@ -83,10 +81,6 @@ func load() (*Table, error) {
 	return tbl, nil
 }
 
-// applyOverride merges ~/.dagda/pricing.json over the embedded table,
-// so a user can correct a rate we got wrong (or price an internal model we have
-// never heard of) without waiting for a release. Failures are silent by design:
-// a malformed override must degrade to shipped prices, not break the tool.
 func applyOverride(tbl *Table) {
 	path := os.Getenv("DAGDA_PRICING_FILE")
 	if path == "" {
@@ -112,11 +106,7 @@ func applyOverride(tbl *Table) {
 		sortRates(m)
 		key := Normalize(id)
 		tbl.Models[key] = m
-		// Provider-keyed entries are consulted BEFORE the flat table, so a
-		// bundled one would silently win over the override the user just wrote
-		// — the override would appear to do nothing for any agent that records
-		// its provider. Overriding a model drops the shipped per-provider rates
-		// for it; the file can restore any it still wants under by_provider.
+		// drop bundled provider rates when overriding a model so provider-first lookup respects the override
 		for pk := range tbl.ByProvider {
 			if i := strings.Index(pk, providerSep); i >= 0 && pk[i+1:] == key {
 				delete(tbl.ByProvider, pk)

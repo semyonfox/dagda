@@ -14,8 +14,6 @@ func codexRateLimitsLine(ts, limits string) string {
 	return `{"timestamp":"` + ts + `","type":"event_msg","payload":{"type":"token_count","info":null,"rate_limits":` + limits + `}}`
 }
 
-// writeRollout writes a rollout under root/sessions and pins its mtime so the
-// newest-first order does not depend on write timing.
 func writeRollout(t *testing.T, root, name string, mtime time.Time, lines ...string) {
 	t.Helper()
 	path := filepath.Join(root, "sessions", "2026", "10", "09", name)
@@ -105,7 +103,6 @@ var _ PlanReporter = (*Codex)(nil)
 func TestCodexPlanWindowsLatestRecordWinsAcrossFiles(t *testing.T) {
 	root := t.TempDir()
 	base := time.Date(2026, 10, 9, 12, 0, 0, 0, time.UTC)
-	// the file touched most recently holds the older snapshot
 	writeRollout(t, root, "rollout-touched.jsonl", base,
 		codexRateLimitsLine("2026-10-09T09:00:00Z", `{"primary":{"used_percent":10,"window_minutes":300}}`))
 	writeRollout(t, root, "rollout-quiet.jsonl", base.Add(-time.Hour),

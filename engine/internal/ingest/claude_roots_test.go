@@ -48,7 +48,6 @@ func TestClaudeDefaultXDGAndLegacyRoots(t *testing.T) {
 	if roots := NewClaude().Roots(); len(roots) != 2 {
 		t.Fatalf("roots = %v, want XDG and legacy", roots)
 	}
-	// A missing explicit location must not cause an unrelated default scan.
 	t.Setenv("CLAUDE_CONFIG_DIRS", filepath.Join(home, "missing"))
 	if roots := NewClaude().Roots(); len(roots) != 0 {
 		t.Fatalf("missing override fell back to %v", roots)
@@ -81,7 +80,6 @@ func TestClaudeFollowsT3CodeInstanceHomes(t *testing.T) {
 	if err != nil || len(r.Turns) != 2 || totalOut(r.Turns) != 70 {
 		t.Fatalf("want both t3 claude homes and not the codex one, got %+v, err = %v", r.Turns, err)
 	}
-	// an explicit override still means exactly those dirs
 	t.Setenv("CLAUDE_CONFIG_DIR", filepath.Join(home, "missing"))
 	if roots := NewClaude().Roots(); len(roots) != 0 {
 		t.Fatalf("explicit override picked up t3 homes: %v", roots)
@@ -115,8 +113,6 @@ func TestCodexFollowsT3CodeInstanceHomes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// the default home, both of the first instance's dirs and the env home.
-	// the managed instance ignores its CODEX_HOME and the shadow is skipped
 	if roots := NewCodex().Roots(); len(roots) != 4 {
 		t.Fatalf("roots = %v", roots)
 	}
@@ -137,7 +133,6 @@ func TestClaudeFollowsAgentHostAccountHomes(t *testing.T) {
 	t.Setenv("T3CODE_HOME", filepath.Join(home, "no-t3"))
 	t.Setenv("ORCA_USER_DATA_PATH", orca)
 	first := claudeLine("message-a", "request-a", "claude-sonnet-4", "2026-09-01T10:00:00Z", 100, 30, 0, 0)
-	// a paradev account and an orca account, which also holds a copy of the first call
 	writeFile(t, filepath.Join(home, ".claude-work", "projects", "p", "a.jsonl"), first)
 	writeFile(t, filepath.Join(orca, "claude-profiles", "acct", "home", "projects", "p", "b.jsonl"),
 		first+"\n"+claudeLine("message-b", "request-b", "claude-sonnet-4", "2026-09-01T11:00:00Z", 50, 40, 0, 0))

@@ -17,7 +17,6 @@ import (
 func TestPaymentReportDatesFiltersJSONAndTerminal(t *testing.T) {
 	stamp := time.Date(2026, 10, 8, 0, 15, 0, 0, time.Local).Format(time.RFC3339)
 	isolatedMachine(t, fmt.Sprintf(`{"type":"assistant","timestamp":%q,"requestId":"r1","sessionId":"fixture","message":{"id":"m1","model":"claude-sonnet-4-5","usage":{"input_tokens":1000000}}}`, stamp))
-	// write the default plans file to exercise the same path as a normal report
 	dir := filepath.Join(os.Getenv("HOME"), ".dagda")
 	if err := os.Mkdir(dir, 0o700); err != nil {
 		t.Fatal(err)

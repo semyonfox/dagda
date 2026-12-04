@@ -34,7 +34,6 @@ const ampFixture = `{
 func TestAmpCountsMessagesOnceAndKeepsUnmatchedLedgerCalls(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "threads", "T-thread-a.json"), ampFixture)
-	// an archive copy of the same thread must not count twice
 	archive := t.TempDir()
 	writeFile(t, filepath.Join(archive, "threads", "nested", "T-thread-a.json"), ampFixture)
 
@@ -51,7 +50,6 @@ func TestAmpCountsMessagesOnceAndKeepsUnmatchedLedgerCalls(t *testing.T) {
 	if measured.Usage != want || measured.Model != "claude-haiku-4-5-20251001" || measured.SessionID != "T-thread-a" {
 		t.Fatalf("measured message: %+v", measured)
 	}
-	// the matched ledger event adds credits and no tokens
 	if measured.Credits == nil || *measured.Credits != 0.25 {
 		t.Fatalf("matched ledger credits: %+v", measured.Credits)
 	}

@@ -9,10 +9,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/planstore"
 )
 
-// renderPlanWindows shows each agent's own subscription windows under the
-// summary. The percentages are the agent's, observed at some point in the
-// past, so every row says when. An expired window is left out: its old
-// percentage says nothing about the current one.
 func renderPlanWindows(w io.Writer, th theme, windows []model.PlanWindow, now time.Time) {
 	live := planstore.Live(windows, now)
 	showPlan := false
@@ -55,8 +51,6 @@ func renderPlanWindows(w io.Writer, th theme, windows []model.PlanWindow, now ti
 	t.render(w)
 }
 
-// resetLabel keeps the reset time as short as the distance allows: a clock
-// time today, a weekday within the week, a date beyond it.
 func resetLabel(at, now time.Time) string {
 	if at.IsZero() {
 		return "unknown"

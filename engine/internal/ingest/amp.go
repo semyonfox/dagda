@@ -14,18 +14,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Amp scans Amp thread files.
-//
-// Layout is ~/.local/share/amp/threads/**/*.json, one JSON object per thread.
-// AMP_DATA_DIR replaces the default with one or more comma-separated roots.
-//
-// Assistant messages carry Anthropic-shaped usage: inputTokens is NET of
-// cache, and totalInputTokens is input plus cache writes plus cache reads.
-// That is the measured per-call source. Threads can also hold a usage ledger
-// whose events point at a message through toMessageId. A ledger event that
-// matches a message adds only its credits, because the message already counts
-// the tokens. Unmatched events are separate calls (other models, tools) and
-// count on their own, without a cache split the ledger does not record.
 const ampAgent = model.Agent("amp")
 
 type Amp struct {
@@ -226,7 +214,6 @@ func scanAmpThread(path string) []model.Turn {
 	return turns
 }
 
-// ampID reads an identifier that Amp writes as either a number or a string.
 func ampID(raw json.RawMessage) string {
 	var s string
 	if json.Unmarshal(raw, &s) == nil {
@@ -239,7 +226,6 @@ func ampID(raw json.RawMessage) string {
 	return ""
 }
 
-// ampTime accepts RFC 3339 strings and Unix milliseconds.
 func ampTime(raw json.RawMessage) time.Time {
 	var s string
 	if json.Unmarshal(raw, &s) == nil {

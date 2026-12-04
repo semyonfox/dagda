@@ -16,8 +16,6 @@ import (
 
 const copilotOTelFileExporterPathEnv = "COPILOT_OTEL_FILE_EXPORTER_PATH"
 
-// copilotOTelExporterPath returns only the file explicitly configured for
-// Copilot CLI's file exporter. GitHub documents no default file location.
 func copilotOTelExporterPath() string {
 	path := strings.TrimSpace(os.Getenv(copilotOTelFileExporterPathEnv))
 	if path == "" {
@@ -26,9 +24,6 @@ func copilotOTelExporterPath() string {
 	return filepath.Clean(path)
 }
 
-// copilotOTelSpan is the documented Copilot CLI file-export envelope needed
-// for accounting. Attributes remain raw so content-capture fields are never
-// decoded or retained.
 type copilotOTelSpan struct {
 	Type       string                     `json:"type"`
 	TraceID    string                     `json:"traceId"`
@@ -37,8 +32,6 @@ type copilotOTelSpan struct {
 	Attributes map[string]json.RawMessage `json:"attributes"`
 }
 
-// scanCopilotOTel reads Copilot CLI's optional JSON-lines file exporter. It
-// accepts only direct chat spans, never invoke_agent rollups or token metrics.
 func scanCopilotOTel(ctx context.Context, path string) ([]model.Turn, error) {
 	if strings.TrimSpace(path) == "" {
 		return nil, nil

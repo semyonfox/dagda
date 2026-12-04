@@ -63,7 +63,6 @@ func TestCacheWrite1hIsASubsetPricedSeparately(t *testing.T) {
 	near(t, c.USD, 0.6*12.5+0.4*20)
 }
 
-// Batch traffic bills at half rate everywhere it is offered.
 func TestBatchTierHalvesCost(t *testing.T) {
 	base := model.Turn{Model: "m1", Timestamp: at("2026-06-01"), Usage: model.Usage{Output: 1_000_000}}
 	std := Of(base, table())
@@ -73,8 +72,6 @@ func TestBatchTierHalvesCost(t *testing.T) {
 	near(t, batch.USD, 50)
 }
 
-// A priority call is priced from the vendor's own priority card, which is not
-// a flat multiple of standard. Without a card, priority stays at standard.
 func TestPriorityTierUsesItsOwnCard(t *testing.T) {
 	tbl := table()
 	tbl.Models["fast"] = &pricing.Model{ID: "fast", Rates: []pricing.Rate{{
@@ -104,8 +101,6 @@ func TestPriorityTierUsesItsOwnCard(t *testing.T) {
 	near(t, Of(noCard, tbl).USD, 100)
 }
 
-// Subscription-backed traffic is still priced at list. Zeroing it is what made
-// the old headline total incomparable across agents.
 func TestSubscriptionIsLabelledNotZeroed(t *testing.T) {
 	c := Of(model.Turn{
 		Model:     "m1",
@@ -120,9 +115,7 @@ func TestSubscriptionIsLabelledNotZeroed(t *testing.T) {
 	near(t, c.USD, 100)
 }
 
-// Grok Build's persisted local ledger has no endpoint or credential-mode
-// marker. Its normal product route is a flat plan, so retain the same useful
-// list-price caveat as the other first-party coding agents.
+// Grok Build does not record credential mode, so treat its ordinary product route as a plan
 func TestGrokDefaultsToSubscription(t *testing.T) {
 	c := Of(model.Turn{
 		Model:     "m1",
@@ -149,7 +142,6 @@ func TestLocalIsLabelledNotZeroed(t *testing.T) {
 	near(t, c.USD, 100)
 }
 
-// An unpriced turn contributes nothing and says so. It must never look free.
 func TestUnpricedTurnIsFlagged(t *testing.T) {
 	c := Of(model.Turn{
 		Model:     "no-such-model",
@@ -197,8 +189,6 @@ func TestQuantisedModelReportsTheRateActuallyUsed(t *testing.T) {
 	near(t, exact.USD, 9)
 }
 
-// Pricing a call with a rate that post-dates it is allowed but must be
-// reported, so a backlog repriced by a later cut is visible.
 func TestRateNewerThanCallIsFlagged(t *testing.T) {
 	tbl := table()
 	tbl.Models["m1"].Rates[0].From = pricing.MustParseDate("2026-08-01")
@@ -213,10 +203,6 @@ func TestRateNewerThanCallIsFlagged(t *testing.T) {
 	}
 }
 
-// An agent can mix billing routes within one binary: OpenCode serves its own
-// free models, bring-your-own-key API traffic, and a GitHub Copilot
-// subscription. Calling all of it "metered API" misreports which dollars are
-// real money.
 func TestProviderDecidesBillingForMixedAgents(t *testing.T) {
 	base := model.Turn{
 		Model: "m1", Agent: model.AgentOpenCode,
@@ -246,9 +232,7 @@ func TestAggregateDoesNotInventLongContextTier(t *testing.T) {
 	near(t, Of(turn, tbl).USD, 20)
 }
 
-// The 1-hour cache write rate is stored as 2x the base input. Above the
-// long-context threshold the input rate in force is the tier input, so a
-// million 1-hour tokens on this card cost 12 dollars, not 6.
+// above the threshold the 1-hour cache write costs twice the tier input rate
 func TestLongContextScalesOneHourCacheWrite(t *testing.T) {
 	tbl := table()
 	rate := &tbl.Models["m1"].Rates[0]

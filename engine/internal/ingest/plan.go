@@ -7,9 +7,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// PlanReporter is implemented by scanners whose agent records its own
-// subscription rate-limit windows. The windows are the agent's latest snapshot,
-// not an estimate from token counts, and the caller shows when they were seen.
 type PlanReporter interface {
 	PlanWindows(ctx context.Context) ([]model.PlanWindow, error)
 }

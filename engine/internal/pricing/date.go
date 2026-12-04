@@ -6,9 +6,7 @@ import (
 	"time"
 )
 
-// Date is a calendar day with no zone, used for rate effective-dates. Rates
-// change on a date announced by the vendor, not at an instant in some zone, so
-// carrying a full timestamp here would imply a precision that does not exist.
+// vendors publish effective calendar dates without defining a timestamp or timezone
 type Date struct {
 	Y int
 	M int
@@ -17,17 +15,12 @@ type Date struct {
 
 const dateLayout = "2006-01-02"
 
-// DateOf reduces an instant to the local calendar day.
-//
-// Local, deliberately: everything user-facing in this tool buckets by local
-// day, and using UTC here would drift the rate-change boundary by up to a day
-// for anyone east or west of Greenwich.
+// use the reporting timezone so a rate change lands on the same day as the matching bucket
 func DateOf(t time.Time) Date {
 	t = t.Local()
 	return Date{Y: t.Year(), M: int(t.Month()), D: t.Day()}
 }
 
-// ParseDate reads a YYYY-MM-DD string.
 func ParseDate(s string) (Date, error) {
 	t, err := time.Parse(dateLayout, s)
 	if err != nil {
@@ -36,7 +29,6 @@ func ParseDate(s string) (Date, error) {
 	return Date{Y: t.Year(), M: int(t.Month()), D: t.Day()}, nil
 }
 
-// MustParseDate is ParseDate for compile-time-known constants.
 func MustParseDate(s string) Date {
 	d, err := ParseDate(s)
 	if err != nil {
@@ -54,7 +46,6 @@ func (d Date) String() string {
 
 func (d Date) IsZero() bool { return d.Y == 0 && d.M == 0 && d.D == 0 }
 
-// ord collapses the date to a comparable integer.
 func (d Date) ord() int { return d.Y*10000 + d.M*100 + d.D }
 
 func (d Date) After(o Date) bool  { return d.ord() > o.ord() }

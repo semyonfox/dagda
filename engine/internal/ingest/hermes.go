@@ -13,14 +13,11 @@ import (
 	"strings"
 	"time"
 
-	_ "modernc.org/sqlite" // pure-Go driver: keeps CGO_ENABLED=0 cross-compiles working
+	_ "modernc.org/sqlite"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Hermes reads per-route/task aggregates and replaces them with timestamped
-// log calls only when their complete usage reconciles. Aggregates remain
-// explicitly approximate when logs are missing, rotated or ambiguous.
 type Hermes struct {
 	root string
 }
@@ -31,7 +28,6 @@ func NewHermes() *Hermes {
 
 func (h *Hermes) Agent() model.Agent { return model.AgentHermes }
 
-// Roots lists every state.db: the default profile plus any named profiles.
 func (h *Hermes) Roots() []string {
 	if h.root == "" {
 		return nil
@@ -73,10 +69,6 @@ func (h *Hermes) Scan(ctx context.Context, emit func(model.Turn)) error {
 	return scanErr
 }
 
-// hermesQuery reads per-model usage joined to its session for the working
-// directory. Every numeric column is CAST because Hermes stores them as TEXT in
-// places — SQLite's dynamic typing means a bare scan into int64 fails on rows
-// written by an older build.
 const hermesQuery = `
 SELECT
   u.session_id,
@@ -189,7 +181,6 @@ func (h *Hermes) scanDB(ctx context.Context, path string) ([]model.Turn, error) 
 	return reconcileHermesLogs(ctx, path, aggregates)
 }
 
-// unixFloat converts Hermes's fractional unix seconds to a time.
 func unixFloat(v float64) time.Time {
 	if v <= 0 {
 		return time.Time{}

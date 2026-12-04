@@ -14,9 +14,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// cmdExport writes this machine's deduplicated records for another machine's
-// --import. It is all history and unfiltered, because filters and prices are
-// applied by the report that reads it.
 func cmdExport(args []string) int {
 	fs := flag.NewFlagSet("export", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -77,9 +74,6 @@ func cmdExport(args []string) int {
 	return 0
 }
 
-// writeRecordsFile writes the file itself rather than through the shell,
-// because Windows PowerShell re-encodes redirected output as text and breaks
-// the compressed bytes. A failed export leaves no partial file behind.
 func writeRecordsFile(path string, turns []model.Turn) error {
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
 	if err != nil {

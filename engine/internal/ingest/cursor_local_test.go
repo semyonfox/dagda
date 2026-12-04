@@ -33,8 +33,6 @@ func TestCursorLocalReadsMeasuredCountersWithoutEstimatingGaps(t *testing.T) {
 	if !strings.Contains(res.Errors[0].Error(), "2 assistant records without token counters") || !strings.Contains(res.Errors[0].Error(), "3 malformed accounting records") {
 		t.Fatalf("missing gap disclosure: %v", res.Errors)
 	}
-	// Only the stored 100+10 and 500+30 are measured. Neither message text,
-	// user bubbles nor the 999,999-token context gauge are usage additions.
 	u := sumUsage(res.Turns)
 	if u.Total() != 640 || u.Unclassified != 600 || u.Output != 40 || u.Input != 0 {
 		t.Fatalf("incorrect native accounting: %+v", u)
@@ -85,7 +83,6 @@ func TestCursorLocalDiscoveryAndCSVReplacement(t *testing.T) {
 	if len(got) != 1 || got[0].Usage.Total() != 110 || got[0].Usage.Unclassified != 0 {
 		t.Fatalf("CSV must replace native history, not add to it: %+v", got)
 	}
-	// A mistyped configured export must not silently switch accounting source.
 	t.Setenv("DAGDA_CURSOR_CSV", filepath.Join(t.TempDir(), "missing.csv"))
 	if err := NewCursor().Scan(context.Background(), func(model.Turn) { t.Error("unexpected fallback") }); err == nil {
 		t.Fatal("missing configured export was not reported")

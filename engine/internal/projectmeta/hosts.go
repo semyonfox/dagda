@@ -14,13 +14,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// LoadProjectLineage returns verified project relationships from every agent
-// host dagda knows. T3 Code gives the richest record. Paradev, Emdash, Vibe
-// Kanban and Claude Squad each keep worktree records that outlive the
-// worktree, which is what groups a deleted or paused worktree's usage under
-// its repo. A worktree two hosts place in different repos is dropped, as one
-// host's ambiguous records are. Errors are warnings: whatever lineage could
-// be read is still returned.
 func LoadProjectLineage(ctx context.Context) (model.ProjectLineage, error) {
 	lineage, err := LoadT3ProjectLineage(ctx)
 	errs := []error{err}
@@ -53,8 +46,6 @@ func LoadProjectLineage(ctx context.Context) (model.ProjectLineage, error) {
 	return lineage, errors.Join(errs...)
 }
 
-// rootCandidates collects every repo root a worktree path has been recorded
-// under, so a reused path can be told apart from evidence.
 type rootCandidates map[string]map[string]struct{}
 
 func (c rootCandidates) add(worktree, root string) {
@@ -82,9 +73,7 @@ func (c rootCandidates) unambiguous() map[string]string {
 	return roots
 }
 
-// Paradev (formerly Superset) keeps one host.db per organisation under its app
-// home and tombstones archived workspaces instead of deleting them. The old
-// ~/.superset home is a symlink to the new one once moved.
+// Paradev keeps archived workspace rows, and its old Superset directory can link to the new one
 const paradevWorktreesQuery = `
 SELECT workspaces.worktree_path, projects.repo_path
 FROM workspaces
@@ -116,9 +105,7 @@ func readParadevWorktrees(ctx context.Context, home string, candidates rootCandi
 	return errors.Join(errs...)
 }
 
-// Emdash keeps every workspace in one registry table. A worktree row points at
-// its repository row through parent_id, and untracking a worktree keeps the
-// row until a later purge.
+// Emdash links worktrees to repositories by parent_id and retains untracked rows until purge
 const emdashWorktreesQuery = `
 SELECT worktree.path, repository.path
 FROM workspaces AS worktree
@@ -143,10 +130,7 @@ func readEmdashWorktrees(ctx context.Context, home string, candidates rootCandid
 	return queryWorktreeRoots(ctx, dbPath, []string{"workspaces"}, emdashWorktreesQuery, candidates)
 }
 
-// Vibe Kanban gives each workspace a dir (container_ref) holding one worktree
-// per repo, named after the repo, and keeps the row with worktree_deleted set
-// once the worktree is cleaned up. An agent can also run in the workspace dir
-// itself, which belongs to a repo only when the workspace has just one.
+// the Vibe Kanban workspace directory itself is attributable only when it holds one repo
 const vibeKanbanWorktreesQuery = `
 SELECT workspaces.container_ref, repos.path, repos.name,
   (SELECT COUNT(*) FROM workspace_repos AS siblings WHERE siblings.workspace_id = workspaces.id)
@@ -183,7 +167,6 @@ func readVibeKanbanWorktrees(ctx context.Context, home string, candidates rootCa
 			return err
 		}
 		workspaceDir, repoPath, repoName := dir.String, repo.String, name.String
-		// a repo name is one path element; anything else is not this layout
 		if repoName != "" && repoName == filepath.Base(repoName) && repoName != ".." {
 			candidates.add(filepath.Join(workspaceDir, repoName), repoPath)
 		}
@@ -213,9 +196,7 @@ func vibeKanbanDataDir(home string) string {
 	return filepath.Join(data, "vibe-kanban")
 }
 
-// Claude Squad lists its instances in state.json. Pausing an instance removes
-// its worktree but keeps the record, so the path is gone from disk while its
-// usage still belongs to the repo.
+// Claude Squad keeps paused instance records after it removes their worktrees
 func readClaudeSquadWorktrees(_ context.Context, home string, candidates rootCandidates) error {
 	data, err := os.ReadFile(filepath.Join(home, ".claude-squad", "state.json"))
 	if err != nil {
@@ -238,9 +219,6 @@ func readClaudeSquadWorktrees(_ context.Context, home string, candidates rootCan
 	return nil
 }
 
-// queryWorktreeRoots reads (worktree, repo root) rows from a host database.
-// A database without the expected tables is an older or newer layout, not an
-// error worth a warning on every report.
 func queryWorktreeRoots(ctx context.Context, dbPath string, tables []string, query string, candidates rootCandidates) error {
 	db, err := openReadOnly(dbPath)
 	if err != nil {

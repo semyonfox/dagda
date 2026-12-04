@@ -15,7 +15,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Kimi reads the legacy Kimi CLI wire protocol under ~/.kimi.
 type Kimi struct{ root string }
 
 func NewKimi() *Kimi {

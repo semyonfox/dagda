@@ -16,8 +16,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// OpenClaw reads both the current per-agent SQLite store and legacy/materialized
-// JSONL transcripts. Native event IDs make the two representations deduplicate.
 type OpenClaw struct {
 	roots   []string
 	stateDB string
@@ -303,10 +301,7 @@ func openClawSessionWindowColumns(ctx context.Context, db *sql.DB) (map[string]b
 	return columns, rows.Err()
 }
 
-// loadOpenClawCodexBindings reads only the persisted session-to-thread facts
-// from the Codex plugin namespace. The state and per-agent databases are kept
-// separate by OpenClaw, so both the active binding and the session window's
-// codex harness marker are required before a turn is linked above.
+// use persisted session-to-thread links for overlap detection without reading credentials
 func loadOpenClawCodexBindings(ctx context.Context, path string) (map[string]string, error) {
 	bindings := map[string]string{}
 	if path == "" || !fileExists(path) {

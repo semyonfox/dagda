@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// align controls a column's horizontal alignment.
 type align uint8
 
 const (
@@ -13,26 +12,17 @@ const (
 	alignRight
 )
 
-// column describes one column of a table.
 type column struct {
 	title string
 	align align
-	// max caps the rendered width; longer cells are truncated. Zero means no
-	// cap.
-	max int
+	max   int
 	// shorten, when set, gets a line that does not fit before truncation does,
 	// so a column can drop its least useful part instead of its last characters
 	shorten func(string) string
 }
 
-// cell is one rendered value plus the style to paint it with. Style is applied
-// only after widths are computed, so escape sequences can never disturb
-// alignment.
 type cell struct {
-	text string
-	// lines carries a multi-line value, rendered one physical line each with the
-	// other columns blank beneath. This is how a row lists the several models an
-	// agent used on a day without spawning a row per model.
+	text  string
 	lines []string
 	style func(string) string
 }
@@ -48,7 +38,6 @@ func multi(lines []string, f func(string) string) cell {
 	return cell{text: lines[0], lines: lines, style: f}
 }
 
-// height is how many physical lines the cell occupies.
 func (c cell) height() int {
 	if len(c.lines) == 0 {
 		return 1
@@ -56,7 +45,6 @@ func (c cell) height() int {
 	return len(c.lines)
 }
 
-// lineAt returns the nth physical line of the cell, or "" past its end.
 func (c cell) lineAt(n int) string {
 	if len(c.lines) == 0 {
 		if n == 0 {
@@ -70,24 +58,12 @@ func (c cell) lineAt(n int) string {
 	return ""
 }
 
-// row is a table row.
 type row struct {
-	cells []cell
-	// rule draws a separator above the row, used to close a group.
-	rule bool
-	// spacer draws a blank line above the row, separating one top-level group
-	// from the next. Without it a long report is an undifferentiated wall and
-	// finding where one day ends means reading the date column character by
-	// character.
+	cells  []cell
+	rule   bool
 	spacer bool
 }
 
-// table lays out aligned columns.
-//
-// text/tabwriter is deliberately not used: it left-aligns every cell, which is
-// the reason numeric output was hard to read — the eye has no common edge to
-// scan down, so matching a figure to its header means counting columns.
-// Numbers are right-aligned here and share a right edge.
 type table struct {
 	cols   []column
 	rows   []row
@@ -101,13 +77,10 @@ func newTable(th theme, cols ...column) *table {
 
 func (t *table) add(cells ...cell) { t.rows = append(t.rows, row{cells: cells}) }
 
-// addRuled adds a row preceded by a separator, closing off what came before.
 func (t *table) addRuled(cells ...cell) { t.rows = append(t.rows, row{cells: cells, rule: true}) }
 
-// addGroup adds a row preceded by a blank line, opening a new top-level group.
 func (t *table) addGroup(cells ...cell) { t.rows = append(t.rows, row{cells: cells, spacer: true}) }
 
-// widths computes each column's rendered width from its header and content.
 func (t *table) widths() []int {
 	w := make([]int, len(t.cols))
 	for i, c := range t.cols {
@@ -141,10 +114,6 @@ const colGap = "   "
 // label is no longer recognisable, so past it the table wraps instead.
 const minTextWidth = 12
 
-// fit narrows text columns, widest first, until the table is at most width
-// cells wide. Figures are never touched: a shortened number is wrong, whereas
-// a shortened label is merely terse. A label cut this way may lose the segment
-// that distinguished two similar names; --json keeps every label whole.
 func (t *table) fit(w []int, width int) {
 	total := len(colGap) * (len(w) - 1)
 	for _, n := range w {
@@ -166,7 +135,6 @@ func (t *table) fit(w []int, width int) {
 	}
 }
 
-// render writes the table: a header, a rule, the rows, and a closing rule.
 func (t *table) render(out io.Writer) {
 	if len(t.rows) == 0 {
 		return
@@ -178,7 +146,6 @@ func (t *table) render(out io.Writer) {
 		t.fit(w, width-1-displayWidth(t.indent))
 	}
 
-	// Header.
 	var head strings.Builder
 	for i, c := range t.cols {
 		if i > 0 {
@@ -209,7 +176,6 @@ func (t *table) render(out io.Writer) {
 	t.writeRule(out, w)
 }
 
-// writeLine emits one physical line of a (possibly multi-line) row.
 func (t *table) writeLine(out io.Writer, w []int, r row, ln int) {
 	var line strings.Builder
 	for i, col := range t.cols {
@@ -220,8 +186,6 @@ func (t *table) writeLine(out io.Writer, w []int, r row, ln int) {
 		if i < len(r.cells) {
 			c = r.cells[i]
 		}
-		// A column is only narrower than its content when capped or fitted, so
-		// this is a no-op on the common path.
 		text := c.lineAt(ln)
 		if col.shorten != nil && displayWidth(text) > w[i] {
 			text = col.shorten(text)
@@ -231,11 +195,6 @@ func (t *table) writeLine(out io.Writer, w []int, r row, ln int) {
 		// Pad the plain text, then style — never the other way round, or the
 		// escape sequences would be counted as visible width.
 		padded := pad(text, w[i], col.align == alignRight)
-		// Style the visible text only, preserving the padding either side.
-		// An entirely blank cell must be left alone: trimming it would make
-		// `lead` and `trail` each equal the full width, and the cell would
-		// render twice as wide as its column — which knocked every later
-		// column out of line on multi-line rows.
 		if c.style != nil && strings.TrimSpace(padded) != "" {
 			lead := len(padded) - len(strings.TrimLeft(padded, " "))
 			trail := len(padded) - len(strings.TrimRight(padded, " "))
@@ -257,15 +216,10 @@ func (t *table) writeRule(out io.Writer, w []int) {
 	io.WriteString(out, t.indent+t.th.rule(repeat("─", total))+"\n")
 }
 
-// section writes a `::`-prefixed heading, the one structural marker in the
-// output. Borrowed from pacman, where it reliably separates phases of a run
-// without needing boxes or blank-line gymnastics.
 func section(out io.Writer, th theme, title string) {
 	io.WriteString(out, "\n"+th.accent(" ::")+" "+th.strong(title)+"\n\n")
 }
 
-// fieldRow is one line of a summary block. sub indents the label without
-// disturbing the shared value edge.
 type fieldRow struct {
 	label string
 	value string
@@ -273,9 +227,6 @@ type fieldRow struct {
 	sub   bool
 }
 
-// fields renders a summary block with the labels left-aligned and the VALUES
-// sharing a right edge, so figures can be compared down the column and the
-// trailing notes all start at the same place.
 func fields(out io.Writer, th theme, rows []fieldRow) {
 	lw, vw := 0, 0
 	for _, r := range rows {

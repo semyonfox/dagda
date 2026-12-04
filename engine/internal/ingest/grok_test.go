@@ -193,10 +193,6 @@ func TestGrokPrefersExactChildrenOverAmbiguousParentAggregate(t *testing.T) {
 		return fmt.Sprintf(`{"turns":[{"turnNumber":%d,"endedAt":%q,"primaryModelId":"grok-code-fast-1","inputTokens":10,"outputTokens":%d,"totalTokens":%d,"modelCalls":1}]}`,
 			turn, timestamp, output, 10+output)
 	}
-	// The parent total contains its own one-call usage plus all three child
-	// ledgers. usage.json has no child identity in that aggregate, so the
-	// scanner must keep the exact child rows rather than guessing that the
-	// parent folded them.
 	parent := writeGrokSession(t, root, "project", "parent", "/work", "main", "", `{
 		"turns":[{"turnNumber":1,"endedAt":"2026-09-18T15:05:00Z","primaryModelId":"grok-code-fast-1","inputTokens":40,"outputTokens":10,"totalTokens":50,"modelCalls":4}]
 	}`)

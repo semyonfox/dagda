@@ -103,7 +103,6 @@ func TestOverviewStacksDailyCostByAgent(t *testing.T) {
 		},
 		ByAgent: []report.Bucket{{Key: "codex", Cost: 7.5}, {Key: "claude", Cost: 2.5}},
 	}
-	// without colour the stack is one plain bar and there is no legend to read
 	var out bytes.Buffer
 	renderOverview(&out, rep, 0, false, false, true, nil)
 	s := out.String()
@@ -125,7 +124,6 @@ func TestOverviewStacksDailyCostByAgent(t *testing.T) {
 	out.Reset()
 	renderOverview(&out, rep, 0, true, false, true, nil)
 	s = out.String()
-	// codex draws in its grey and claude in orange, the brand-nearest colours
 	for _, want := range []string{
 		grey + "###############" + ansiReset + orange + "#####" + ansiReset,
 		grey + "##" + ansiReset + " codex   " + orange + "##" + ansiReset + " claude",
@@ -167,7 +165,6 @@ func TestAgentPaletteBrandsAndClashes(t *testing.T) {
 	}
 	distinct(p)
 
-	// 256 colours: every brand has its own shade, so nothing moves
 	t.Setenv("COLORTERM", "truecolor")
 	p = newAgentPalette(agents)
 	for agent, want := range map[string]string{"gemini": ansi256(33), "ibm-bob": ansi256(25), "copilot": ansi256(99), "qwen": ansi256(141), "hermes": ansiCyan, "claude": ansi256(208)} {

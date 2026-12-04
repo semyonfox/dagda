@@ -40,7 +40,6 @@ func TestCodexStructuredFastCallsAndRepeatedCounters(t *testing.T) {
 		codexTokens("2026-09-01T12:00:00.201Z", 1000, 600, 20),
 	)
 	turns := codexAccounted(t, root)
-	// Two independently identified responses with equal usage are two calls.
 	if len(turns) != 2 || sumUsage(turns).Total() != 2040 || sumUsage(turns).Input != 800 {
 		t.Fatalf("structured calls: %+v", turns)
 	}
@@ -82,7 +81,6 @@ func TestCodexStructuredUpgradeKeepsLegacyHistory(t *testing.T) {
 		codexContextWithID("old-turn", "old"),
 		codexTokens("2026-09-01T12:00:00Z", 100, 0, 10),
 		codexContextWithID("new-turn", "new"),
-		// token_count may arrive before or after the durable response record.
 		codexTokens("2026-09-02T12:00:00Z", 200, 0, 20),
 		structuredLine("s", "new-turn", "r2", "2026-09-02T12:00:00Z", codexUsage{Input: 200, Output: 20}),
 	)
@@ -135,9 +133,6 @@ func TestCodexLegacyCacheWritesAreNotFreshInput(t *testing.T) {
 	}
 }
 
-// A turn that makes no model call can still re-emit the previous turn's
-// snapshot. That previous call was counted from its structured record, so the
-// repeat must be recognised across the boundary to the legacy fallback.
 func TestCodexRepeatAfterStructuredTurnIsNotCounted(t *testing.T) {
 	root := t.TempDir()
 	u := codexUsage{Input: 1000, Cached: 600, Output: 20}
@@ -166,9 +161,6 @@ func TestCodexRepeatAfterStructuredTurnIsNotCounted(t *testing.T) {
 	}
 }
 
-// T3 Code moves a finished rollout from sessions to archived_sessions. The
-// usage must survive the move, including the moment it sits in both places,
-// and a warm cache keyed on the old path must not lose or double it.
 func TestCodexArchivedRolloutKeepsUsageAcrossMove(t *testing.T) {
 	root, cacheDir := t.TempDir(), t.TempDir()
 	live := filepath.Join(root, "sessions", "2026", "11", "14", "rollout-a.jsonl")
@@ -216,8 +208,6 @@ func TestCodexCallsCarryTheServiceTierInForce(t *testing.T) {
 		codexSettings("2026-09-01T12:00:03Z", "default"),
 		structuredLine("s", "turn-a", "after", "2026-09-01T12:00:04Z", u),
 	)
-	// older rollouts only have token_count snapshots, and codex's ui name
-	// for priority is fast
 	writeFile(t, filepath.Join(root, "sessions", "rollout-legacy.jsonl"),
 		codexMeta("l", "", "user", "example"),
 		codexSettings("2026-09-02T12:00:00Z", "fast"),

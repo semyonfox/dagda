@@ -26,7 +26,6 @@ const (
 
 var dshSessionName = lazyRegexp(`^session(?:\.v([0-9]+))?\.jsonl(\.zstd)?$`)
 
-// DSH reads DeepSeek Harness's versioned JSONL session store.
 type DSH struct{ root string }
 
 func NewDSH() *DSH {
@@ -476,9 +475,7 @@ func splitDSHLines(content []byte) ([][]byte, error) {
 	return lines, scanner.Err()
 }
 
-// scanDSHZstdFrames returns only structurally complete frames. An incomplete
-// final frame is an interrupted append and is ignored; invalid complete
-// structure rejects the whole file before any usage is emitted.
+// an incomplete final zstd frame is normal while the journal is being appended
 func scanDSHZstdFrames(data []byte) ([][2]int, error) {
 	const magic uint32 = 0xfd2fb528
 	var frames [][2]int

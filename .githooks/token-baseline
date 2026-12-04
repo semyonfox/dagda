@@ -10,4 +10,3 @@ engine/internal/ingest/copilot_vscode.go
 engine/internal/ingest/grok.go
 engine/internal/ingest/grok_test.go
 engine/internal/ingest/ingest_test.go
-engine/internal/report/report.go

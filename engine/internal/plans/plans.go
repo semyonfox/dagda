@@ -1,20 +1,4 @@
-// Package plans reads flat-rate subscription estimates and dated payments
-// from the local plans file.
-//
-// Everything else in this tool prices usage at API list rates, which is the
-// right unit for comparing agents and models. But it answers the wrong
-// question on its own: a report reading "$8,511.69, all covered by a flat plan"
-// never says the plan costs $120 a month. Both numbers matter, and the ratio
-// between them is arguably the most useful figure the tool can produce.
-//
-// Config lives at ~/.dagda/plans.json:
-//
-//	{
-//	  "subscriptions": [
-//	    {"agent": "codex",  "name": "ChatGPT Pro", "monthly_usd": 100},
-//	    {"agent": "claude", "name": "Claude Pro",  "monthly_usd": 20, "from": "2026-03-01"}
-//	  ]
-//	}
+// ADR-0004
 package plans
 
 import (
@@ -27,25 +11,20 @@ import (
 	"time"
 )
 
-// Subscription is one flat-rate plan.
 type Subscription struct {
 	Agent      string  `json:"agent"`
 	Name       string  `json:"name"`
 	MonthlyUSD float64 `json:"monthly_usd"`
-	// From and Until bound the period the plan was held, so a report over a
-	// window that predates the subscription does not charge for it. Both are
-	// optional YYYY-MM-DD.
+	// optional YYYY-MM-DD bounds limit charges to days on which the plan was held
 	From  string `json:"from,omitempty"`
 	Until string `json:"until,omitempty"`
 }
 
-// Config is the whole plans file.
 type Config struct {
 	Subscriptions []Subscription `json:"subscriptions"`
 	Payments      []Payment      `json:"payments,omitempty"`
 }
 
-// Charge is one subscription's prorated cost over a window.
 type Charge struct {
 	Agent string
 	Name  string
@@ -53,7 +32,6 @@ type Charge struct {
 	Days  int
 }
 
-// Load reads the plans file. A missing file yields an empty config.
 func Load() (Config, error) {
 	path := os.Getenv("DAGDA_PLANS_FILE")
 	if path == "" {
@@ -86,18 +64,8 @@ func Load() (Config, error) {
 	return c, nil
 }
 
-// Empty reports whether any subscription is configured.
 func (c Config) Empty() bool { return len(c.Subscriptions) == 0 }
 
-// ChargesFor prorates every applicable subscription across [from, to].
-//
-// Proration is per calendar day, dividing each month's fee by that month's own
-// length rather than an average. A subscription is charged for days the user
-// held it whether or not they ran anything — that is what a flat plan means, and
-// dividing by "days with usage" would flatter a quiet month.
-//
-// agents, when non-empty, restricts to those agents, so `--agent claude` does
-// not bill a ChatGPT plan against a Claude-only report.
 func (c Config) ChargesFor(from, to time.Time, agents []string) []Charge {
 	if c.Empty() || from.IsZero() || to.IsZero() || to.Before(from) {
 		return nil
@@ -134,7 +102,6 @@ func (c Config) ChargesFor(from, to time.Time, agents []string) []Charge {
 	return out
 }
 
-// prorate sums a monthly fee across the calendar days in [from, to] inclusive.
 func prorate(monthly float64, from, to time.Time) (float64, int) {
 	d := time.Date(from.Year(), from.Month(), from.Day(), 0, 0, 0, 0, time.Local)
 	last := time.Date(to.Year(), to.Month(), to.Day(), 0, 0, 0, 0, time.Local)
@@ -148,12 +115,10 @@ func prorate(monthly float64, from, to time.Time) (float64, int) {
 	return total, days
 }
 
-// daysInMonth returns the length of t's month.
 func daysInMonth(t time.Time) int {
 	return time.Date(t.Year(), t.Month()+1, 0, 0, 0, 0, 0, time.Local).Day()
 }
 
-// Total sums charges.
 func Total(charges []Charge) float64 {
 	var v float64
 	for _, c := range charges {

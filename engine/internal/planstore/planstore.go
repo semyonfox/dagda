@@ -1,9 +1,3 @@
-// Package planstore keeps the subscription rate-limit windows a hook last
-// received, for agents that do not write them to disk themselves: one JSON
-// array of windows per agent under the user cache directory.
-//
-// It depends on nothing but model and the standard library, because
-// dagda-statusline imports it and runs on every status line render.
 package planstore
 
 import (
@@ -20,9 +14,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// ResetTime converts an agent's unix-second reset to a time, treating
-// anything outside 2000 to 2100 as unknown: a millisecond value or garbage
-// would otherwise become a year encoding/json refuses to marshal.
+// reject seconds outside 2000 to 2100 so millisecond inputs cannot break JSON encoding
 func ResetTime(seconds int64) time.Time {
 	if seconds < 946684800 || seconds > 4102444800 {
 		return time.Time{}
@@ -30,9 +22,7 @@ func ResetTime(seconds int64) time.Time {
 	return time.Unix(seconds, 0)
 }
 
-// Expired reports whether a window's figure is stale: its reset has
-// passed, or, when the agent gave no reset, the window's own length has gone
-// by since it was seen.
+// if there is no reset, age out the snapshot one reported window length after observation
 func Expired(w model.PlanWindow, now time.Time) bool {
 	if !w.ResetsAt.IsZero() {
 		return !w.ResetsAt.After(now)
@@ -40,7 +30,6 @@ func Expired(w model.PlanWindow, now time.Time) bool {
 	return !w.ObservedAt.Add(windowLength(w.Window)).After(now)
 }
 
-// Live drops expired windows.
 func Live(windows []model.PlanWindow, now time.Time) []model.PlanWindow {
 	var out []model.PlanWindow
 	for _, w := range windows {
@@ -51,8 +40,6 @@ func Live(windows []model.PlanWindow, now time.Time) []model.PlanWindow {
 	return out
 }
 
-// windowLength reads the length back out of a label like "5h" or "7d"; any
-// other label gets the longest window sold, a week.
 func windowLength(label string) time.Duration {
 	n, err := strconv.Atoi(strings.TrimRight(label, "mhd"))
 	if err != nil || n <= 0 || len(label) < 2 {
@@ -69,7 +56,6 @@ func windowLength(label string) time.Duration {
 	return 7 * 24 * time.Hour
 }
 
-// DefaultDir is where snapshots live for this user.
 func DefaultDir() (string, error) {
 	dir, err := os.UserCacheDir()
 	if err != nil {
@@ -78,12 +64,10 @@ func DefaultDir() (string, error) {
 	return filepath.Join(dir, "dagda", "plan"), nil
 }
 
-// Path is the snapshot file for one agent.
 func Path(dir string, agent model.Agent) string {
 	return filepath.Join(dir, string(agent)+".json")
 }
 
-// Write replaces an agent's snapshot atomically.
 func Write(dir string, agent model.Agent, windows []model.PlanWindow) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
@@ -124,7 +108,6 @@ func removeStaleTemp(dir string, agent model.Agent) {
 	}
 }
 
-// Read returns an agent's snapshot, or nil when none was recorded.
 func Read(dir string, agent model.Agent) ([]model.PlanWindow, error) {
 	data, err := os.ReadFile(Path(dir, agent))
 	if errors.Is(err, fs.ErrNotExist) {

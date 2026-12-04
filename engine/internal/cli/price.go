@@ -45,8 +45,6 @@ func cmdPrice(args []string) int {
 	return code
 }
 
-// renderPrice shows a model's full rate history, newest last, so a price change
-// reads as an event with a date rather than a single number of unknown vintage.
 func renderPrice(w io.Writer, th theme, tbl *pricing.Table, query string) bool {
 	m, resolved, ok := tbl.Find(query)
 	if !ok {
@@ -76,11 +74,6 @@ func renderPrice(w io.Writer, th theme, tbl *pricing.Table, query string) bool {
 		io.WriteString(w, "    "+th.dim(fmt.Sprintf("priced from %s · %s", src, origin))+"\n\n")
 	}
 
-	// Decide each column's decimal precision from the values it will hold, so a
-	// column shares one decimal position and the figures can be compared by eye.
-	// A single global rule cannot do this: $0.02 needs three decimals to stay
-	// meaningful while $30.00 needs two, and mixing them in one column puts the
-	// decimal points out of line.
 	prec := [4]int{}
 	for c, get := range [4]func(pricing.Rate) float64{
 		func(r pricing.Rate) float64 { return r.In },
@@ -135,8 +128,6 @@ func renderPrice(w io.Writer, th theme, tbl *pricing.Table, query string) bool {
 	}
 	t.render(w)
 
-	// Long-context surcharge, which applies above a prompt-size threshold and
-	// is where large agent runs actually get expensive.
 	last := m.Rates[len(m.Rates)-1]
 	if last.TierThreshold > 0 {
 		io.WriteString(w, "    "+th.dim(fmt.Sprintf(
@@ -163,8 +154,6 @@ func renderPrice(w io.Writer, th theme, tbl *pricing.Table, query string) bool {
 	return true
 }
 
-// describeChange summarises the move from one rate to the next, so a cut or a
-// hike is legible without doing arithmetic across two rows.
 func describeChange(from, to pricing.Rate) string {
 	if from.Out == 0 || to.Out == 0 {
 		return ""
@@ -180,9 +169,6 @@ func describeChange(from, to pricing.Rate) string {
 	}
 }
 
-// neededDecimals is the smallest precision (at least 2) that renders v without
-// losing a digit that matters. Cache-read rates run to $0.0075, so two decimals
-// would show them all as $0.01 or $0.00.
 func neededDecimals(v float64) int {
 	if v == 0 {
 		return 2
@@ -195,7 +181,6 @@ func neededDecimals(v float64) int {
 	return 4
 }
 
-// rateAt renders a per-million price at a fixed precision.
 func rateAt(v float64, decimals int) string {
 	if v == 0 {
 		return "—"

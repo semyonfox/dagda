@@ -1,26 +1,4 @@
-// Command pricing-sync regenerates the embedded pricing dataset from
-// models.dev. It is a maintainer/CI tool; the CLI downloads the published
-// dataset automatically when loading prices.
-//
-// The behaviour that matters here is provider ranking. models.dev publishes the
-// same model under every provider that resells it, and the Python sync this
-// replaces walked those providers in *alphabetical* order and kept the first:
-//
-//	for provider_id, provider in sorted(data.items()):
-//	    pricing.setdefault(mid, rates)
-//
-// "abacus" and "ai-router" sort before "anthropic" and "openai", so the flat
-// table filled up with resellers' undiscounted list prices. gpt-5.6-luna was
-// billed at $1.00/$6.00 (a reseller) instead of OpenAI's $0.20/$1.20 — a 5x
-// overcharge that hid an 80% price cut. Measured across the dataset, 18% of
-// models with a known first-party price got the wrong rate, spanning 0.05x to
-// 267x.
-//
-// Here, providers are ranked: the vendor that makes the model always wins, and
-// aggregators are only consulted for models no vendor publishes directly.
-//
-// Rates are appended to a dated series rather than overwriting, so each run
-// records what changed and when.
+// ADR-0001
 package main
 
 import (
@@ -42,9 +20,7 @@ import (
 
 const modelsDevURL = "https://models.dev/api.json"
 
-// firstParty ranks the providers that actually make models, best first. A model
-// published by any of these is priced from the highest-ranked one; everything
-// not listed is an aggregator and only used when no vendor publishes the model.
+// a first-party rate wins even when a reseller lists the same model for less
 var firstParty = []string{
 	"openai",
 	"anthropic",
@@ -76,10 +52,6 @@ var infraFallback = []string{
 	"sambanova", "vercel", "azure", "amazon-bedrock",
 }
 
-// rankOf places a provider in a tier (0 = makes the model, 1 = hosts
-// open-weight models, 2 = reseller) and a rank within that tier. Returned in
-// (tier, rank) order to match how callers destructure it — getting this pair
-// backwards is precisely how the previous implementation let resellers win.
 func rankOf(provider string) (tier int, rank int) {
 	for i, p := range firstParty {
 		if p == provider {
@@ -94,7 +66,6 @@ func rankOf(provider string) (tier int, rank int) {
 	return 2, 0
 }
 
-// better reports whether candidate (aTier,aRank) beats (bTier,bRank).
 func better(aTier, aRank, bTier, bRank int) bool {
 	if aTier != bTier {
 		return aTier < bTier
@@ -111,8 +82,6 @@ var providerAliases = map[string]string{
 	"zhipuai":                 "z.ai",
 	"google-vertex-anthropic": "vertex-anthropic",
 }
-
-// --- models.dev wire format -------------------------------------------------
 
 type mdCost struct {
 	Input      *float64 `json:"input"`
@@ -142,8 +111,6 @@ type mdProvider struct {
 	ID     string             `json:"id"`
 	Models map[string]mdModel `json:"models"`
 }
-
-// --- output format ----------------------------------------------------------
 
 type dataset struct {
 	Schedules  map[string]pricing.Schedule `json:"schedules,omitempty"`
@@ -238,8 +205,6 @@ func main() {
 		*out, len(next.Models), len(next.ByProvider), len(next.Aliases), attached, effective)
 }
 
-// sync folds the previous dataset and firstparty.json into next, the dataset
-// just built from models.dev, and returns the changes worth reporting.
 func sync(prev, next *dataset, effective pricing.Date) []change {
 	upstreamFirstParty := map[string]bool{}
 	for id, m := range next.Models {
@@ -280,8 +245,6 @@ func prevModel(prev *dataset, id string) (*pricing.Model, bool) {
 	return m, ok && m != nil
 }
 
-// runBackfill works purely on the committed dataset plus an old snapshot; it
-// never touches the network and never introduces a rate.
 func runBackfill(out, snapshot string, asOf pricing.Date, dryRun bool) {
 	ds := readExisting(out)
 	if ds == nil {
@@ -326,7 +289,6 @@ func fetch(src string) ([]byte, error) {
 	return io.ReadAll(io.LimitReader(resp.Body, 64<<20))
 }
 
-// candidate tracks the best provider seen so far for one model id.
 type candidate struct {
 	tier, rank int
 	provider   string
@@ -336,11 +298,6 @@ type candidate struct {
 	hasCacheRead bool
 }
 
-// beats breaks ties between equally ranked providers quoting the same list
-// price in favour of the one that also publishes a cache-read price. Every
-// reseller shares one rank, so without this the alphabetically first one wins
-// even when it leaves the field out. A different list price is a different
-// reseller's markup, not missing data, so that tie stays as it was.
 func (c candidate) beats(cur candidate) bool {
 	if c.tier != cur.tier || c.rank != cur.rank {
 		return better(c.tier, c.rank, cur.tier, cur.rank)
@@ -439,9 +396,6 @@ func toRate(c mdCost, modelID, provID string, effective pricing.Date) (pricing.R
 		r.CacheWrite1h = in * 2.0
 	}
 
-	// Long-context tier. Providers express it as a tiers[] entry keyed on
-	// prompt size; the surcharge is real money on agent workloads, which run
-	// enormous prompts, and the previous implementation ignored it entirely.
 	for _, t := range c.Tiers {
 		if t.Tier.Type != "context" || t.Tier.Size <= 0 {
 			continue
@@ -456,9 +410,6 @@ func toRate(c mdCost, modelID, provID string, effective pricing.Date) (pricing.R
 		if v, ok := sane(t.CacheRead); ok {
 			r.TierCacheRead = v
 		} else if anthropicFamily && in > 0 && r.CacheRead > 0 && ti > 0 {
-			// Same gap as the 1-hour write rate: models.dev often publishes
-			// the long-context input and leaves cache reads blank. Claude's
-			// cache read is a fixed fraction of the input rate in force.
 			r.TierCacheRead = r.CacheRead * ti / in
 		}
 		if v, ok := sane(t.CacheWrite); ok {
@@ -492,17 +443,13 @@ func providerLookupKey(provID, modelID string) string {
 	return strings.ToLower(name) + "\x00" + modelID
 }
 
-// buildAliases maps the id spellings agents actually emit onto canonical ids.
-// This replaces the old substring fallback, which matched the key "auto" inside
-// "codex-auto-review" and billed it at Claude Sonnet rates. An alias is an
-// explicit equivalence; a substring match is a guess.
 func buildAliases(ds *dataset) {
 	add := func(from, to string) {
 		if from == "" || from == to {
 			return
 		}
 		if _, taken := ds.Models[from]; taken {
-			return // never shadow a real model
+			return
 		}
 		if _, dup := ds.Aliases[from]; dup {
 			return
@@ -515,19 +462,13 @@ func buildAliases(ds *dataset) {
 	}
 	sort.Strings(ids)
 	for _, id := range ids {
-		// Version separator variants: agents emit claude-haiku-4.5 where the
-		// canonical id is claude-haiku-4-5, and Fireworks writes kimi-k2p6 for
-		// kimi-k2.6.
+		// agents and vendors use different separators for some versions, including kimi-k2p6
 		if strings.Contains(id, ".") {
 			add(strings.ReplaceAll(id, ".", "-"), id)
 			add(strings.ReplaceAll(id, ".", "p"), id)
 		}
 		add(id+"-latest", id)
 	}
-	// Claude Code logs dated snapshot ids, which Anthropic stops listing once
-	// the model retires, leaving only resellers that often omit cache prices.
-	// The snapshot is the same model as its undated id, so use that when the
-	// snapshot itself has no first-party rate.
 	for _, id := range ids {
 		m := datedClaude.FindStringSubmatch(id)
 		if m == nil || ds.Models[id].FirstParty {
@@ -562,9 +503,6 @@ type firstPartyFile struct {
 	Dates  map[string][]pricing.Date `json:"dates"`
 }
 
-// applyFirstParty adds hand-checked vendor rates for models models.dev does
-// not publish. They replace any reseller rate, but never an upstream
-// first-party one, which is refreshed daily where this file is not.
 func applyFirstParty(ds *dataset, upstreamFirstParty map[string]bool) map[string]bool {
 	applied := map[string]bool{}
 	var f firstPartyFile
@@ -601,8 +539,6 @@ func applyFirstParty(ds *dataset, upstreamFirstParty map[string]bool) map[string
 	return applied
 }
 
-// redate gives a model's first rates the vendor's announced dates, in order.
-// Rates beyond the known dates keep the date the sync first saw them.
 func redate(m *pricing.Model, dates []pricing.Date) error {
 	if len(dates) > len(m.Rates) {
 		return fmt.Errorf("%d dates for %d rates", len(dates), len(m.Rates))
@@ -619,11 +555,9 @@ func redate(m *pricing.Model, dates []pricing.Date) error {
 	return nil
 }
 
-// --- merge ------------------------------------------------------------------
-
 type change struct {
 	model    string
-	kind     string // "new", "changed", "source"
+	kind     string
 	from, to string
 }
 
@@ -639,10 +573,6 @@ func readExisting(path string) *dataset {
 	return &ds
 }
 
-// merge carries prior rate history into the freshly built dataset. A rate that
-// matches the most recent known one is not re-recorded; a rate that differs is
-// appended with the new effective date, which is what makes a price cut
-// visible as an event rather than a silent overwrite.
 func merge(prev, next *dataset, effective pricing.Date) []change {
 	var changes []change
 	if prev == nil {
@@ -699,9 +629,6 @@ func merge(prev, next *dataset, effective pricing.Date) []change {
 	return changes
 }
 
-// collapseSameDay keeps one rate per day, the last one seen, which is the one
-// a lookup already uses. Syncing several times a day would otherwise stack
-// every intraday re-quote under the same date.
 func collapseSameDay(m *pricing.Model) {
 	out := make([]pricing.Rate, 0, len(m.Rates))
 	for _, r := range m.Rates {
@@ -714,13 +641,9 @@ func collapseSameDay(m *pricing.Model) {
 	m.Rates = out
 }
 
-// blipDays is the longest a price can change and change back before the pair
-// is treated as noise. Resellers round and re-quote day to day, and a vendor
-// has never moved a list price for so short a time.
+// resellers can re-quote daily, while observed vendor changes last longer
 const blipDays = 3
 
-// dropBlips removes a rate that is undone within blipDays, along with the rate
-// that undid it, so the earlier rate runs on unbroken.
 func dropBlips(m *pricing.Model) {
 	for i := 1; i+1 < len(m.Rates); {
 		before, blip, after := m.Rates[i-1], m.Rates[i], m.Rates[i+1]
@@ -750,10 +673,6 @@ func mergeProviderRates(prev, next map[string]*pricing.Model, effective pricing.
 	}
 }
 
-// mergeRates carries prev's rate history into next, whose single rate is the
-// one just fetched. It reports whether that rate differs from the latest one
-// on record. An unchanged rate keeps the original history untouched, including
-// the date it first took effect; a changed one is appended as a new entry.
 func mergeRates(prev, next *pricing.Model, effective pricing.Date) bool {
 	latest, fresh := prev.Rates[len(prev.Rates)-1], next.Rates[0]
 	// A newly free route needs review before replacing a paid rate.
@@ -766,9 +685,6 @@ func mergeRates(prev, next *pricing.Model, effective pricing.Date) bool {
 		next.Rates = prev.Rates
 		return false
 	}
-	// a cache-read price appearing where none was published is a correction,
-	// not a price change, so it reprices the backlog rather than starting a
-	// new dated rate that leaves earlier cached tokens free
 	if latest.CacheRead == 0 && fresh.CacheRead > 0 {
 		filled := latest
 		filled.CacheRead = fresh.CacheRead

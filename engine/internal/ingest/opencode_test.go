@@ -32,7 +32,6 @@ func TestOpenCodeModernRowsMaskFrozenLegacyAndKeepOldHistory(t *testing.T) {
 	if input != 110 || output != 25 || children != 1 {
 		t.Fatalf("modern/legacy reconciliation failed: %d %d %d", input, output, children)
 	}
-	// The intermediate v2 schema has separate metadata and no legacy records.
 	if _, err := db.Exec(`ALTER TABLE session RENAME TO session_v2; DROP TABLE message`); err != nil {
 		t.Fatal(err)
 	}
@@ -42,9 +41,7 @@ func TestOpenCodeModernRowsMaskFrozenLegacyAndKeepOldHistory(t *testing.T) {
 	}
 }
 
-// OpenCode reports reasoning beside output, not inside it: every audited
-// message satisfies total = input + output + reasoning + cache.read +
-// cache.write. Treating it as a subset of output left 2.7M tokens uncounted.
+// reasoning is outside OpenCode output, so add it to billed output before retaining the subset
 func TestOpenCodeCountsReasoningAsOutput(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "opencode.db")
 	db := openKiloFixture(t, path, true, true)
@@ -64,7 +61,6 @@ func TestOpenCodeCountsReasoningAsOutput(t *testing.T) {
 	if sum != want {
 		t.Fatalf("usage = %+v, want %+v", sum, want)
 	}
-	// reasoning stays an informational subset, so the total is the payload's
 	if sum.Total() != 900+63 {
 		t.Fatalf("total = %d, want %d", sum.Total(), 900+63)
 	}

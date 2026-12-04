@@ -14,8 +14,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Cursor discovers the IDE database automatically. A configured CSV replaces
-// local history because the two sources lack shared request identities.
 type Cursor struct{ path, dbPath string }
 
 func NewCursor() *Cursor {

@@ -20,7 +20,6 @@ const statuslineDocExample = `{
   }
 }`
 
-// an hour before the documented five-hour reset
 var statuslineNow = time.Unix(1738425600, 0).Add(-time.Hour)
 
 func TestStatuslineRecordsDocExample(t *testing.T) {
@@ -44,7 +43,6 @@ func TestStatuslineRecordsDocExample(t *testing.T) {
 func TestStatuslineKeepsUnexpiredRecordedWindows(t *testing.T) {
 	dir := t.TempDir()
 	earlier := statuslineNow.Add(-time.Hour)
-	// input carries only 7d: the live 5h stays, the expired window goes
 	recorded := []model.PlanWindow{
 		{Agent: model.AgentClaude, Window: "5h", UsedPercent: 30, ResetsAt: statuslineNow.Add(2 * time.Hour), ObservedAt: earlier},
 		{Agent: model.AgentClaude, Window: "custom", UsedPercent: 5, ResetsAt: statuslineNow.Add(-time.Second), ObservedAt: earlier},
@@ -91,7 +89,6 @@ func TestStatuslineSkipsUnchangedRewrite(t *testing.T) {
 		t.Fatal("identical input within five minutes rewrote the snapshot")
 	}
 
-	// past the refresh interval the same input refreshes ObservedAt
 	later := statuslineNow.Add(6 * time.Minute)
 	if _, err := Record(strings.NewReader(statuslineDocExample), dir, later); err != nil {
 		t.Fatal(err)
@@ -130,7 +127,7 @@ func TestStatuslineInvalidJSON(t *testing.T) {
 
 func TestStatuslineFormat(t *testing.T) {
 	loc := time.FixedZone("test", 2*60*60)
-	now := time.Date(2026, 10, 6, 10, 0, 0, 0, loc) // a Tuesday
+	now := time.Date(2026, 10, 6, 10, 0, 0, 0, loc)
 	windows := []model.PlanWindow{
 		{Window: "5h", UsedPercent: 23.5, ResetsAt: time.Date(2026, 10, 6, 14, 5, 0, 0, loc)},
 		// given in UTC to check it is shown in now's zone
@@ -168,21 +165,18 @@ func TestStatuslineStaleSessionKeepsHigherFigure(t *testing.T) {
 	if err := planstore.Write(dir, model.AgentClaude, recorded); err != nil {
 		t.Fatal(err)
 	}
-	// an idle session reports an older, lower figure for the same window
 	got, err := Record(strings.NewReader(`{"rate_limits": {"five_hour": {"used_percentage": 40, "resets_at": 1738425600}}}`), dir, statuslineNow)
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertPlanWindows(t, got, []model.PlanWindow{{Agent: model.AgentClaude, Window: "5h", UsedPercent: 62, ResetsAt: reset, ObservedAt: statuslineNow}})
 
-	// a report from an older window loses to the recorded newer one
 	got, err = Record(strings.NewReader(`{"rate_limits": {"five_hour": {"used_percentage": 99, "resets_at": 1738407600}}}`), dir, statuslineNow)
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertPlanWindows(t, got, []model.PlanWindow{{Agent: model.AgentClaude, Window: "5h", UsedPercent: 62, ResetsAt: reset, ObservedAt: statuslineNow}})
 
-	// a later reset is a new window and replaces the figure outright
 	got, err = Record(strings.NewReader(`{"rate_limits": {"five_hour": {"used_percentage": 3, "resets_at": 1738443600}}}`), dir, statuslineNow)
 	if err != nil {
 		t.Fatal(err)
@@ -225,8 +219,6 @@ func TestStatuslineCorruptSnapshotOverwritten(t *testing.T) {
 	}
 }
 
-// the steady state of the hook: the same windows again with a fresh
-// snapshot on disk, so nothing is written
 func BenchmarkStatusline(b *testing.B) {
 	dir := b.TempDir()
 	input := []byte(statuslineDocExample)

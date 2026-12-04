@@ -61,7 +61,6 @@ func TestLoadProjectLineageReadsOtherAgentHosts(t *testing.T) {
 			('t2', 'worktree', 'remote', 'r1', '`+tree("emdash", "remote")+`', NULL),
 			('t3', 'worktree', 'local', 'r1', '`+tree("contested")+`', NULL)`,
 	)
-	// vibe kanban: one single-repo workspace and one with two repos
 	writeHostDB(t, filepath.Join(vibeKanbanDataDir(home), "db.v2.sqlite"),
 		`CREATE TABLE repos (id BLOB PRIMARY KEY, path TEXT NOT NULL, name TEXT NOT NULL)`,
 		`CREATE TABLE workspaces (id BLOB PRIMARY KEY, container_ref TEXT, worktree_deleted INTEGER)`,
@@ -111,7 +110,6 @@ func TestLoadProjectLineageSkipsUnknownHostLayouts(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("T3CODE_HOME", filepath.Join(home, "no-t3"))
 	t.Setenv("SUPERSET_HOME_DIR", filepath.Join(home, "paradev"))
-	// a host database from a release with other tables is no evidence and no warning
 	writeHostDB(t, filepath.Join(home, "paradev", "host", "org", "host.db"), `CREATE TABLE other (id TEXT)`)
 	lineage, err := LoadProjectLineage(context.Background())
 	if err != nil || len(lineage.WorktreeRoots) != 0 {

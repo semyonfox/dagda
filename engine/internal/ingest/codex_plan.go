@@ -16,13 +16,9 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/planstore"
 )
 
-// codexPlanFiles bounds how many recent rollouts are read for a snapshot: the
-// newest session almost always has one, and older files are only a fallback.
 const codexPlanFiles = 5
 
-// codexRateWindow and codexRateLimits mirror RateLimitWindow and
-// RateLimitSnapshot in openai/codex codex-rs/protocol/src/protocol.rs, carried
-// on event_msg/token_count as payload.rate_limits. resets_at is unix seconds.
+// Codex puts RateLimitSnapshot on event_msg/token_count and writes resets_at in Unix seconds
 type codexRateWindow struct {
 	UsedPercent   float64 `json:"used_percent"`
 	WindowMinutes int64   `json:"window_minutes"`
@@ -44,8 +40,6 @@ type codexRateRecord struct {
 	} `json:"payload"`
 }
 
-// PlanWindows returns the rate-limit windows from the newest token_count
-// snapshot in the most recently modified rollouts.
 func (c *Codex) PlanWindows(ctx context.Context) ([]model.PlanWindow, error) {
 	roots := c.Roots()
 	if len(roots) == 0 {
@@ -118,9 +112,6 @@ func (c *Codex) PlanWindows(ctx context.Context) ([]model.PlanWindow, error) {
 	return out, nil
 }
 
-// latestCodexRateLimits scans one rollout for its newest rate-limit snapshot.
-// Only lines mentioning rate_limits are decoded so big transcripts stay cheap,
-// and a cancelled ctx stops the read partway; the caller reports ctx.Err().
 func latestCodexRateLimits(ctx context.Context, path string, mtime time.Time) (*codexRateLimits, time.Time) {
 	f, err := os.Open(path)
 	if err != nil {

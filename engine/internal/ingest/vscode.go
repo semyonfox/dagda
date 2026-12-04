@@ -6,9 +6,7 @@ import (
 	"runtime"
 )
 
-// vscodeEditor is one VS Code build or fork: its folder in the user config
-// dir and the server it installs over SSH, WSL and containers. Extensions
-// running remotely keep their data on the remote side, under the server.
+// remote VS Code extensions keep data on the remote side under their server directory
 type vscodeEditor struct {
 	product, server string
 	fork            bool
@@ -19,25 +17,19 @@ var vscodeEditors = []vscodeEditor{
 	{product: "Code - Insiders", server: ".vscode-server-insiders"},
 	{product: "Code - OSS"},
 	{product: "VSCodium", server: ".vscodium-server"},
-	// Codespaces and dev containers
 	{server: ".vscode-remote"},
 	{product: "Cursor", server: ".cursor-server", fork: true},
 	{product: "Windsurf", server: ".windsurf-server", fork: true},
 	{product: "Trae", server: ".trae-server", fork: true},
 }
 
-// flatpakVSCode pairs Flathub app ids with the product folder inside their
-// sandboxed config dir. A slice, not a map, so roots keep a stable order and
-// the scan cache keeps hitting.
+// stable root order keeps scan cache keys stable
 var flatpakVSCode = [][2]string{
 	{"com.visualstudio.code", "Code"},
 	{"com.visualstudio.code-insiders", "Code - Insiders"},
 	{"com.vscodium.codium", "VSCodium"},
 }
 
-// vscodeUserDirs lists every VS Code style User directory that exists. Forks
-// replace VS Code's own chat with theirs, so only extension stores, which are
-// named by extension id, are read from them.
 func vscodeUserDirs(forks bool) []string {
 	config, _ := os.UserConfigDir()
 	var dirs []string
@@ -49,8 +41,6 @@ func vscodeUserDirs(forks bool) []string {
 	return dirs
 }
 
-// vscodeUserDirsFor is the candidate list, without touching the disk. config
-// is the platform's user config dir, which on Linux honours XDG_CONFIG_HOME.
 func vscodeUserDirsFor(goos, home, config string, forks bool) []string {
 	var dirs []string
 	add := func(dir string) {
@@ -97,8 +87,6 @@ func vscodeUserDirsFor(goos, home, config string, forks bool) []string {
 	return dirs
 }
 
-// vscodeGlobalStorageRoots lists an extension's global storage in every
-// VS Code style editor and remote server.
 func vscodeGlobalStorageRoots(extensionID string) []string {
 	var roots []string
 	for _, dir := range vscodeUserDirs(true) {

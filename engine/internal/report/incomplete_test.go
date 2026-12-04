@@ -16,7 +16,6 @@ func TestIncompleteUsageKeepsModelAndTokensButExcludesCost(t *testing.T) {
 	if r.Totals.Cost != 1 || r.Totals.Usage.Total() != 4_000_000 || r.Totals.UnpricedTurns != 1 || len(r.Totals.UnpricedReasons) != 1 || r.Totals.UnpricedModels[0] != "dear" {
 		t.Fatalf("incomplete usage was priced or lost: %+v", r.Totals)
 	}
-	// Missing split itself excludes pricing even when a reader omits a reason.
 	a.UnpricedReason = ""
 	r = Build([]model.Turn{a}, tbl(), Filter{}, Daily, 0, nil)
 	if r.Totals.Cost != 0 || r.Totals.UnpricedTurns != 1 {

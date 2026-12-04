@@ -34,9 +34,6 @@ func TestMultiLineCellAlignment(t *testing.T) {
 	}
 }
 
-// A styled cell with no visible text must occupy exactly its column width.
-// Trimming a blank cell made lead and trail each equal the full width, so it
-// rendered twice as wide and shifted every column after it.
 func TestBlankStyledCellKeepsWidth(t *testing.T) {
 	th := theme{on: false}
 	tbl := newTable(th,

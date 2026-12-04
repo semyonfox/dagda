@@ -35,12 +35,8 @@ func richColor() bool {
 	return strings.Contains(term, "256color") || colorterm == "truecolor" || colorterm == "24bit"
 }
 
-// ansi256 is a foreground from the 256-colour palette.
 func ansi256(n int) string { return fmt.Sprintf("\x1b[38;5;%dm", n) }
 
-// theme applies colour, or does not. Every style is a method rather than a
-// bare constant so the no-colour path is a single branch in one place and
-// width calculations never have to know whether escapes are present.
 type theme struct{ on bool }
 
 func (t theme) wrap(code, s string) string {
@@ -50,7 +46,6 @@ func (t theme) wrap(code, s string) string {
 	return code + s + ansiReset
 }
 
-// Accent is the `::` section marker — the one strong colour in the output.
 func (t theme) accent(s string) string { return t.wrap(ansiBold+ansiBlue, s) }
 func (t theme) head(s string) string   { return t.wrap(ansiBold, s) }
 func (t theme) rule(s string) string   { return t.wrap(ansiDim, s) }
@@ -60,11 +55,6 @@ func (t theme) money(s string) string  { return t.wrap(ansiGreen, s) }
 func (t theme) strong(s string) string { return t.wrap(ansiBold, s) }
 func (t theme) label(s string) string  { return t.wrap(ansiCyan, s) }
 
-// displayWidth measures a string in terminal cells.
-//
-// Escape sequences occupy no cells, and East Asian characters occupy two —
-// both matter here because project names are arbitrary filesystem paths, and
-// getting either wrong knocks every column after it out of alignment.
 func displayWidth(s string) int {
 	w := 0
 	inEscape := false
@@ -84,29 +74,25 @@ func displayWidth(s string) int {
 	return w
 }
 
-// runeWidth reports the terminal cells a rune occupies. Only the wide ranges
-// that actually turn up in paths and model ids are enumerated; everything else
-// is single-width.
 func runeWidth(r rune) int {
 	switch {
 	case r < 0x1100:
 		return 1
-	case r >= 0x1100 && r <= 0x115F, // Hangul Jamo
-		r >= 0x2E80 && r <= 0xA4CF, // CJK radicals, Kangxi, CJK ideographs
-		r >= 0xAC00 && r <= 0xD7A3, // Hangul syllables
-		r >= 0xF900 && r <= 0xFAFF, // CJK compatibility ideographs
-		r >= 0xFE30 && r <= 0xFE6F, // CJK compatibility forms
-		r >= 0xFF00 && r <= 0xFF60, // Fullwidth forms
+	case r >= 0x1100 && r <= 0x115F,
+		r >= 0x2E80 && r <= 0xA4CF,
+		r >= 0xAC00 && r <= 0xD7A3,
+		r >= 0xF900 && r <= 0xFAFF,
+		r >= 0xFE30 && r <= 0xFE6F,
+		r >= 0xFF00 && r <= 0xFF60,
 		r >= 0xFFE0 && r <= 0xFFE6,
-		r >= 0x1F300 && r <= 0x1F64F, // emoji
+		r >= 0x1F300 && r <= 0x1F64F,
 		r >= 0x1F900 && r <= 0x1F9FF,
-		r >= 0x20000 && r <= 0x3FFFD: // CJK extension planes
+		r >= 0x20000 && r <= 0x3FFFD:
 		return 2
 	}
 	return 1
 }
 
-// truncate shortens a string to width cells, marking the cut with an ellipsis.
 func truncate(s string, width int) string {
 	if displayWidth(s) <= width || width <= 1 {
 		return s
@@ -121,7 +107,6 @@ func truncate(s string, width int) string {
 	return s
 }
 
-// pad aligns s within width cells.
 func pad(s string, width int, right bool) string {
 	gap := width - displayWidth(s)
 	if gap <= 0 {

@@ -19,7 +19,6 @@ func testTable() *Table {
 	return &Table{
 		Updated: MustParseDate("2026-08-27"),
 		Models: map[string]*Model{
-			// A model that took an 80% cut mid-window — the gpt-5.6-luna case.
 			"luna": {ID: "luna", FirstParty: true, Rates: []Rate{
 				{From: MustParseDate("2026-01-01"), In: 1.00, Out: 6.00, CacheRead: 0.10},
 				{From: MustParseDate("2026-08-15"), In: 0.20, Out: 1.20, CacheRead: 0.02},
@@ -38,18 +37,16 @@ func testTable() *Table {
 	}
 }
 
-// A price cut must not retroactively reprice earlier usage. This is the whole
-// reason the schema carries dates.
 func TestRateIsEffectiveDated(t *testing.T) {
 	tbl := testTable()
 	for _, tc := range []struct {
 		when   string
 		wantIn float64
 	}{
-		{"2026-06-01", 1.00}, // before the cut
-		{"2026-08-14", 1.00}, // day before
-		{"2026-08-15", 0.20}, // day of
-		{"2026-08-27", 0.20}, // after
+		{"2026-06-01", 1.00},
+		{"2026-08-14", 1.00},
+		{"2026-08-15", 0.20},
+		{"2026-08-27", 0.20},
 	} {
 		r, conf, ok := tbl.Lookup("luna", "", day(tc.when))
 		if !ok || conf != ConfidenceExact {
@@ -71,7 +68,6 @@ func TestPreHistoryUsesEarliestRate(t *testing.T) {
 	}
 }
 
-// A recorded provider wins, because it says who actually billed the call.
 func TestProviderOverridesFlatTable(t *testing.T) {
 	tbl := testTable()
 	r, conf, ok := tbl.Lookup("luna", "together", day("2026-08-27"))
@@ -83,7 +79,6 @@ func TestProviderOverridesFlatTable(t *testing.T) {
 	}
 }
 
-// The long-context surcharge must apply above the threshold and not below.
 func TestContextTierApplies(t *testing.T) {
 	tbl := testTable()
 	r, _, _ := tbl.Lookup("tiered", "", day("2026-08-27"))
@@ -98,9 +93,7 @@ func TestContextTierApplies(t *testing.T) {
 	}
 }
 
-// A shipped Claude card can publish the long-context input and cache write
-// and leave cache read blank. Blank is not free, and on a Claude card it
-// follows the same multiplier as the tier input.
+// a blank Claude tier cache rate follows the published tier input multiplier
 func TestOmittedTierCacheReadIsNotFree(t *testing.T) {
 	claude := Rate{
 		In: 3, Out: 15, CacheRead: 0.3, CacheWrite: 3.75, CacheWrite1h: 6,
@@ -131,7 +124,6 @@ func TestUnknownModelIsUnpricedNotGuessed(t *testing.T) {
 	}
 }
 
-// Aliases are explicit equivalences, never substring guesses.
 func TestAliasResolves(t *testing.T) {
 	tbl := testTable()
 	r, conf, ok := tbl.Lookup("luna-v2", "", day("2026-08-27"))
@@ -236,9 +228,6 @@ func TestNormalize(t *testing.T) {
 	}
 }
 
-// The shipped dataset must load, be current-schema, and carry the first-party
-// rates rather than a reseller's. This is the regression guard for the
-// alphabetical-provider bug.
 func TestEmbeddedDatasetIsFirstParty(t *testing.T) {
 	t.Setenv("DAGDA_OFFLINE", "1")
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
@@ -271,8 +260,6 @@ func TestEmbeddedDatasetIsFirstParty(t *testing.T) {
 			t.Errorf("%s = %s/%v/%v/%v, want %v", query, id, r, confidence, priced, want)
 		}
 	}
-	// the newest model of each vendor that supported agents run. v0.2.0
-	// shipped the day Claude Fable 5.2 launched without a rate for it
 	for _, id := range []string{
 		"gpt-5.6-luna", "gpt-5.6-terra", "gpt-6.1-sol", "gpt-6-astra",
 		"claude-opus-5", "claude-opus-5-5", "claude-fable-5-2", "claude-mythos-5-2", "claude-mythos-5-2-fast", "claude-sonnet-5-5", "claude-haiku-5-5",
@@ -289,9 +276,7 @@ func TestEmbeddedDatasetIsFirstParty(t *testing.T) {
 	}
 }
 
-// A user override must win outright. Provider-keyed rates are consulted before
-// the flat table, so a shipped one would silently beat the override for any
-// agent that records its provider — making the override look broken.
+// the override must also win when a reader identifies the provider
 func TestUserOverrideBeatsProviderKeyedRate(t *testing.T) {
 	dir := t.TempDir()
 	path := dir + "/pricing.json"
@@ -314,9 +299,6 @@ func TestUserOverrideBeatsProviderKeyedRate(t *testing.T) {
 	}
 }
 
-// A rate carrying a Schedule prices at the peak figures inside the schedule's
-// windows and the OffPeak figures outside them — this is DeepSeek's
-// peak/off-peak split, effective 2026-08-16, where off-peak is half of peak.
 func TestScheduleSubstitutesOffPeakRatesOutsideWindows(t *testing.T) {
 	tbl := &Table{
 		Models: map[string]*Model{
@@ -334,27 +316,24 @@ func TestScheduleSubstitutesOffPeakRatesOutsideWindows(t *testing.T) {
 		Aliases:    map[string]string{},
 		Schedules: map[string]Schedule{
 			"deepseek_peak": {
-				Days:    []int{0, 1, 2, 3, 4}, // Monday-Friday
+				Days:    []int{0, 1, 2, 3, 4},
 				Windows: [][]string{{"01:00", "04:00"}, {"06:00", "10:00"}},
 			},
 		},
 	}
 
-	// Tuesday 02:00 UTC — inside the first peak window.
 	peak := time.Date(2026, 8, 18, 2, 0, 0, 0, time.UTC)
 	r, _, ok := tbl.Lookup("deepseek-v4-flash", "", peak)
 	if !ok || r.Out != 1.32 {
 		t.Errorf("peak output = %v (ok=%v), want 1.32", r.Out, ok)
 	}
 
-	// Tuesday 05:00 UTC — the gap between the two peak windows.
 	offPeak := time.Date(2026, 8, 18, 5, 0, 0, 0, time.UTC)
 	r, _, ok = tbl.Lookup("deepseek-v4-flash", "", offPeak)
 	if !ok || r.Out != 0.66 || r.CacheRead != 0.007 {
 		t.Errorf("off-peak output/cacheRead = %v/%v (ok=%v), want 0.66/0.007", r.Out, r.CacheRead, ok)
 	}
 
-	// Saturday — not a scheduled day at all, so every hour is off-peak.
 	weekend := time.Date(2026, 8, 22, 2, 0, 0, 0, time.UTC)
 	r, _, ok = tbl.Lookup("deepseek-v4-flash", "", weekend)
 	if !ok || r.Out != 0.66 {
@@ -369,8 +348,6 @@ func TestScheduleSubstitutesOffPeakRatesOutsideWindows(t *testing.T) {
 	}
 }
 
-// a user price file must not pull a total below zero, so a negative rate is
-// dropped the same way a downloaded dataset rejects it
 func TestUserOverrideWithNegativeRateKeepsBundledRate(t *testing.T) {
 	path := t.TempDir() + "/pricing.json"
 	body := `{"schema":2,"models":{"m1":{"id":"m1","rates":[{"from":"2026-01-01","in":-5,"out":99}]}}}`

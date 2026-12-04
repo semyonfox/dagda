@@ -13,7 +13,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// OpenClaude reads the Claude-shaped transcripts written by OpenClaude.
 type OpenClaude struct{ root string }
 
 func NewOpenClaude() *OpenClaude {
