@@ -1,0 +1,3 @@
+#!/bin/sh
+# installed by `make hooks`, which sets core.hooksPath to this folder
+exec "$(git rev-parse --show-toplevel)/.githooks/token-size" --staged
