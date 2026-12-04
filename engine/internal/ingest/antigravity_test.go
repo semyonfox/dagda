@@ -412,13 +412,16 @@ func TestAntigravitySkipsMalformedAndMissingRequiredFields(t *testing.T) {
 	absurdUsage := valid
 	absurdUsage.responseID = "absurd"
 	absurdUsage.output = uint64(model.MaxPerCallTokens + 1)
+	invalidTag := valid
+	invalidTag.responseID = "invalid-tag"
 
 	writeAntigravityDB(t, root, "session-invalid",
 		[]byte{0x0a, 0x80},
 		antigravityTestBlob(missingModel),
 		antigravityTestBlob(missingTimestamp),
 		antigravityTestBlob(absurdUsage),
-		antigravityTestBlob(valid),
+		append(antigravityTestBlob(invalidTag), antigravityProtoTestVarint(1<<29, 1)...),
+		append(antigravityTestBlob(valid), antigravityProtoTestVarint(1<<29-1, 1)...),
 	)
 
 	turns := scan(t, &Antigravity{roots: []string{root}})
@@ -787,7 +790,7 @@ func antigravityProtoTestMessage(fields ...[]byte) []byte {
 
 func antigravityProtoTestVarint(number int, value uint64) []byte {
 	var encoded [binary.MaxVarintLen64]byte
-	keyLen := binary.PutUvarint(encoded[:], uint64(number<<3))
+	keyLen := binary.PutUvarint(encoded[:], uint64(number)<<3)
 	field := append([]byte(nil), encoded[:keyLen]...)
 	valueLen := binary.PutUvarint(encoded[:], value)
 	return append(field, encoded[:valueLen]...)

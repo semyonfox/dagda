@@ -11,12 +11,14 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"google.golang.org/protobuf/encoding/protowire"
 	_ "modernc.org/sqlite" // pure-Go driver: keeps CGO_ENABLED=0 cross-compiles working
 
 	"github.com/semyonfox/dagda/engine/internal/model"
@@ -526,7 +528,7 @@ func antigravityGenerationTimestamp(fields []antigravityProtoField) (time.Time, 
 }
 
 func antigravityStepTimestamp(fields []antigravityProtoField) (time.Time, bool) {
-	for _, number := range [...]int{8, 1} {
+	for _, number := range [...]protowire.Number{8, 1} {
 		if data, ok := antigravityProtoBytes(fields, number); ok {
 			if timestamp, ok := antigravityTimestamp(data); ok {
 				return timestamp, true
@@ -739,7 +741,7 @@ func mergeAntigravityTurn(target *antigravityGroup, candidate model.Turn, modelR
 	}
 }
 
-func antigravityTokenCount(fields []antigravityProtoField, number int) (int64, bool) {
+func antigravityTokenCount(fields []antigravityProtoField, number protowire.Number) (int64, bool) {
 	value, found, ok := antigravityProtoVarint(fields, number)
 	if !ok {
 		return 0, false
@@ -753,7 +755,7 @@ func antigravityTokenCount(fields []antigravityProtoField, number int) (int64, b
 	return int64(value), true
 }
 
-func antigravityModelID(fields []antigravityProtoField, number int) uint64 {
+func antigravityModelID(fields []antigravityProtoField, number protowire.Number) uint64 {
 	value, found, ok := antigravityProtoVarint(fields, number)
 	if !ok || !found {
 		return 0
@@ -762,86 +764,54 @@ func antigravityModelID(fields []antigravityProtoField, number int) uint64 {
 }
 
 type antigravityProtoField struct {
-	number int
-	wire   byte
+	number protowire.Number
+	wire   protowire.Type
 	varint uint64
 	bytes  []byte
 }
 
-func parseAntigravityProtoOnly(data []byte, keep ...int) ([]antigravityProtoField, bool) {
+func parseAntigravityProtoOnly(data []byte, keep ...protowire.Number) ([]antigravityProtoField, bool) {
 	fields := make([]antigravityProtoField, 0, 8)
-	fieldCount := 0
-	for pos := 0; pos < len(data); {
+	for fieldCount := 0; len(data) > 0; fieldCount++ {
 		if fieldCount == antigravityMaxProtoFields {
 			return nil, false
 		}
-		fieldCount++
-		key, ok := readAntigravityVarint(data, &pos)
-		if !ok || key>>3 == 0 || key>>3 > math.MaxInt32 {
+		number, wire, tagLen := protowire.ConsumeTag(data)
+		if tagLen < 0 || !number.IsValid() {
 			return nil, false
 		}
-		field := antigravityProtoField{number: int(key >> 3), wire: byte(key & 7)}
-		switch field.wire {
-		case 0:
-			field.varint, ok = readAntigravityVarint(data, &pos)
-			if !ok {
-				return nil, false
-			}
-		case 1:
-			if len(data)-pos < 8 {
-				return nil, false
-			}
-			pos += 8
-		case 2:
-			length, ok := readAntigravityVarint(data, &pos)
-			if !ok || length > uint64(len(data)-pos) {
-				return nil, false
-			}
-			end := pos + int(length)
-			field.bytes = data[pos:end]
-			pos = end
-		case 5:
-			if len(data)-pos < 4 {
-				return nil, false
-			}
-			pos += 4
+		data = data[tagLen:]
+		field := antigravityProtoField{number: number, wire: wire}
+		var valueLen int
+		switch wire {
+		case protowire.VarintType:
+			field.varint, valueLen = protowire.ConsumeVarint(data)
+		case protowire.BytesType:
+			field.bytes, valueLen = protowire.ConsumeBytes(data)
+		case protowire.Fixed32Type, protowire.Fixed64Type:
+			valueLen = protowire.ConsumeFieldValue(number, wire, data)
 		default:
 			return nil, false
 		}
-		for _, number := range keep {
-			if field.number == number {
-				fields = append(fields, field)
-				break
-			}
+		if valueLen < 0 {
+			return nil, false
+		}
+		data = data[valueLen:]
+		if slices.Contains(keep, number) {
+			fields = append(fields, field)
 		}
 	}
 	return fields, true
 }
 
-func readAntigravityVarint(data []byte, pos *int) (uint64, bool) {
-	var value uint64
-	for shift := uint(0); shift < 64 && *pos < len(data); shift += 7 {
-		b := data[*pos]
-		*pos++
-		if shift == 63 && b > 1 {
-			return 0, false
-		}
-		value |= uint64(b&0x7f) << shift
-		if b < 0x80 {
-			return value, true
-		}
-	}
-	return 0, false
-}
-
-func antigravityProtoBytes(fields []antigravityProtoField, number int) ([]byte, bool) {
+func antigravityProtoBytes(fields []antigravityProtoField, number protowire.Number) ([]byte, bool) {
 	var value []byte
 	found := false
 	for _, field := range fields {
 		if field.number != number {
 			continue
 		}
-		if field.wire != 2 {
+		if field.wire != protowire.BytesType {
 			return nil, false
 		}
 		value = field.bytes
@@ -850,14 +820,14 @@ func antigravityProtoBytes(fields []antigravityProtoField, number int) ([]byte, 
 	return value, found
 }
 
-func antigravityProtoVarint(fields []antigravityProtoField, number int) (uint64, bool, bool) {
+func antigravityProtoVarint(fields []antigravityProtoField, number protowire.Number) (uint64, bool, bool) {
 	var value uint64
 	found := false
 	for _, field := range fields {
 		if field.number != number {
 			continue
 		}
-		if field.wire != 0 {
+		if field.wire != protowire.VarintType {
 			return 0, false, false
 		}
 		value = field.varint
@@ -866,7 +836,7 @@ func antigravityProtoVarint(fields []antigravityProtoField, number int) (uint64,
 	return value, found, true
 }
 
-func antigravityProtoText(fields []antigravityProtoField, number, limit int) string {
+func antigravityProtoText(fields []antigravityProtoField, number protowire.Number, limit int) string {
 	value, ok := antigravityProtoBytes(fields, number)
 	if !ok || len(value) == 0 || len(value) > limit || !utf8.Valid(value) {
 		return ""
