@@ -18,16 +18,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// scanCopilotVSCode reads the local ChatSessionStore written by VS Code. roots
-// are VS Code User directories, although accepting workspaceStorage,
-// globalStorage, and a session-store directory directly keeps platform-specific
-// discovery in the caller.
-//
-// This reader deliberately never falls back to promptTokens or
-// completionTokens. Those counters describe a recent model call, while
-// modelTotals is the only persisted per-model, whole-turn accounting record.
-// ChatSessionStore is shared by every VS Code chat participant, so a persisted
-// GitHub Copilot agent ID is also required before a record is attributed here.
 func scanCopilotVSCode(ctx context.Context, roots []string, emit func(model.Turn)) (found bool, err error) {
 	paths, err := copilotVSCodeSessionPaths(ctx, roots)
 	if err != nil {
@@ -57,9 +47,7 @@ func scanCopilotVSCode(ctx context.Context, roots []string, emit func(model.Turn
 	return true, nil
 }
 
-// VS Code intentionally retains copies during session migration. Keep the
-// first copy's attribution, but replace its usage when a later copy carries a
-// more complete cumulative total, matching the central scanner reconciliation.
+// session migration can duplicate files. keep the first attribution and the most complete usage
 func copilotVSCodeMostCompleteTurns(candidates []model.Turn) []model.Turn {
 	seen := make(map[string]int, len(candidates))
 	var turns []model.Turn
@@ -80,10 +68,6 @@ func copilotVSCodeMostCompleteTurns(candidates []model.Turn) []model.Turn {
 	return turns
 }
 
-// copilotVSCodeSessionPaths restricts discovery to ChatSessionStore locations.
-// In particular, it does not walk the adjacent Copilot transcripts, debug logs,
-// edit state, or extension storage, all of which can contain user content but
-// not this exact accounting record.
 func copilotVSCodeSessionPaths(ctx context.Context, roots []string) ([]string, error) {
 	byLocation := make(map[string]copilotVSCodeSessionPath)
 	seenRoots := make(map[string]struct{})
@@ -213,9 +197,7 @@ func copilotVSCodeAddSessionFile(paths map[string]copilotVSCodeSessionPath, path
 	location := filepath.Join(filepath.Dir(path), strings.TrimSuffix(filepath.Base(path), extension))
 	candidate := copilotVSCodeSessionPath{path: path, log: extension == ".jsonl"}
 	current, exists := paths[location]
-	// VS Code uses the operation log by default, but its local
-	// chat.useLogSessionStorage setting can explicitly select the flat snapshot.
-	// Transferred sessions are always flat files.
+	// VS Code defaults to its operation log, but transferred sessions are always flat files
 	if !exists || (candidate.log == useLog && current.log != useLog) {
 		paths[location] = candidate
 	}
@@ -223,8 +205,6 @@ func copilotVSCodeAddSessionFile(paths map[string]copilotVSCodeSessionPath, path
 
 const copilotVSCodeMaxSettingsBytes = 1 << 20
 
-// copilotVSCodeUseLogSessionStorage observes VS Code's own local preference;
-// it is not a Dagda setting. The default is the append-only log.
 func copilotVSCodeUseLogSessionStorage(root string) bool {
 	dir := filepath.Clean(root)
 	if info, err := os.Stat(dir); err == nil && !info.IsDir() {
@@ -275,9 +255,6 @@ func copilotVSCodeLogStorageSetting(path string) bool {
 	return enabled
 }
 
-// copilotVSCodeJSONC accepts the comment and trailing-comma syntax VS Code
-// permits in settings.json while leaving quoted URLs and prompt-like strings
-// untouched. Unknown settings stay as RawMessage values and are never used.
 func copilotVSCodeJSONC(raw []byte) ([]byte, bool) {
 	withoutComments := make([]byte, 0, len(raw))
 	inString, escaped := false, false
@@ -402,10 +379,6 @@ func copilotVSCodeSessionState(ctx context.Context, path string) (map[string]any
 	return state, ok, nil
 }
 
-// copilotVSCodeReplayJSONL mirrors VS Code's ObjectMutationLog format. A
-// malformed final partial line is common while VS Code is appending, so it is
-// ignored after a complete baseline. A malformed complete entry makes the
-// state ambiguous and is rejected.
 func copilotVSCodeReplayJSONL(ctx context.Context, path string) (map[string]any, bool, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -464,9 +437,6 @@ func copilotVSCodeReplayJSONL(ctx context.Context, path string) (map[string]any,
 	return result, ok, nil
 }
 
-// The operation log can address any field in the serialized session tree. This
-// is the one intentionally dynamic boundary: every map, slice, and scalar is
-// validated again before it affects accounting.
 func copilotVSCodeDecode(reader io.Reader) (any, bool) {
 	decoder := json.NewDecoder(reader)
 	decoder.UseNumber()
@@ -740,11 +710,6 @@ const (
 	copilotVSCodeAgentHostCopilot = "agent-host-copilot"
 )
 
-// copilotVSCodeIsCopilotRequest gates VS Code's shared session store using
-// the serialized ChatAgent identifier. Unknown and absent IDs stay out rather
-// than being attributed to Copilot based only on a model name or token shape.
-// agent-host-copilotcli deliberately stays out too: it shares Copilot CLI's
-// session-state journal, which scanCopilotShutdownLogs already reads.
 func copilotVSCodeIsCopilotRequest(request map[string]any) bool {
 	agent, ok := request["agent"].(map[string]any)
 	if !ok {
@@ -755,12 +720,6 @@ func copilotVSCodeIsCopilotRequest(request map[string]any) bool {
 		id == copilotVSCodeAgentHostCopilot
 }
 
-// copilotVSCodeTerminal follows the current numeric ResponseModelState enum:
-// Complete=1, Cancelled=2 and Failed=3. A cancelled or failed model request
-// can have already consumed tokens, while Pending and NeedsInput remain mutable
-// and are deliberately skipped. Older flat snapshots can lack modelState; VS
-// Code revives a persisted response as complete unless isCanceled is set, so
-// retain that narrow compatibility path without inspecting response content.
 func copilotVSCodeTerminal(request map[string]any) bool {
 	if rawState, exists := request["modelState"]; exists {
 		state, ok := rawState.(map[string]any)
@@ -784,11 +743,6 @@ type copilotVSCodeModelTotal struct {
 	output int64
 }
 
-// modelTotals is a whole-turn sum, not an individual request usage block. The
-// store does not say whether cache writes occurred, so none are inferred.
-// inputTokens and cachedTokens are treated as gross input and cache reads,
-// respectively. If a row contradicts that relation, the file gives no safe
-// alternative interpretation and that row is skipped.
 func copilotVSCodeModelTotals(value any) ([]copilotVSCodeModelTotal, bool) {
 	rows, ok := value.([]any)
 	if !ok {

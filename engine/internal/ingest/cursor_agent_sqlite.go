@@ -156,9 +156,6 @@ func scanCursorAgentSDKStore(ctx context.Context, path string, emit func(model.T
 			continue
 		}
 
-		// the run row keeps only the selected model. Subagents in observed
-		// stores ran on the same model, so the run is priced at it as an
-		// aggregate, which uses base rates rather than a context tier.
 		id, reason := cursorSDKModel(modelID.String)
 		rawTimestamp := cursorSDKTerminalTimestamp(status, updated, finished, cancelled, expired)
 		timestamp := parseTime(rawTimestamp)
@@ -193,7 +190,6 @@ func parseCursorSDKStoredUsage(raw string) (model.Usage, error) {
 	return cursorSDKUsage(*stored.Input, *stored.Output, *stored.Read, *stored.Write, *stored.Total, reasoning)
 }
 
-// cursorSDKUsage reconciles one SDK TokenUsage into disjoint buckets.
 func cursorSDKUsage(input, output, read, write, total, reasoning int64) (model.Usage, error) {
 	for _, count := range []int64{input, output, read, write, total, reasoning} {
 		if count < 0 {
@@ -206,10 +202,6 @@ func cursorSDKUsage(input, output, read, write, total, reasoning int64) (model.U
 	if !ok {
 		return model.Usage{}, errors.New("usage token count exceeds aggregate bound")
 	}
-	// SDK 1.0.38 toTokenUsage wrote totalTokens as the sum of four disjoint
-	// buckets. In 1.4.2 and 1.5.0 it writes input+output and inputTokens
-	// includes the cached prompt, so the cache buckets come out of input to
-	// keep them disjoint. The store has no SDK version column to gate on.
 	switch cached := read + write; {
 	case usage.Total() == total:
 	case cached > 0 && input+output == total && input >= cached:

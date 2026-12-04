@@ -1,4 +1,3 @@
-// Package projectmeta reads optional project lineage recorded by agent hosts.
 package projectmeta
 
 import (
@@ -24,9 +23,7 @@ WHERE threads.worktree_path IS NOT NULL
   AND projects.deleted_at IS NULL
 `
 
-// t3V2WorktreeRootsQuery reads the v2 thread projection, which keeps deleted
-// threads. The v1 table only holds live ones, so most historical worktrees are
-// only here. A malformed payload yields NULL instead of failing the query.
+// use the v2 projection because it retains deleted threads that v1 omits
 const t3V2WorktreeRootsQuery = `
 SELECT threads.worktree_path, projects.workspace_root
 FROM (
@@ -40,8 +37,6 @@ WHERE threads.worktree_path IS NOT NULL
   AND projects.deleted_at IS NULL
 `
 
-// t3ProjectRootEventsQuery lists every workspace root a project has had, in
-// order, so an earlier root can be mapped to where the project lives now.
 const t3ProjectRootEventsQuery = `
 SELECT stream_id,
   CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.workspaceRoot') END
@@ -68,10 +63,6 @@ type codexResumeCursor struct {
 	ThreadID string `json:"threadId"`
 }
 
-// LoadT3ProjectLineage returns verified project relationships from T3's state.
-// A missing T3 database is normal and returns empty lineage. The database is
-// opened read-only; callers may still use partial lineage when an optional
-// relation from an older or damaged database cannot be read.
 func LoadT3ProjectLineage(ctx context.Context) (model.ProjectLineage, error) {
 	lineage := emptyLineage()
 	dbPath, err := t3StateDBPath()
@@ -98,9 +89,7 @@ func t3StateDBPath() (string, error) {
 		}
 		baseDir = filepath.Join(home, ".t3")
 	}
-	// T3 moved its live state to statev2.sqlite with the same projection
-	// tables. The old state.sqlite stays behind frozen, so reading it gives
-	// stale lineage, and it is often offloaded somewhere slow.
+	// prefer statev2.sqlite because the remaining state.sqlite can be a frozen copy
 	for _, name := range []string{"statev2.sqlite", "state.sqlite"} {
 		dbPath := filepath.Join(baseDir, "userdata", name)
 		info, err := os.Stat(dbPath)
@@ -281,9 +270,6 @@ func tableExists(ctx context.Context, db *sql.DB, name string) (bool, error) {
 	return true, nil
 }
 
-// readT3MovedRoots maps each earlier workspace root of a project to the root
-// it has now. Roots stay as T3 recorded them, so a project moved from Windows
-// to Linux keeps its Windows spelling for the report to normalise.
 func readT3MovedRoots(ctx context.Context, db *sql.DB) (map[string]string, error) {
 	moved := make(map[string]string)
 	if ok, err := tableExists(ctx, db, "orchestration_events"); err != nil || !ok {
@@ -349,9 +335,7 @@ func readT3MovedRoots(ctx context.Context, db *sql.DB) (map[string]string, error
 	return moved, nil
 }
 
-// hostAbsolutePath accepts an absolute path from any host T3 ran on. Project
-// history can predate a move between operating systems, so a Windows root is
-// valid evidence on Linux and the other way round.
+// recorded paths can be absolute in the syntax of a previous host OS
 func hostAbsolutePath(value string) (string, bool) {
 	value = strings.TrimSpace(value)
 	switch {

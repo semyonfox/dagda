@@ -13,8 +13,6 @@ import (
 
 const modulePrefix = "github.com/semyonfox/dagda/engine/internal/"
 
-// readers parse sources, pricing prices, report aggregates and cli renders.
-// a lower layer reaching up drags its concerns into the wrong package
 var forbiddenImports = map[string][]string{
 	"ingest":  {"cost", "pricing", "report", "cli"},
 	"pricing": {"ingest", "cost", "report", "cli"},
@@ -55,7 +53,6 @@ func TestPackageBoundaries(t *testing.T) {
 			if pkg == "cli" {
 				continue
 			}
-			// only cli talks to the terminal, everything else returns data
 			ast.Inspect(file, func(n ast.Node) bool {
 				sel, ok := n.(*ast.SelectorExpr)
 				if !ok {

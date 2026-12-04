@@ -14,15 +14,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Exported records carry the turn identities the readers already use, so a
-// report on one machine can dedupe another machine's history against its own.
-// They are unpriced: prices, filters and project grouping are worked out by
-// the machine that runs the report.
-//
-// The file is gzipped gob, which tolerates fields another dagda version added
-// or dropped, unlike the scan cache's strict layout. On 618k real records that is
-// 30MB and a 2s read, against 274MB and 7s for the same records as JSON, and
-// the size is what crosses the network.
+// ADR-0003
 const (
 	recordsFormat  = "dagda-records"
 	recordsVersion = 2
@@ -36,22 +28,12 @@ type recordsHeader struct {
 	Readers string
 }
 
-// localKeyPrefix marks identities that only hold on one machine, such as a
-// path plus a line number. Two machines can produce the same one for
-// different calls, so they are dropped on export rather than risk merging
-// unrelated usage.
 const localKeyPrefix = "local:"
 
 func localKey(kind string, parts ...string) string {
 	return identityKey(localKeyPrefix+kind, parts...)
 }
 
-// portablePath names a source the same way on every machine that keeps it at
-// the same place under the home dir, whatever the home dir or separator, so a
-// store copied from /home/a to /Users/a keeps its identities.
-//
-// Windows and macOS file systems ignore case by default, so C:\Users\Me and
-// c:\users\me are one store and get one name there.
 func portablePath(path string) string {
 	path = filepath.Clean(path)
 	home := homeDir()
@@ -67,7 +49,6 @@ func portablePath(path string) string {
 	return filepath.ToSlash(path)
 }
 
-// WriteRecords writes deduplicated turns in the export format.
 func WriteRecords(w io.Writer, turns []model.Turn) error {
 	out := make([]model.Turn, len(turns))
 	for i, t := range turns {
@@ -95,10 +76,6 @@ func WriteRecords(w io.Writer, turns []model.Turn) error {
 	return zw.Close()
 }
 
-// ReadRecords loads records written by WriteRecords. They come from another
-// machine, so every record is checked the way a scanner checks a log.
-// sameReaders is false when that machine ran different parser code, so some
-// identities may not line up.
 func ReadRecords(r io.Reader) (turns []model.Turn, sameReaders bool, err error) {
 	zr, err := gzip.NewReader(bufio.NewReader(r))
 	if err != nil {

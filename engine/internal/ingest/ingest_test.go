@@ -62,8 +62,6 @@ func TestAllRegistersSupportedReaders(t *testing.T) {
 	}
 }
 
-// --- Claude -----------------------------------------------------------------
-
 func claudeLine(msgID, reqID, model, ts string, in, out, cr, cw int64) string {
 	return `{"type":"assistant","timestamp":"` + ts + `","requestId":"` + reqID +
 		`","sessionId":"s1","cwd":"/proj","message":{"id":"` + msgID + `","model":"` + model +
@@ -77,16 +75,13 @@ func newClaudeAt(root string) *Claude {
 	return &Claude{roots: []string{filepath.Join(root, "projects")}}
 }
 
-// Resuming or forking a Claude session copies earlier assistant messages into
-// the new transcript verbatim. Half of all assistant messages on the audited
-// machine were such copies. They must be counted exactly once.
+// forked and resumed Claude transcripts repeat assistant messages verbatim
 func TestClaudeDedupsReplayedCalls(t *testing.T) {
 	root := t.TempDir()
 	proj := filepath.Join(root, "projects", "-proj")
 
 	original := claudeLine("msg_1", "req_1", "claude-opus-5", "2026-08-01T10:00:00Z", 10, 100, 1000, 50)
 	second := claudeLine("msg_2", "req_2", "claude-opus-5", "2026-08-01T10:05:00Z", 20, 200, 2000, 60)
-	// The resumed transcript replays msg_1 and then adds its own call.
 	writeFile(t, filepath.Join(proj, "sessionA.jsonl"), original, second)
 	writeFile(t, filepath.Join(proj, "sessionB.jsonl"), original, second,
 		claudeLine("msg_3", "req_3", "claude-opus-5", "2026-08-01T11:00:00Z", 30, 300, 3000, 70))
@@ -106,10 +101,7 @@ func TestClaudeDedupsReplayedCalls(t *testing.T) {
 	}
 }
 
-// Claude's streaming usage is cumulative. Claude Code may persist an early
-// snapshot and the final snapshot as separate assistant records with the same
-// message and request IDs. The final total must replace the early one rather
-// than being dropped as a duplicate.
+// Claude streaming snapshots represent cumulative usage for the same message and request
 func TestClaudeDedupKeepsLargestCumulativeSnapshot(t *testing.T) {
 	root := t.TempDir()
 	proj := filepath.Join(root, "projects", "-proj")
@@ -151,7 +143,6 @@ func TestClaudeKeyUsesBothIDs(t *testing.T) {
 	}
 }
 
-// Locally fabricated messages carry no real usage.
 func TestClaudeSkipsSynthetic(t *testing.T) {
 	root := t.TempDir()
 	proj := filepath.Join(root, "projects", "-proj")
@@ -189,8 +180,6 @@ func TestClaudeCountsSubagents(t *testing.T) {
 	}
 }
 
-// --- Codex ------------------------------------------------------------------
-
 func newCodexAt(root string) *Codex { return &Codex{root: root} }
 
 func codexMeta(id, parent, source, model string) string {
@@ -215,8 +204,6 @@ func codexTokens(ts string, in, cached, out int64) string {
 		`"total_token_usage":` + last + `,"last_token_usage":` + last + `}}}`
 }
 
-// codexSnapshotLine writes a token_count whose cumulative total is given
-// separately from the call's own usage; a nil total omits the field.
 func codexSnapshotLine(ts string, last codexUsage, total *codexUsage) string {
 	info := map[string]any{"last_token_usage": last}
 	if total != nil {
@@ -230,9 +217,7 @@ func codexSnapshotLine(ts string, last codexUsage, total *codexUsage) string {
 	return string(b)
 }
 
-// Codex re-emits an unchanged token_count snapshot seconds or minutes after the
-// call it describes. Counting every copy billed 17.8K output tokens twice in
-// one audited week.
+// Codex can replay the previous token_count long after the call completed
 func TestCodexSkipsRepeatedSnapshots(t *testing.T) {
 	root := t.TempDir()
 	a := codexUsage{Input: 1000, Cached: 800, Output: 40}
@@ -246,7 +231,6 @@ func TestCodexSkipsRepeatedSnapshots(t *testing.T) {
 		codexSnapshotLine("2026-10-16T09:01:46.000Z", b, &totalB),
 		codexSnapshotLine("2026-10-16T09:02:38.000Z", b, &totalB),
 	)
-	// rollouts without totals fall back to comparing per-call usage
 	writeFile(t, filepath.Join(root, "sessions", "2026", "10", "16", "rollout-x-r2.jsonl"),
 		codexMeta("r2", "", "user", "gpt-5.6-terra"),
 		codexSnapshotLine("2026-10-16T10:00:00.000Z", a, nil),
@@ -262,7 +246,6 @@ func TestCodexSkipsRepeatedSnapshots(t *testing.T) {
 	if got, want := totalOut(turns), int64(200); got != want || len(turns) != 4 {
 		t.Fatalf("output = %d over %d turns, want %d over 4", got, len(turns), want)
 	}
-	// kept turns keep the sequence numbers they had before repeats were dropped
 	want := map[string]int64{"codex|r1|1": 40, "codex|r1|3": 60, "codex|r2|1": 40, "codex|r2|3": 60}
 	for k, v := range want {
 		if keys[k] != v {
@@ -271,8 +254,6 @@ func TestCodexSkipsRepeatedSnapshots(t *testing.T) {
 	}
 }
 
-// Codex reports a GROSS input that already includes cached tokens. Failing to
-// net it bills the cache twice — once at input rate, once at cache-read rate.
 func TestCodexNetsGrossInput(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "sessions", "2026", "08", "01", "rollout-x-s1.jsonl"),
@@ -292,20 +273,16 @@ func TestCodexNetsGrossInput(t *testing.T) {
 	}
 }
 
-// A forked or subagent rollout replays the parent's whole history as a burst of
-// token_count events sharing the fork timestamp. Counting them attributed 382M
-// inherited tokens to each of 45 children and turned a $117 day into $3,790.
 func TestCodexSkipsReplayedForkHistory(t *testing.T) {
 	root := t.TempDir()
 	fork := "2026-08-02T22:48:11.653Z"
 	writeFile(t, filepath.Join(root, "sessions", "2026", "08", "02", "rollout-x-s2.jsonl"),
 		codexMeta("s2", "s1", "subagent", "gpt-5.6-terra"),
-		codexMeta("s1", "", "user", "gpt-5.6-terra"), // parent meta, written by the fork
+		codexMeta("s1", "", "user", "gpt-5.6-terra"),
 		// Replayed parent history — all at the fork's timestamp.
 		codexTokens(fork, 1_000, 0, 1_000),
 		codexTokens(fork, 2_000, 0, 2_000),
 		codexTokens(fork, 3_000, 0, 3_000),
-		// This thread's own work.
 		codexTokens("2026-08-02T22:53:00.000Z", 500, 0, 42),
 	)
 	turns := scan(t, newCodexAt(root))
@@ -320,22 +297,17 @@ func TestCodexSkipsReplayedForkHistory(t *testing.T) {
 	}
 }
 
-// The replay burst does NOT share one timestamp. On the audited machine a
-// 3,071-event replay spanned 125 distinct milliseconds, which defeated an
-// equality check and let 1.12M inherited output tokens through. Detection must
-// key on density, not on the timestamp string.
+// a legacy replay burst can span many timestamps, so use the gaps between them
 func TestCodexSkipsReplayWithDriftingTimestamps(t *testing.T) {
 	root := t.TempDir()
 	lines := []string{
 		codexMeta("s7", "s1", "subagent", "gpt-5.6-terra"),
 		codexMeta("s1", "", "user", "gpt-5.6-terra"),
 	}
-	// 200 replayed events drifting across ~200ms, exactly as Codex writes them.
 	for i := range 200 {
 		ts := time.Date(2026, 8, 2, 22, 48, 11, (650+i)*int(time.Millisecond), time.UTC)
 		lines = append(lines, codexTokens(ts.Format("2006-01-02T15:04:05.000Z"), 1_000, 0, 1_000))
 	}
-	// The thread's own work, after a real pause.
 	lines = append(lines, codexTokens("2026-08-02T22:53:00.000Z", 500, 0, 42))
 	writeFile(t, filepath.Join(root, "sessions", "2026", "08", "02", "rollout-x-s7.jsonl"), lines...)
 
@@ -345,9 +317,7 @@ func TestCodexSkipsReplayWithDriftingTimestamps(t *testing.T) {
 	}
 }
 
-// An undated event has no place on the clock, so it cannot open or close the
-// replay burst. Measuring a gap from it once ended the burst on the first
-// replayed event and counted the whole inherited history.
+// an undated event cannot provide evidence about when the replay burst began or ended
 func TestCodexUndatedEventCannotEndReplay(t *testing.T) {
 	for name, lines := range map[string][]string{
 		"undated first": {
@@ -397,8 +367,6 @@ func TestCodexKeepsSpacedCallsOnFork(t *testing.T) {
 	}
 }
 
-// A forked thread whose first call happens to be its own — a single leading
-// event, not a burst — must keep that call.
 func TestCodexKeepsLoneFirstCallOnFork(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "sessions", "2026", "08", "02", "rollout-x-s3.jsonl"),
@@ -412,8 +380,6 @@ func TestCodexKeepsLoneFirstCallOnFork(t *testing.T) {
 	}
 }
 
-// A non-forked session is never subject to burst detection, even if several
-// calls share a timestamp.
 func TestCodexPlainSessionKeepsEverything(t *testing.T) {
 	root := t.TempDir()
 	ts := "2026-08-01T10:00:02.000Z"
@@ -430,13 +396,11 @@ func TestCodexPlainSessionKeepsEverything(t *testing.T) {
 	}
 }
 
-// Some rollouts log usage before the turn_context that names the model. Those
-// calls used to end up modelless and therefore unpriced, silently dropping
-// 1.03B tokens out of the totals.
+// a rollout can log usage before the first turn_context with a model
 func TestCodexBackfillsModelLoggedLate(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "sessions", "2026", "08", "01", "rollout-x-s5.jsonl"),
-		codexMeta("s5", "", "user", ""), // no model on the meta
+		codexMeta("s5", "", "user", ""),
 		codexTokens("2026-08-01T10:00:02.000Z", 100, 0, 10),
 		codexTurnContext("gpt-5.6-sol"),
 		codexSnapshotLine("2026-08-01T10:00:09.000Z", codexUsage{Input: 100, Output: 10}, &codexUsage{Input: 200, Output: 20}),
@@ -470,13 +434,9 @@ func TestCodexTurnsCarryOwnTimestamps(t *testing.T) {
 	}
 }
 
-// --- Gemini ----------------------------------------------------------------
-
 func newGeminiAt(root string) *Gemini { return &Gemini{root: root} }
 
-// Gemini reports prompt input as a gross count which includes cached content,
-// while thoughts are a separate generated-token count billed at the output
-// rate. Normalisation must produce disjoint buckets without dropping thoughts.
+// Gemini counts cached content within prompt input and bills thinking as additional output
 func TestGeminiNetsCachedInputAndBillsThoughtsAsOutput(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "projects.json"), `{"projects":{"/home/u/proj":"project"}}`)
@@ -514,9 +474,7 @@ func TestGeminiMissingSessionIDDoesNotDedupAcrossFiles(t *testing.T) {
 	}
 }
 
-// Antigravity writes main-kind chats into the same ~/.gemini/tmp tree under
-// project hashes projects.json has never heard of; a hash outside that file
-// must be skipped, not double-counted as a Gemini CLI session.
+// Antigravity shares the Gemini chat tree but uses project hashes absent from the Gemini index
 func TestGeminiSkipsProjectHashesNotInProjectsJSON(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "projects.json"), `{"projects":{"/home/u/known":"known-hash"}}`)
@@ -536,8 +494,6 @@ func TestDecodePiDirTrimsBoundarySeparators(t *testing.T) {
 	}
 }
 
-// --- shared -----------------------------------------------------------------
-
 // Very long lines are routine: transcripts embed whole files and tool outputs.
 // bufio.Scanner would silently stop the scan at 64KB.
 func TestHandlesVeryLongLines(t *testing.T) {
@@ -556,8 +512,6 @@ func TestHandlesVeryLongLines(t *testing.T) {
 	}
 }
 
-// A missing agent directory is not an error, it just means the agent is not
-// installed.
 func TestMissingRootIsNotAnError(t *testing.T) {
 	res, err := Run(context.Background(), []Scanner{newClaudeAt(t.TempDir()), newCodexAt(t.TempDir())})
 	if err != nil {
@@ -568,12 +522,7 @@ func TestMissingRootIsNotAnError(t *testing.T) {
 	}
 }
 
-// --- corrupt-record handling -------------------------------------------------
-
-// Agent logs are appended live, so torn and garbled writes are normal. A single
-// bad record must not be able to move the total: a fuzz run fed one line
-// claiming 99,999,999,999,999 output tokens and the report produced
-// $2,500,000,000.00.
+// a live log can end mid-write and a corrupt line can claim more tokens than a real call
 func TestAbsurdTokenCountIsDropped(t *testing.T) {
 	root := t.TempDir()
 	proj := filepath.Join(root, "projects", "-proj")
@@ -603,8 +552,6 @@ func TestNegativeTokenCountIsClamped(t *testing.T) {
 	}
 }
 
-// Garbage lines, empty files and unparseable dates must not abort a scan or
-// crash the process.
 func TestCorruptFilesDoNotAbortScan(t *testing.T) {
 	root := t.TempDir()
 	proj := filepath.Join(root, "projects", "-proj")

@@ -188,10 +188,7 @@ func fingerprintPath(h io.Writer, logical, physical string, root bool) error {
 		return fingerprintPath(h, logical+"->"+resolved, resolved, true)
 	}
 	if info.IsDir() {
-		// Directory size and mtime are filesystem bookkeeping. Membership and
-		// every descendant's metadata below are the stable data fingerprint;
-		// ignoring the directory clock also prevents SQLite -shm churn from
-		// causing perpetual misses.
+		// ignore directory timestamps so SQLite shared-memory churn does not invalidate the cache
 		fmt.Fprintf(h, "dir\x00%s\x00%o\n", logical, info.Mode())
 	} else {
 		fmt.Fprintf(h, "node\x00%s\x00%d\x00%d\x00%o\n", logical, info.Size(), info.ModTime().UnixNano(), info.Mode())

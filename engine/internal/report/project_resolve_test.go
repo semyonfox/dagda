@@ -31,7 +31,6 @@ func TestProjectDeletedPathInsideLiveCheckoutJoinsIt(t *testing.T) {
 		}
 	}
 
-	// with no checkout above it, a deleted path keeps its recorded spelling
 	orphan := filepath.Join(t.TempDir(), "gone", "away")
 	if got, want := catalog.ref(model.Turn{Project: orphan}).key, normalizeProjectPath(orphan); got != want {
 		t.Errorf("orphan grouped as %q, want %q", got, want)
@@ -56,9 +55,7 @@ func TestProjectMovedRootsFollowRecordedMoves(t *testing.T) {
 	for _, raw := range []string{
 		oldRoot,
 		filepath.Join(oldRoot, "server"),
-		// deleted from the new checkout too, so it needs the walk up as well
 		filepath.Join(oldRoot, "scripts", "parser"),
-		// moved twice, Windows then Linux
 		`C:\Users\u\code\swim\client`,
 	} {
 		if got, want := catalog.ref(model.Turn{Project: raw}).key, normalizeProjectPath(repo); got != want {
@@ -66,7 +63,6 @@ func TestProjectMovedRootsFollowRecordedMoves(t *testing.T) {
 		}
 	}
 
-	// the moved home is not a checkout but still groups at its new place
 	if got, want := catalog.ref(model.Turn{Project: `C:\Users\u`}).key, normalizeProjectPath(home); got != want {
 		t.Errorf("moved home grouped as %q, want %q", got, want)
 	}
@@ -109,7 +105,6 @@ func TestProjectCommandDirOnlyMovesTurnsOutsideAnyRepo(t *testing.T) {
 	inRepo.CommandDir = repoB
 
 	rep := BuildWithProjectLineage([]model.Turn{worked, chatted, nowhere, inRepo}, tbl(), Filter{}, Daily, 0, nil, model.ProjectLineage{})
-	// cheap is $1 and dear $100 per million output tokens
 	want := map[string]float64{
 		normalizeProjectPath(repoB): 1,
 		normalizeProjectPath(home):  2 + 4,

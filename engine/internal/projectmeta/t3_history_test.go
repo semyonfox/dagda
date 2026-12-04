@@ -8,9 +8,6 @@ import (
 	"testing"
 )
 
-// makeT3HistoryDB writes a state database shaped like T3's statev2: the v1
-// thread table only holds live threads, deleted ones survive in the v2
-// projection payloads, and project moves live in the event log.
 func makeT3HistoryDB(t *testing.T, baseDir string) {
 	t.Helper()
 	stateDir := filepath.Join(baseDir, "userdata")

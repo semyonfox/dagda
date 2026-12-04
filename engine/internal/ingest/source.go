@@ -11,9 +11,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// parserFiles is this package's own code, embedded so the scan cache can key
-// on what actually parses usage instead of on the binary. A rebuild or
-// reinstall of the same parsers keeps the cache, and any parser change drops it.
+// hash embedded parser source so a rebuild of unchanged readers can reuse the scan cache
 //
 //go:embed *.go
 var parserFiles embed.FS

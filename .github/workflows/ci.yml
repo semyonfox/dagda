@@ -71,6 +71,9 @@ jobs:
           cache-dependency-path: engine/go.sum
       - run: go test ./...
         if: steps.select.outcome != 'success' || steps.select.outputs.go != 'false'
+      - run: make comments
+        working-directory: .
+        if: runner.os == 'Linux' && (steps.select.outcome != 'success' || steps.select.outputs.go != 'false')
       - run: go vet ./...
         if: steps.select.outcome != 'success' || steps.select.outputs.go != 'false'
       - run: go build ./cmd/dagda ./cmd/dagda-statusline

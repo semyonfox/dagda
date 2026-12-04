@@ -15,10 +15,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Kilo reads Kilo Code's SQLite databases. Current Kilo builds store complete
-// assistant calls in session_message. The older message table can remain in
-// the same database after migration, so current rows take precedence by ID and
-// legacy rows contribute only calls that have no current counterpart.
+// prefer SQLite over legacy JSON when both stores contain the same message
 type Kilo struct {
 	dbPaths []string
 }
@@ -91,12 +88,6 @@ type kiloTokens struct {
 	} `json:"cache"`
 }
 
-// usage normalises the token block OpenCode and Kilo share. Current builds of
-// both store reasoning beside output, not inside it, and bill it at the output
-// rate: total = input + output + reasoning + cache. Older Kilo builds stored
-// output with reasoning already inside, which their total shows as
-// input + output + cache. Folding reasoning into output keeps it the subset of
-// output it is for every other agent, so it gets counted and priced.
 func (t kiloTokens) usage() model.Usage {
 	output := t.Output
 	inside := t.Total != nil && *t.Total == t.Input+t.Output+t.Cache.Read+t.Cache.Write

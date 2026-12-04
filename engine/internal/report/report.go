@@ -1,13 +1,3 @@
-// Package report aggregates priced turns into the views the CLI renders.
-//
-// Aggregation runs over turns, so every dimension is exact: a turn contributes
-// to the day it actually happened on and the model that actually served it. The
-// session-level implementation this replaces could do neither — 25% of Codex
-// cost sat in sessions spanning more than one local day and was charged
-// entirely to the last day.
-//
-// Filtering by model, project and agent is the capability ccusage does not
-// offer at all; its daily/monthly commands accept only --since/--until.
 package report
 
 import (
@@ -25,7 +15,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/pricing"
 )
 
-// Granularity is the bucket width for time series.
 type Granularity string
 
 const (
@@ -34,12 +23,7 @@ const (
 	Monthly Granularity = "month"
 )
 
-// Filter narrows the working set. Empty fields mean "no filter".
-//
-// From/To are inclusive LOCAL calendar days. Local, not UTC: a user in IST
-// asking for "today" means their today, and formatting a local midnight through
-// UTC rolls it back a day — the bug that put the old activity heatmap off by
-// one.
+// empty fields mean no filter
 type Filter struct {
 	From     string
 	To       string
@@ -47,11 +31,9 @@ type Filter struct {
 	Models   []string
 	Projects []string
 	// Sessions match a session id by prefix, so a copied short id is enough
-	Sessions []string
-	// Subagents controls delegated turns: "include" (default), "only", "exclude".
+	Sessions  []string
 	Subagents string
 
-	// set once Projects and Models are resolved, see filter_match.go
 	projectsResolved bool
 	exactProjects    []string
 	projectKeys      map[string]bool
@@ -63,9 +45,6 @@ func (f Filter) match(t model.Turn, resolvedModel string, project projectRef) bo
 	if len(f.Agents) > 0 && !containsFold(f.Agents, string(t.Agent)) {
 		return false
 	}
-	// Model matching accepts either the id the agent recorded or the normalised
-	// id it resolved to, so `--model claude-opus-5` catches a turn logged as
-	// `anthropic/claude-opus-5`.
 	if len(f.Models) > 0 && !f.matchesModel(t.Model, resolvedModel) {
 		return false
 	}
@@ -96,7 +75,6 @@ func (f Filter) match(t model.Turn, resolvedModel string, project projectRef) bo
 	return true
 }
 
-// Totals is the headline summary.
 type Totals struct {
 	AggregateRecords int         `json:"aggregate_records,omitempty"`
 	AggregateTokens  int64       `json:"aggregate_tokens,omitempty"`
@@ -106,9 +84,7 @@ type Totals struct {
 	Turns            int         `json:"turns"`
 	Sessions         int         `json:"sessions"`
 
-	// UnpricedTurns counts calls we hold no rate for. Their cost is excluded
-	// from Cost entirely rather than being invented — the old $2/$10 fallback
-	// billed 965 sessions of a free model at $380.
+	// exclude usage without a verified rate and report how much was left out
 	UnpricedTurns   int                `json:"unpriced_turns"`
 	UnpricedModels  []string           `json:"unpriced_models,omitempty"`
 	UnpricedReasons []string           `json:"unpriced_reasons,omitempty"`
@@ -119,53 +95,39 @@ type Totals struct {
 	StaleRatedTurns int     `json:"stale_rated_turns"`
 	StaleRatedCost  float64 `json:"stale_rated_cost"`
 
-	// CostByBilling splits the total by how it was actually paid for. The cost
-	// figure is always API list price; this says which parts of it a flat
-	// subscription already covered.
+	// the split shows billing routes while every figure remains in API list value
 	CostByBilling map[string]float64 `json:"cost_by_billing,omitempty"`
 }
 
-// Bucket is one row of an aggregate.
 type Bucket struct {
 	AggregateRecords int    `json:"aggregate_records,omitempty"`
 	HeuristicRecords int    `json:"heuristic_records,omitempty"`
 	Key              string `json:"key"`
 	// Label is the collision-safe terminal name for a project bucket. Key stays
 	// the stable machine-facing group identity.
-	Label string `json:"label,omitempty"`
-	// ProjectPaths retains every recorded CWD that contributed to a project
-	// bucket, including nested CWDs and linked worktrees folded into its key.
+	Label        string      `json:"label,omitempty"`
 	ProjectPaths []string    `json:"project_paths,omitempty"`
 	Usage        model.Usage `json:"usage"`
 	Cost         float64     `json:"cost"`
 	Turns        int         `json:"turns"`
 	Sessions     int         `json:"sessions"`
 	Unpriced     int         `json:"unpriced,omitempty"`
-	// FirstUsed and LastUsed are the local days of the bucket's earliest and
-	// latest dated turns, empty when none had a timestamp.
-	FirstUsed string `json:"first_used,omitempty"`
-	LastUsed  string `json:"last_used,omitempty"`
-	// Models lists the distinct models in this bucket, busiest first.
-	Models []string `json:"models,omitempty"`
+	FirstUsed    string      `json:"first_used,omitempty"`
+	LastUsed     string      `json:"last_used,omitempty"`
+	Models       []string    `json:"models,omitempty"`
 	// CostByAgent splits the priced cost by agent, so a day can be drawn as
 	// one segment per agent without re-running the report grouped that way.
 	CostByAgent map[string]float64 `json:"cost_by_agent,omitempty"`
-	// Breakdown splits the bucket by model, most expensive first. Populated for
-	// every bucket; the CLI shows it under --breakdown, and JSON consumers get
-	// it unconditionally so a caller never has to re-run with a different
-	// grouping to answer "which model drove this day".
-	Breakdown []Bucket `json:"breakdown,omitempty"`
+	Breakdown   []Bucket           `json:"breakdown,omitempty"`
 }
 
-// Report is the full aggregate.
 type Report struct {
-	Totals    Totals   `json:"totals"`
-	Series    []Bucket `json:"series,omitempty"`
-	ByAgent   []Bucket `json:"by_agent,omitempty"`
-	ByModel   []Bucket `json:"by_model,omitempty"`
-	ByProject []Bucket `json:"by_project,omitempty"`
-	Sessions  []Bucket `json:"sessions,omitempty"`
-	// ExcludedOverlaps preserves source aggregates withheld from every total.
+	Totals           Totals            `json:"totals"`
+	Series           []Bucket          `json:"series,omitempty"`
+	ByAgent          []Bucket          `json:"by_agent,omitempty"`
+	ByModel          []Bucket          `json:"by_model,omitempty"`
+	ByProject        []Bucket          `json:"by_project,omitempty"`
+	Sessions         []Bucket          `json:"sessions,omitempty"`
 	ExcludedOverlaps []ExcludedOverlap `json:"excluded_overlaps,omitempty"`
 	// PlanWindows are the agents' own subscription windows, attached by the CLI
 	// for the summary. They come from the agents, not from the turns.
@@ -178,11 +140,8 @@ type Report struct {
 	WindowFrom string `json:"window_from,omitempty"`
 	WindowTo   string `json:"window_to,omitempty"`
 
-	// GroupBy records the nested dimensions applied beneath each row.
 	GroupBy []Dimension `json:"group_by,omitempty"`
 
-	// FilterMatches says how each --project and --model query was resolved,
-	// so a loose match is never silent.
 	FilterMatches []FilterMatch `json:"filter_matches,omitempty"`
 
 	Granularity Granularity  `json:"granularity"`
@@ -210,18 +169,15 @@ type ExcludedOverlap struct {
 }
 
 type acc struct {
-	usage      model.Usage
-	cost       float64
-	turns      int
-	unpriced   int
-	aggregates int
-	heuristic  int
-	sessions   map[string]struct{}
-	models     map[string]int64
-	agentCost  map[string]float64
-	// sub holds this bucket's split by the next grouping dimension, and dims
-	// holds the dimensions still to apply beneath it. An empty dims stops the
-	// recursion, so the nesting depth is exactly what the caller asked for.
+	usage        model.Usage
+	cost         float64
+	turns        int
+	unpriced     int
+	aggregates   int
+	heuristic    int
+	sessions     map[string]struct{}
+	models       map[string]int64
+	agentCost    map[string]float64
 	sub          map[string]*acc
 	dims         []Dimension
 	projectPaths map[string]struct{}
@@ -319,17 +275,11 @@ func (a *acc) bucket(key string) Bucket {
 	return b
 }
 
-// Build aggregates turns into a report.
-//
-// groupBy nests additional dimensions inside the command's own top-level
-// grouping, so `daily --group-by agent,model` yields day → agent → model.
 func Build(turns []model.Turn, tbl *pricing.Table, f Filter, g Granularity, duplicates int, groupBy []Dimension) *Report {
 	return BuildWithProjectLineage(turns, tbl, f, g, duplicates, groupBy, model.ProjectLineage{})
 }
 
-// BuildWithProjectLineage aggregates turns while applying verified historical
-// session and worktree relationships. Build remains the pure default so callers
-// and tests never inspect machine state implicitly.
+// the default Build never inspects machine state. callers supply verified project history here
 func BuildWithProjectLineage(turns []model.Turn, tbl *pricing.Table, f Filter, g Granularity, duplicates int, groupBy []Dimension, lineage model.ProjectLineage) *Report {
 	if g == "" {
 		g = Daily
@@ -383,10 +333,6 @@ func BuildWithProjectLineage(turns []model.Turn, tbl *pricing.Table, f Filter, g
 		}
 		if t.RuntimeAgent != "" && t.RuntimeSessionID != "" {
 			reason := runtimeOverlapReason(t)
-			// Ingestion records an exclusion against the complete scan. Re-evaluate
-			// that marker against this report's filtered native records so selecting
-			// the wrapper alone still counts its source ledger. Other exclusion
-			// reasons remain untouched.
 			if t.ExcludedReason == "" || t.ExcludedReason == reason {
 				if matchedNative[runtimeSource{t.RuntimeAgent, t.RuntimeSessionID}] {
 					t.ExcludedReason = reason
@@ -519,9 +465,6 @@ func sortedByCost(m map[string]*acc) []Bucket {
 	return out
 }
 
-// compareBuckets orders rows most expensive first, then by tokens, then by
-// label and key so ties render in a stable order. Label is empty until a
-// project catalog decorates the row, at which point it is the visible name.
 func compareBuckets(a, b Bucket) int {
 	if c := cmp.Compare(b.Cost, a.Cost); c != 0 {
 		return c
@@ -545,7 +488,6 @@ func displayModel(t model.Turn, c cost.Cost) string {
 	return string(t.Agent) + " (unknown model)"
 }
 
-// bucketKey renders a turn's LOCAL day/week/month key.
 func bucketKey(ts time.Time, g Granularity) string {
 	if ts.IsZero() {
 		return "(undated)"
@@ -574,9 +516,6 @@ func containsFold(list []string, v string) bool {
 	return slices.ContainsFunc(list, func(x string) bool { return strings.EqualFold(x, v) })
 }
 
-// matchProject accepts an exact recorded path, its normalized spelling, a
-// canonical Git family root, or either trailing folder name. Thus a family
-// query includes nested CWDs while an exact child CWD remains selectable.
 func matchProject(list []string, raw, key string) bool {
 	if raw == "" && (key == "" || key == "(unknown)") {
 		return false

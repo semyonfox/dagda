@@ -10,15 +10,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Pi scans the Pi agent's session transcripts.
-//
-// Layout is ~/.pi/agent/sessions/<encoded-cwd>/<timestamp>_<uuid>.jsonl, one
-// JSON object per line. Assistant turns carry provider, model and a usage block
-// with cache reads and writes broken out separately, so no reconstruction is
-// needed.
-//
-// The directory name is the working directory with path separators escaped,
-// which is decoded back into a real path for project grouping.
 type Pi struct {
 	root string
 }
@@ -124,10 +115,6 @@ func (p *Pi) scanFile(path string) []model.Turn {
 	return turns
 }
 
-// decodePiDir turns Pi's escaped directory name into a stable project label.
-// Pi uses the same hyphen for path separators and literal hyphens, so the
-// original path cannot be recovered exactly. Trim only the duplicate boundary
-// separators and preserve the existing best-effort internal conversion.
 func decodePiDir(name string) string {
 	if name == "" {
 		return ""

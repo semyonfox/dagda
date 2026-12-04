@@ -12,7 +12,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Qwen reads Qwen Code's append-only chat records.
 type Qwen struct{ root string }
 
 func NewQwen() *Qwen {

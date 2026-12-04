@@ -11,17 +11,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// ClineCLI scans Cline's version 1 SDK/CLI session store.
-//
-// Layout:
-//
-//	~/.cline/data/sessions/<session-id>/<session-id>.json
-//	~/.cline/data/sessions/<session-id>/<session-id>.messages.json
-//
-// The manifest identifies the session and its default route. Assistant
-// messages carry per-call metrics and may override the model and provider.
-// SDK inputTokens is the whole prompt, including cache reads and writes, so it
-// is reduced to Dagda's disjoint uncached-input bucket here.
 type ClineCLI struct {
 	root string
 }

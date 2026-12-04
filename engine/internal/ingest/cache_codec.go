@@ -8,17 +8,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// The scan cache is read on every report, once per cached log file, so its
-// decoding is a large share of a warm run. gob spent a third of that
-// re-reading type descriptors for each of thousands of small files, and
-// allocated every repeated string again. This codec writes the fields in a
-// fixed order and stores each distinct string once per file, so a session's
-// model, project and session id decode to one shared string.
-//
-// The cache is only read by the build that wrote it (its namespace hashes the
-// parser and model source), so the layout needs no versioning of its own.
-// TestCacheCodecRoundTripsEveryTurnField fails when a Turn field is added
-// without being encoded here.
+// ADR-0003
 
 var errCacheCodec = errors.New("damaged scan cache record")
 
@@ -38,8 +28,6 @@ func (e *cacheEncoder) bool(v bool) {
 	}
 }
 
-// string writes an index into the strings seen so far, or the next index and
-// the bytes of a new one
 func (e *cacheEncoder) string(s string) {
 	if i, ok := e.strings[s]; ok {
 		e.uint(i)

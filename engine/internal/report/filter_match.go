@@ -9,7 +9,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/pricing"
 )
 
-// FilterMatch records how one --project or --model query was resolved.
 type FilterMatch struct {
 	Filter string `json:"filter"`
 	Query  string `json:"query"`
@@ -19,13 +18,8 @@ type FilterMatch struct {
 	Matches []string `json:"matches,omitempty"`
 }
 
-// Loose reports whether the query was widened or failed, which is when the
-// user should be told what it picked.
 func (m FilterMatch) Loose() bool { return m.How != "exact" && m.How != "label" }
 
-// looseHits is the fallback after the strict rules: a case-insensitive
-// substring of the display name, then a name a typo or two away. A query
-// keeps the first rule that hits anything.
 func looseHits(query string, keys []string, display, typoName func(string) string) (string, []string) {
 	q := strings.ToLower(query)
 	var hits []string
@@ -55,10 +49,6 @@ func looseHits(query string, keys []string, display, typoName func(string) strin
 	return "typo", hits
 }
 
-// resolveProjects turns each --project query into a selection, trying the
-// strictest rule first: a recorded path or folder name, then the label the
-// report prints, then the loose rules. So `orbit` never widens to `orbitmaps`
-// when an orbit project exists.
 func (c *projectCatalog) resolveProjects(f Filter) (Filter, []FilterMatch) {
 	if len(f.Projects) == 0 {
 		return f, nil
@@ -100,14 +90,10 @@ func (c *projectCatalog) resolveProjects(f Filter) (Filter, []FilterMatch) {
 	return f, matches
 }
 
-// resolveModels does the same for --model. A recorded id or the id it
-// resolves to is exact, so `--model claude-opus-5` still catches
-// `anthropic/claude-opus-5`, and only then do the loose rules apply.
 func resolveModels(f Filter, turns []model.Turn, tbl *pricing.Table) (Filter, []FilterMatch) {
 	if len(f.Models) == 0 {
 		return f, nil
 	}
-	// display name -> every spelling that shows under it
 	names := make(map[string][]string)
 	for _, t := range turns {
 		c := cost.Of(t, tbl)

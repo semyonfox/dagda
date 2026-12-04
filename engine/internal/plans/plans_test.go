@@ -70,7 +70,6 @@ func TestDaysInMonthIgnoresDST(t *testing.T) {
 	}
 }
 
-// Filtering to one agent must not bill the other agent's plan.
 func TestAgentFilterRestrictsPlans(t *testing.T) {
 	c := cfg().ChargesFor(day("2026-08-01"), day("2026-08-31"), []string{"claude"})
 	if len(c) != 1 || c[0].Agent != "claude" {
@@ -79,7 +78,6 @@ func TestAgentFilterRestrictsPlans(t *testing.T) {
 	near(t, Total(c), 20)
 }
 
-// A plan is only charged for the period it was actually held.
 func TestSubscriptionDateBounds(t *testing.T) {
 	c := Config{Subscriptions: []Subscription{
 		{Agent: "codex", Name: "ChatGPT", MonthlyUSD: 100, From: "2026-08-15"},
@@ -117,7 +115,6 @@ func TestLoadMissingAndMalformedConfig(t *testing.T) {
 	}
 }
 
-// Entries with no usable fee are dropped rather than treated as free.
 func TestZeroFeeEntriesDropped(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "plans.json")
 	body := `{"subscriptions":[{"agent":"codex","monthly_usd":0},{"agent":"","monthly_usd":9},{"agent":"claude","monthly_usd":20}]}`

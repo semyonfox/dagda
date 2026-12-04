@@ -20,14 +20,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Copilot reads the stores Copilot already writes locally. It never enables
-// telemetry or opens a network connection, and it never retains, reports, or
-// uses prompt/response fields for accounting.
-//
-// Newer Copilot CLI and desktop builds record one request per row in
-// session-store.db. Older builds have no such table, so completed sessions use
-// the durable shutdown rollup in session-state instead. VS Code stores are
-// scanned separately in copilot_vscode.go.
+// ADR-0002
 type Copilot struct {
 	root        string
 	vscodeRoots []string
@@ -125,9 +118,6 @@ func (c *Copilot) Scan(ctx context.Context, emit func(model.Turn)) error {
 			scanErr = errors.Join(scanErr, err)
 		}
 		for _, turn := range exported {
-			// The exporter and native ledger have no common per-request ID.
-			// Choose one source for the whole conversation, including when
-			// request and response model names differ between the two stores.
 			if !nativeSessions[turn.SessionID] {
 				emit(turn)
 			}
@@ -136,9 +126,6 @@ func (c *Copilot) Scan(ctx context.Context, emit func(model.Turn)) error {
 	return scanErr
 }
 
-// scanCopilotSessionStore reads only the native usage table. A missing or
-// pre-ledger database is not an error: its session journal can still supply a
-// completed aggregate for anything the per-request table did not cover.
 func scanCopilotSessionStore(ctx context.Context, dbPath string) (copilotLedger, error) {
 	empty := copilotLedger{exact: make(map[string]bool), invalid: make(map[string]copilotInvalidPair)}
 	if !fileExists(dbPath) {
@@ -167,9 +154,7 @@ func scanCopilotSessionStore(ctx context.Context, dbPath string) (copilotLedger,
 	if columns["initiator"] {
 		initiator = "COALESCE(initiator, '')"
 	}
-	// reasoning_tokens was added after the core per-request counters. It is a
-	// useful subset of output when present, but an older otherwise-complete
-	// ledger must not fail just because it cannot break that subset out.
+	// older native ledgers lack reasoning_tokens but still account for complete request usage
 	reasoning := "0"
 	if columns["reasoning_tokens"] {
 		reasoning = "CAST(COALESCE(reasoning_tokens, 0) AS INTEGER)"
@@ -346,9 +331,7 @@ func normalizeCopilotUsage(grossInput, output, cacheRead, cacheWrite, reasoning 
 	if !ok {
 		return model.Usage{}, false, false
 	}
-	// The current scalar cache-write counter is occasionally absent for a
-	// compaction request even when the raw input was cache-inclusive. Do not
-	// invent a private token-details parser: retain the total and disclose it.
+	// compaction can omit cache-write counts. keep the observed total and report the incomplete split
 	return usage, cacheWrite == 0 && grossInput > cacheRead, true
 }
 
@@ -412,10 +395,6 @@ func copilotSourceID(dbPath string) string {
 	return fmt.Sprintf("%x", sum[:])
 }
 
-// reconcileCopilotUsage keeps valid per-request rows authoritative and uses
-// shutdown snapshots only for history those rows provably do not cover. The
-// subtraction is componentwise: a mixed-direction mismatch is disclosed and
-// excluded instead of being turned into a positive-only residual.
 func reconcileCopilotUsage(ledger copilotLedger, shutdown []model.Turn) ([]model.Turn, error) {
 	ledgerByPair := make(map[string][]model.Turn)
 	ledgerBySession := make(map[string][]model.Turn)
@@ -604,9 +583,7 @@ func copilotAddUsage(total *model.Usage, next model.Usage) bool {
 	return true
 }
 
-// session.shutdown is written to the native journal after a clean session
-// close. Its modelMetrics counters are exact per-model aggregates, but lack a
-// per-request context size, so they deliberately use base pricing.
+// shutdown totals omit per-request prompt size, so use base pricing for them
 func scanCopilotShutdownLogs(ctx context.Context, stateRoot string) ([]model.Turn, error) {
 	if existingDir(stateRoot) == "" {
 		return nil, nil
@@ -777,9 +754,7 @@ func scanCopilotShutdownFile(ctx context.Context, eventPath string) ([]model.Tur
 				scanErr = errors.Join(scanErr, fmt.Errorf("Copilot session %q model %q has invalid shutdown usage (%s)", sessionID, modelID, reason))
 				continue
 			}
-			// Only an accepted cumulative snapshot may become the next delta
-			// baseline. Otherwise a torn or corrected row can make later valid
-			// usage overlap with history that was already emitted.
+			// a rejected cumulative snapshot cannot become a baseline or later deltas can overlap counted usage
 			previous[modelKey] = current
 			if usage.IsZero() {
 				continue

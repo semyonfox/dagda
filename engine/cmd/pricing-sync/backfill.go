@@ -25,26 +25,7 @@ type legacyRate struct {
 	CachedRead *float64 `json:"cached_read"`
 }
 
-// backfill extends the earliest known rate of each model backwards to asOf,
-// using an old snapshot as evidence that the price was already in force then.
-//
-// This needs care, because those snapshots were themselves produced by the
-// alphabetical-provider bug and frequently record a RESELLER's price rather
-// than the vendor's. Importing them wholesale would write the very error this
-// rewrite exists to remove — a snapshot from 2026-08-10 lists gpt-5.6-luna at
-// $1.00/$6.00, which was ai-router's price, not OpenAI's $0.20/$1.20.
-//
-// So a snapshot is only ever used to move a date, never to introduce a rate:
-//
-//   - snapshot agrees with the current first-party rate → the price was already
-//     this on that date, so the effective date moves back. Safe and useful: it
-//     shrinks the "priced at a rate newer than the call" caveat.
-//   - snapshot matches some provider's CURRENT price for that model → almost
-//     certainly the reseller the old sync mistakenly picked, not history.
-//     Discarded.
-//   - anything else is genuinely ambiguous: either a real past price or a
-//     reseller who has since moved. Discarded, because a wrong date is worse
-//     than an honest "unknown".
+// ADR-0001
 func backfill(ds *dataset, path string, asOf pricing.Date) (moved, rejected, ambiguous int, err error) {
 	raw, readErr := os.ReadFile(path)
 	if readErr != nil {
@@ -73,10 +54,6 @@ func backfill(ds *dataset, path string, asOf pricing.Date) (moved, rejected, amb
 		resellerRates[id] = append(resellerRates[id], [2]float64{r.In, r.Out})
 	}
 
-	// Sorted iteration keeps the reported counts reproducible. The dataset that
-	// results is order-independent either way, because a snapshot can only move
-	// a date backwards and only once — but this file is committed, so a stable
-	// run-to-run report matters for reviewing the diff.
 	ids := make([]string, 0, len(lf.Pricing))
 	for k := range lf.Pricing {
 		ids = append(ids, k)

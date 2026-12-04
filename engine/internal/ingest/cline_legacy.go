@@ -128,9 +128,7 @@ func scanLegacyClineTask(taskDir string, agent model.Agent, rooSemantics bool) [
 		if message.Text == "" || json.Unmarshal([]byte(message.Text), &metrics) != nil {
 			continue
 		}
-		// Classic Cline persists tokensIn as uncached input. Roo changed its
-		// contract to gross input when it added apiProtocol to each request;
-		// older Roo rows without that marker retain the classic disjoint shape.
+		// Roo records tokensIn as gross input from the introduction of apiProtocol
 		tokensIn := nonnegativeClineCount(metrics.TokensIn)
 		cacheReads := nonnegativeClineCount(metrics.CacheReads)
 		cacheWrites := nonnegativeClineCount(metrics.CacheWrites)

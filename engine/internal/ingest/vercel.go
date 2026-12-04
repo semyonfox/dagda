@@ -82,9 +82,7 @@ func (v *VercelGateway) Scan(ctx context.Context, emit func(model.Turn)) error {
 		seen[key] = true
 		var ts time.Time
 		if row.Day != "" {
-			// a utc day can't be split across local days, so keep its label as
-			// the report bucket. noon, because midnight utc slips a day west of
-			// utc and local midnight doesn't exist where dst starts at midnight
+			// keep the report UTC day at local noon to preserve its label across zones and midnight DST skips
 			ts, err = time.Parse("2006-01-02", row.Day)
 			if err != nil {
 				return fmt.Errorf("vercel-gateway: invalid UTC day")

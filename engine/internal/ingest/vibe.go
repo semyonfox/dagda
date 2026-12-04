@@ -12,9 +12,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Vibe reads Mistral Vibe's session-level statistics. The producer does not
-// persist per-request usage in messages.jsonl, so every emitted turn remains
-// an explicit aggregate.
 type Vibe struct{ root string }
 
 func NewVibe() *Vibe {

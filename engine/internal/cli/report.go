@@ -137,9 +137,7 @@ func cmdReport(cmd string, args []string) int {
 	return 0
 }
 
-// recordedPayments validates the whole ledger on every report, so a bad entry
-// fails the same way whichever filters are set, then omits payments for
-// filters a receipt can't be split by.
+// validate the whole ledger before filters can hide an invalid entry
 func recordedPayments(cfg plans.Config, f report.Filter) (*plans.PaymentSummary, error) {
 	if len(cfg.Payments) == 0 {
 		return nil, nil
@@ -161,8 +159,6 @@ func recordedPayments(cfg plans.Config, f report.Filter) (*plans.PaymentSummary,
 	return &paid, nil
 }
 
-// readImports loads record files, with - for stdin, so an export can be piped
-// straight in from another machine.
 func readImports(paths []string) ([]model.Turn, error) {
 	var all []model.Turn
 	for _, path := range paths {
@@ -189,7 +185,6 @@ func readImports(paths []string) ([]model.Turn, error) {
 
 const errNoLogs = "no agent logs found on this machine (try `dagda agents --installed`)"
 
-// scanLocal reads this machine's agent logs through the scan cache.
 func scanLocal(ctx context.Context, progress *progress, scanners []ingest.Scanner, noCache bool) (*ingest.Result, string, error) {
 	if len(scanners) == 0 {
 		return &ingest.Result{}, "", nil
@@ -205,8 +200,6 @@ func scanLocal(ctx context.Context, progress *progress, scanners []ingest.Scanne
 	return res, cacheDir, err
 }
 
-// view narrows the report to the rows the chosen command is about, so `--json`
-// output does not carry four aggregates the caller did not ask for.
 func view(cmd string, rep *report.Report) any {
 	if cmd == "summary" {
 		return rep
@@ -230,8 +223,6 @@ func view(cmd string, rep *report.Report) any {
 	default:
 		o.Rows = rep.Series
 	}
-	// Rows are the answer; the per-dimension aggregates stay available but are
-	// not duplicated into Rows.
 	o.Report.Series = nil
 	if cmd != "model" {
 		o.Report.ByModel = nil

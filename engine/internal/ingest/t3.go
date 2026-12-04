@@ -17,9 +17,6 @@ func t3Base(home string) string {
 	return filepath.Join(home, ".t3")
 }
 
-// t3Instance is the part of a T3 provider instance that decides where its
-// agent keeps history. Only path fields are decoded because the settings file
-// also holds api keys and server passwords.
 type t3Instance struct {
 	Driver string `json:"driver"`
 	Config struct {
@@ -64,10 +61,6 @@ func t3Instances(home, driver string) []t3Instance {
 	return instances
 }
 
-// t3ClaudeHomes lists the Claude config dirs T3 Code instances run under. T3
-// hands an instance's homePath, or else its own CLAUDE_CONFIG_DIR, to the
-// agent sdk, so those transcripts never reach ~/.claude and the shell running
-// dagda can't know about them. This mirrors T3's claudeUsageReader.
 func t3ClaudeHomes(home string) []string {
 	var homes []string
 	for _, instance := range t3Instances(home, "claudeAgent") {
@@ -83,11 +76,6 @@ func t3ClaudeHomes(home string) []string {
 	return homes
 }
 
-// t3CodexHomes lists the shared CODEX_HOME of each T3 Code instance, mirroring
-// T3's codexUsageReader: homePath, else the instance's CODEX_HOME unless T3
-// manages the install. A shadowHomePath only overlays auth and symlinks
-// sessions and archived_sessions back to the shared home, so it never holds
-// rollouts of its own.
 func t3CodexHomes(home string) []string {
 	var homes []string
 	for _, instance := range t3Instances(home, "codex") {

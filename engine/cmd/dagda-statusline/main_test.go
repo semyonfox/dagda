@@ -6,9 +6,6 @@ import (
 	"testing"
 )
 
-// The binary exists to start fast, which only holds while it links nothing
-// heavy. A new import that pulls in the agent readers, sqlite or zstd would
-// quietly slow every status line render, so it fails here instead.
 func TestLinksOnlyLightPackages(t *testing.T) {
 	out, err := exec.Command("go", "list", "-deps", "-f", "{{if not .Standard}}{{.ImportPath}}{{end}}", ".").Output()
 	if err != nil {

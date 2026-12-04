@@ -1,6 +1,4 @@
-// Package statusline is the Claude Code status line hook. Both dagda
-// statusline and the dagda-statusline binary run it, and it imports nothing
-// heavier than planstore so the small binary starts fast.
+// keep dependencies as light as planstore so the hook starts quickly on every render
 package statusline
 
 import (
@@ -20,14 +18,9 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/planstore"
 )
 
-// refreshAfter is how stale an unchanged snapshot may get before it is
-// rewritten anyway, so ObservedAt stays roughly current without a write on
-// every hook run.
+// refresh even unchanged snapshots so ObservedAt stays current without writing on every render
 const refreshAfter = 5 * time.Minute
 
-// Run is the whole hook: it records the windows in the status line JSON on in
-// and writes them to out as one line. A snapshot that could not be saved goes
-// to warn, because the line is still worth showing.
 func Run(in *os.File, out io.Writer, warn func(error)) error {
 	// a terminal on stdin means nobody piped the hook JSON in; reading would
 	// just hang
@@ -52,11 +45,6 @@ func Run(in *os.File, out io.Writer, warn func(error)) error {
 	return nil
 }
 
-// hookInput is the part of Claude Code's status line JSON we read, see
-// https://code.claude.com/docs/en/statusline. rate_limits only appears for
-// Pro and Max subscribers after a session's first API response, and each
-// window is dropped once it resets. spend_limit is for gateway users and is
-// ignored.
 type hookInput struct {
 	RateLimits *struct {
 		FiveHour *hookWindow `json:"five_hour"`
@@ -71,10 +59,7 @@ type hookWindow struct {
 	ResetsAt float64 `json:"resets_at"`
 }
 
-// Record merges the rate-limit windows in r into the Claude plan
-// snapshot under dir and returns the merged windows. It writes nothing when
-// the input has no windows, and skips the write when nothing changed and the
-// snapshot is fresh, since the hook can fire every few hundred milliseconds.
+// skip rewriting a fresh unchanged snapshot because the hook can fire several times a second
 func Record(r io.Reader, dir string, now time.Time) ([]model.PlanWindow, error) {
 	data, err := io.ReadAll(r)
 	if err != nil {
@@ -146,11 +131,7 @@ func Record(r io.Reader, dir string, now time.Time) ([]model.PlanWindow, error) 
 	return merged, nil
 }
 
-// reconcilePlanWindow picks between a fresh report and the recorded one for
-// the same window. Every Claude Code session reports its own last response,
-// so an idle session can send an older figure. Within one window usage only
-// rises, so the higher figure stands; a later reset means a newer window.
-// ObservedAt is the last report either way.
+// ADR-0004
 func reconcilePlanWindow(fresh, old model.PlanWindow) model.PlanWindow {
 	switch {
 	case old.ResetsAt.After(fresh.ResetsAt):
@@ -182,7 +163,6 @@ func windowRank(label string) int {
 	}
 }
 
-// samePlanWindows compares everything but ObservedAt.
 func samePlanWindows(a, b []model.PlanWindow) bool {
 	if len(a) != len(b) {
 		return false
@@ -206,8 +186,6 @@ func newestObserved(windows []model.PlanWindow) time.Time {
 	return newest
 }
 
-// Format renders windows as one short line in now's location,
-// dropping the weekday when the reset falls on the same day.
 func Format(windows []model.PlanWindow, now time.Time) string {
 	var parts []string
 	ny, nm, nd := now.Date()

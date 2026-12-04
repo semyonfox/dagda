@@ -17,8 +17,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Legacy rollouts lack durable response identities. Keep their historical
-// replay fallback separate from structured records and disclose its use.
 const replayGap = time.Second
 
 // Codex reads rollout history, preferring persisted token_usage_record entries
@@ -88,7 +86,6 @@ type codexRecord struct {
 		ResponseID string      `json:"response_id"`
 		Usage      *codexUsage `json:"usage"`
 
-		// session_meta
 		ID             string `json:"id"`
 		SessionID      string `json:"session_id"`
 		ForkedFromID   string `json:"forked_from_id"`
@@ -98,16 +95,13 @@ type codexRecord struct {
 		Model          string `json:"model"`
 		ModelProvider  string `json:"model_provider"`
 
-		// response_item function_call and custom_tool_call
 		Arguments string `json:"arguments"`
 		Input     string `json:"input"`
 
-		// event_msg/thread_settings_applied
 		ThreadSettings *struct {
 			ServiceTier string `json:"service_tier"`
 		} `json:"thread_settings"`
 
-		// event_msg/token_count
 		Info *struct {
 			Total   *codexUsage `json:"total_token_usage"`
 			Last    *codexUsage `json:"last_token_usage"`
@@ -174,8 +168,6 @@ func (c *Codex) Scan(ctx context.Context, emit func(model.Turn)) error {
 	}, emit)
 }
 
-// codexFile is a rollout found while walking the roots. The file name carries
-// the session id, so it identifies the rollout wherever it lives.
 type codexFile struct {
 	path string
 	size int64
@@ -236,11 +228,6 @@ func (c *Codex) scanFile(path string) []model.Turn {
 	return append(turns, exact...)
 }
 
-// codexMarkers are the type names scanFile keeps. A kept record must contain
-// one of them literally, so a line with none is skipped without decoding. That
-// drops messages and tool outputs, which hold almost all of a rollout's bytes.
-// Tool calls are kept for where they ran. The closing quote keeps their much
-// larger _output records out.
 var codexMarkers = [][]byte{
 	[]byte(`"session_meta"`), []byte(`"turn_context"`), []byte(`"token_usage_record"`),
 	[]byte(`"token_count"`), []byte(`"task_started"`), []byte(`"turn_started"`),
@@ -272,8 +259,6 @@ func codexWanted(line []byte) bool {
 	return false
 }
 
-// codexWantedTypes are the record and payload types scanFile acts on, keyed by
-// record type. A nil set means every payload of that record type is kept.
 var codexWantedTypes = map[string]map[string]bool{
 	"session_meta":       nil,
 	"turn_context":       nil,
@@ -282,11 +267,6 @@ var codexWantedTypes = map[string]map[string]bool{
 	"response_item":      {"function_call": true, "custom_tool_call": true},
 }
 
-// codexHeaderWanted decides from the start of a line alone. Codex writes the
-// record type, then the payload with its own type first, so the decision
-// needs about a hundred bytes. Tool output lines run to megabytes, and
-// searching all of each one for every marker was most of a cold scan. known
-// is false for a line laid out any other way, which falls back to markers.
 func codexHeaderWanted(line []byte) (keep, known bool) {
 	head := line[:min(len(line), 256)]
 	top, rest, ok := codexTypeValue(head)
@@ -316,7 +296,6 @@ var (
 	codexPayloadKey = []byte(`"payload":{`)
 )
 
-// codexTypeValue returns the first "type" value in b and what follows it.
 func codexTypeValue(b []byte) (value, rest []byte, ok bool) {
 	i := bytes.Index(b, codexTypeKey)
 	if i < 0 {
@@ -330,7 +309,6 @@ func codexTypeValue(b []byte) (value, rest []byte, ok bool) {
 	return b[:end], b[end+1:], true
 }
 
-// codexPayloadHead expects the payload object right after the record type.
 func codexPayloadHead(b []byte) (body []byte, ok bool) {
 	if len(b) == 0 || b[0] != ',' || !bytes.HasPrefix(b[1:], codexPayloadKey) {
 		return nil, false
@@ -338,7 +316,6 @@ func codexPayloadHead(b []byte) (body []byte, ok bool) {
 	return b[1+len(codexPayloadKey):], true
 }
 
-// codexLeadingType reads a "type" key only when it opens the object.
 func codexLeadingType(b []byte) (value, rest []byte, ok bool) {
 	if !bytes.HasPrefix(b, codexTypeKey) {
 		return nil, nil, false
@@ -357,15 +334,11 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 		turns     []codexSnapshot
 		replay    codexReplay
 
-		// signature of the previous usage snapshot, see codexSignature
 		lastSig string
 	)
 
 	for _, r := range records {
 		if r.Type == "session_meta" {
-			// The first session_meta is this file's own thread. Forked files
-			// then write the parent's meta immediately after, which must not
-			// overwrite our identity.
 			if sessionID == "" {
 				sessionID = cmp.Or(r.Payload.ID, r.Payload.SessionID)
 				project = r.Payload.CWD
@@ -404,9 +377,7 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 		if r.covered {
 			continue
 		}
-		// input_tokens is GROSS here: it includes cache reads and writes.
-		// Netting is required or cache reads get billed twice, once at the
-		// input rate and once at the cache-read rate.
+		// subtract cache reads and writes from gross input to keep the billed buckets disjoint
 		net := lu.Input - lu.Cached - lu.CacheWrite
 		if net < 0 {
 			net = 0
@@ -423,7 +394,7 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 		}
 		usage, ok := usage.Sanitize()
 		if !ok || usage.IsZero() {
-			continue // corrupt or empty record
+			continue
 		}
 
 		turn := codexSnapshot{Turn: model.Turn{
@@ -461,30 +432,14 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 	return kept
 }
 
-// codexReplayPhase is where a legacy rollout stands against the replayed
-// parent history a fork opens with.
 type codexReplayPhase uint8
 
 const (
-	// replayNone: not a fork, or the rollout already had usage when it said it
-	// was one. Every turn counts.
 	replayNone codexReplayPhase = iota
-	// replayHolding: a fork still inside its opening burst. Turns are held
-	// until the first real pause shows where the inherited history ends.
 	replayHolding
-	// replaySettled: the burst is decided and every later turn counts.
 	replaySettled
 )
 
-// codexReplay drops the burst of parent history a forked rollout replays
-// before its own work. The only transitions are
-//
-//	none    -open->   holding   (fork meta before any usage)
-//	holding -pause->  settled   (dated turn replayGap after the last dated one)
-//	holding -settle-> settled   (end of file)
-//
-// The gap is measured between dated turns only. An undated turn is held but
-// cannot end the burst, since a zero time looks like a pause from anything.
 type codexReplay struct {
 	phase  codexReplayPhase
 	held   []codexSnapshot
@@ -498,7 +453,6 @@ func (r *codexReplay) open() {
 	}
 }
 
-// admit returns the turns that count now that turn has arrived.
 func (r *codexReplay) admit(turn codexSnapshot) []codexSnapshot {
 	r.opened = true
 	if r.phase != replayHolding {
@@ -515,9 +469,7 @@ func (r *codexReplay) admit(turn codexSnapshot) []codexSnapshot {
 	return nil
 }
 
-// settle decides the held run. More than one densely packed leading event is
-// inherited history and is dropped; a single event is this thread's own first
-// call and is kept.
+// a singleton is ambiguous, so keep it until a replay burst has more than one event
 func (r *codexReplay) settle() []codexSnapshot {
 	if r.phase != replayHolding {
 		return nil
@@ -531,16 +483,11 @@ func (r *codexReplay) settle() []codexSnapshot {
 	return nil
 }
 
-// codexSnapshot is a legacy token_count turn before repeats are dropped.
 type codexSnapshot struct {
 	model.Turn
 	repeat bool
 }
 
-// codexSignature identifies a token_count snapshot. Codex re-emits the same
-// snapshot seconds or minutes later without a new call, and only the
-// cumulative total shows it: it moves with every real call. Rollouts without
-// totals fall back to comparing the per-call usage.
 func codexSignature(total *codexUsage, last codexUsage) string {
 	if total != nil {
 		return fmt.Sprintf("total:%+v", *total)
@@ -548,15 +495,6 @@ func codexSignature(total *codexUsage, last codexUsage) string {
 	return fmt.Sprintf("last:%+v", last)
 }
 
-// backfillModels fills in turns logged before the first turn_context named a
-// model. Codex writes turn_context at the start of a turn, but 61 of the
-// audited machine's rollouts emit a token_count first, leaving the opening
-// calls modelless — and an unnamed model is an unpriced turn, which silently
-// dropped 1.03B tokens out of the totals.
-//
-// The fill runs backwards from the first known model, which is the model those
-// calls were served by: a thread does not change model between a call and the
-// context record that follows it.
 func backfillModels(turns []model.Turn) {
 	firstKnown := -1
 	for i := range turns {
@@ -566,14 +504,13 @@ func backfillModels(turns []model.Turn) {
 		}
 	}
 	if firstKnown <= 0 {
-		return // every turn already has one, or none does
+		return
 	}
 	for i := range firstKnown {
 		turns[i].Model = turns[firstKnown].Model
 	}
 }
 
-// codexKey identifies a legacy event within a session after replay filtering.
 func codexKey(sessionID string, seq int) string {
 	if sessionID == "" {
 		return ""

@@ -37,8 +37,6 @@ func TestDefaultDimensions(t *testing.T) {
 	}
 }
 
-// --limit is one knob: a cap on displayed rows, lifted by 0. Only the summary
-// charts fill in a default when it is omitted.
 func TestLimitDefaultsPerCommand(t *testing.T) {
 	for _, tc := range []struct {
 		cmd  string

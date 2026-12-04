@@ -13,11 +13,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// CursorAgent reads the Cursor SDK's native local store, which T3 Code and
-// other SDK hosts write for headless runs. An explicit
-// DAGDA_CURSOR_AGENT_DIR retains support for caller-saved SDK RunResult objects.
-// Legacy CLI transcripts do not expose this accounting contract and are not
-// estimated.
 type CursorAgent struct {
 	root        string
 	sdkProjects string
@@ -39,10 +34,6 @@ func newCursorAgentSDKAt(projects string) *CursorAgent {
 
 func (*CursorAgent) Agent() model.Agent { return model.Agent("cursor-agent") }
 
-// ExplicitOnly keeps SDK runs out of default reports only when a Cursor
-// dashboard CSV is configured, because that export bills the same runs. The
-// IDE database never holds SDK runs: they use agent- and run- ids from a
-// separate local runtime.
 func (*CursorAgent) ExplicitOnly() bool { return CursorCSVConfigured() }
 
 // CursorCSVConfigured needs the file to exist, so a stale variable does not

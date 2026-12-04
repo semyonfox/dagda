@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Cross-compiles release archives and checksums into dist/release, and with
-# --publish uploads them as a GitHub release. Needs only Go, tar, zip and gh,
-# so a release never depends on CI minutes.
-#
-#   engine/scripts/release.sh v0.1.0            build archives only
-#   engine/scripts/release.sh v0.1.0 --publish  build, tag and publish
 set -euo pipefail
 
 tag=${1:?usage: release.sh vX.Y.Z [--publish]}
@@ -51,7 +45,6 @@ if gh release view "$tag" >/dev/null 2>&1; then
 	echo "release $tag already exists; not publishing" >&2
 	exit 0
 fi
-# release notes come from the matching CHANGELOG section
 notes=$(awk -v h="## $version" '$0 == h || index($0, h " ") == 1 {on=1; next} /^## / && on {exit} on' "$root/CHANGELOG.md")
 [[ -n $notes ]] || { echo "CHANGELOG.md has no '## $version' section" >&2; exit 1; }
 gh release create "$tag" "$out"/dagda_* "$out/checksums.txt" \

@@ -7,17 +7,6 @@ import (
 	"strings"
 )
 
-// Agent hosts other than T3 Code also run Claude Code and Codex under config
-// dirs of their own, one per signed-in account. Those transcripts never reach
-// ~/.claude or ~/.codex, so without these homes dagda misses the usage
-// entirely. Copies shared between homes are dropped by the usual dedupe.
-
-// hostClaudeHomes lists the Claude config dirs agent hosts create:
-//   - ~/.claude-<slug>: Paradev's add-account login, and the common
-//     hand-rolled multi-account setup
-//   - <orca userData>/claude-profiles/<id>/home: Orca accounts
-//
-// Claude discovery keeps only the ones holding a projects dir.
 func hostClaudeHomes(home string) []string {
 	homes := prefixedDirs(home, ".claude-")
 	if orca := orcaUserData(); orca != "" {
@@ -27,10 +16,6 @@ func hostClaudeHomes(home string) []string {
 	return homes
 }
 
-// hostCodexHomes lists the CODEX_HOME dirs agent hosts create:
-//   - ~/.codex-<slug>: Paradev's add-account login
-//   - <orca userData>/codex-accounts/<id>/home and codex-runtime-home/home:
-//     Orca accounts, which keep their own sessions until merged back
 func hostCodexHomes(home string) []string {
 	homes := prefixedDirs(home, ".codex-")
 	if orca := orcaUserData(); orca != "" {
@@ -56,7 +41,6 @@ func orcaUserData() string {
 	return filepath.Join(config, "orca")
 }
 
-// prefixedDirs lists the dirs in parent whose names start with prefix.
 func prefixedDirs(parent, prefix string) []string {
 	entries, _ := os.ReadDir(parent)
 	var dirs []string
@@ -70,7 +54,6 @@ func prefixedDirs(parent, prefix string) []string {
 	return dirs
 }
 
-// childDirs lists parent/<each child>/sub where that is a dir.
 func childDirs(parent, sub string) []string {
 	entries, _ := os.ReadDir(parent)
 	var dirs []string

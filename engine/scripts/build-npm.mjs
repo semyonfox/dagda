@@ -1,20 +1,4 @@
 #!/usr/bin/env node
-// Cross-compiles the engine for every published platform and lays out the npm
-// packages that carry them.
-//
-// One Go toolchain builds all six targets with nothing but GOOS/GOARCH, which
-// is the reason the engine is written in Go: the equivalent Rust or C build
-// would need per-platform cross toolchains or CI runners.
-//
-// Layout produced under engine/dist/npm:
-//
-//   dagda/                              launcher, depends on the six below
-//   @dagda/engine-linux-x64/            one prebuilt binary each
-//   @dagda/engine-darwin-arm64/
-//   ...
-//
-// npm resolves exactly one binary package per machine via the `os`/`cpu`
-// fields, so a user downloads a single ~8MB binary, not all six.
 
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, rmSync, writeFileSync, chmodSync } from "node:fs";
@@ -66,9 +50,7 @@ function build() {
       [
         "build",
         "-trimpath",
-        // Strip the symbol table and DWARF: this is a CLI, not something
-        // anyone debugs from a published artifact, and it roughly halves the
-        // download every user pays for.
+        // stripping symbols and DWARF reduces download size by roughly half
         "-ldflags",
         `-s -w -X github.com/semyonfox/dagda/engine/internal/cli.Version=${VERSION}`,
         // a directory output takes both commands in one build
@@ -100,8 +82,6 @@ function build() {
           name: pkgName,
           ...common,
           description: `dagda engine binary for ${t.os}-${t.cpu}`,
-          // npm and bun skip an optional dependency whose os/cpu do not match,
-          // so only the matching binary is ever downloaded.
           os: [t.os],
           cpu: [t.cpu],
           files: ["bin"],
@@ -114,7 +94,6 @@ function build() {
     optionalDependencies[pkgName] = VERSION;
   }
 
-  // Launcher package.
   const launcherSrc = join(engineDir, "npm", "launcher");
   const launcherDir = join(distDir, "dagda");
   mkdirSync(launcherDir, { recursive: true });
@@ -149,7 +128,6 @@ function build() {
   try {
     cpSync(readme, join(launcherDir, "README.md"));
   } catch {
-    // README is optional at build time.
   }
 
   process.stderr.write(`\nwrote ${distDir}\n`);

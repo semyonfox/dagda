@@ -10,8 +10,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/report"
 )
 
-// isolatedMachine points every source and cache path at a fresh directory
-// holding one Claude transcript.
 func isolatedMachine(t *testing.T, lines ...string) {
 	t.Helper()
 	root := t.TempDir()

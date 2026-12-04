@@ -58,7 +58,6 @@ type PaymentProviderTotal struct {
 	Payments    int    `json:"payments"`
 }
 
-// SummarizePayments groups recorded charges and refunds without currency conversion.
 func SummarizePayments(payments []Payment, from, to string, agents []string) (PaymentSummary, error) {
 	for _, bound := range []struct{ name, date string }{{"from", from}, {"to", to}} {
 		if bound.date != "" {

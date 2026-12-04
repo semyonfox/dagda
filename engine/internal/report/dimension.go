@@ -8,9 +8,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Dimension is something usage can be grouped by. Grouping is composable:
-// `--group-by agent,model` nests models inside agents inside whatever the
-// command's own top-level grouping is.
 type Dimension string
 
 const (
@@ -24,14 +21,10 @@ const (
 	DimSession  Dimension = "session"
 )
 
-// Dimensions lists every valid grouping, for help text and validation.
 var Dimensions = []Dimension{
 	DimDay, DimWeek, DimMonth, DimAgent, DimModel, DimProvider, DimProject, DimSession,
 }
 
-// ParseDimensions turns a comma-separated list into dimensions, rejecting
-// anything unknown so a typo fails loudly instead of silently grouping by
-// nothing.
 func ParseDimensions(spec string) ([]Dimension, error) {
 	if strings.TrimSpace(spec) == "" {
 		return nil, nil
@@ -55,7 +48,6 @@ func ParseDimensions(spec string) ([]Dimension, error) {
 	return out, nil
 }
 
-// UnknownDimensionError reports a grouping name we do not recognise.
 type UnknownDimensionError struct{ Name string }
 
 func (e *UnknownDimensionError) Error() string {
@@ -68,10 +60,8 @@ func (e *UnknownDimensionError) Error() string {
 
 func (d Dimension) valid() bool { return slices.Contains(Dimensions, d) }
 
-// Title is the column heading for this dimension.
 func (d Dimension) Title() string { return strings.ToUpper(string(d)) }
 
-// keyOf extracts a turn's value for this dimension.
 func (d Dimension) keyOf(t model.Turn, c cost.Cost) string {
 	switch d {
 	case DimDay:

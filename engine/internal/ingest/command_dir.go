@@ -9,16 +9,6 @@ import (
 	"sync"
 )
 
-// commandDirPatterns find where a tool call explicitly worked: a cd, a tool's
-// own directory flag, or a patched file. Plain path mentions do not count,
-// because reading a file elsewhere is not working there. Only absolute and
-// home-relative paths qualify, since a relative one already lives under the
-// session's cwd.
-//
-// Each pattern names a literal every match contains. Go's regexp has no
-// literal prefix to skip ahead with here, so it tries every offset of the
-// input, and patch inputs run to megabytes. Checking the literal first skips
-// almost all of them without changing what matches.
 var commandDirPatterns = []struct {
 	re      func() *regexp.Regexp
 	file    bool
@@ -45,21 +35,15 @@ func containsAny(text string, needles []string) bool {
 	return false
 }
 
-// workdirPattern finds a shell's starting directory written inline, as Codex's
-// code mode does in JavaScript. A cd inside the command moves on from it, so it
-// only counts when the command names no location of its own.
+// Codex code mode can supply a workdir outside the shell text, which a later cd overrides
 var workdirPattern = lazyRegexp(`(?:"workdir"|\bworkdir)\s*:\s*["']((?:/|~/)[^"'\n\\]*)["']`)
 
-// shellArgs is a shell tool's JSON arguments. Codex writes the command as a
-// string or as an argv list.
 type shellArgs struct {
 	Cmd     json.RawMessage `json:"cmd"`
 	Command json.RawMessage `json:"command"`
 	Workdir string          `json:"workdir"`
 }
 
-// commandDir returns the last directory a tool call's input explicitly worked
-// in, or "" when it names none. home expands a leading ~/.
 func commandDir(input, home string) string {
 	var args shellArgs
 	if strings.HasPrefix(strings.TrimSpace(input), "{") && json.Unmarshal([]byte(input), &args) == nil {
@@ -84,8 +68,6 @@ func commandDir(input, home string) string {
 	return ""
 }
 
-// commandLocation reads a command given as one shell string or as an argv
-// list. Each argv entry is read on its own, so a path with spaces stays whole.
 func commandLocation(raw json.RawMessage, home string) string {
 	var text string
 	if json.Unmarshal(raw, &text) == nil {
@@ -110,7 +92,6 @@ func commandLocation(raw json.RawMessage, home string) string {
 	return dir
 }
 
-// locationIn returns the last location a command names, by position.
 func locationIn(text, home string) string {
 	best, bestAt := "", -1
 	for _, p := range commandDirPatterns {
@@ -131,7 +112,6 @@ func locationIn(text, home string) string {
 	return expandHomeDir(best, home)
 }
 
-// fileDir is the directory of a file an edit tool wrote.
 func fileDir(file, home string) string {
 	if !strings.HasPrefix(file, "/") && !strings.HasPrefix(file, "~/") {
 		return ""

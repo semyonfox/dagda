@@ -12,17 +12,10 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/pricing"
 )
 
-// models.dev has no priority or ultrafast prices, so they come from LiteLLM's
-// list, which copies OpenAI's pricing page. The premium differs per model
-// (1.75x to 2.5x across the gpt line), so one multiplier would be wrong.
 const liteLLMURL = "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
 
 var liteLLMTierKey = regexp.MustCompile(`^input_cost_per_token_above_(\d+)k_tokens_(priority|ultrafast)$`)
 
-// attachSpeedRates adds OpenAI's priority and ultrafast cards to the OpenAI
-// first-party rates in ds. Only bare LiteLLM keys whose provider is openai
-// are used, because azure and regional routes carry their own markups. It
-// returns how many models gained a card.
 func attachSpeedRates(ds *dataset, raw []byte) (int, error) {
 	var entries map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &entries); err != nil {
@@ -62,9 +55,6 @@ func setSpeed(r *pricing.Rate, card [2]*pricing.SpeedRate) bool {
 	return r.Priority != nil || r.Ultrafast != nil
 }
 
-// checkedSpeed keeps a card only when it is a premium over the standard one.
-// A faster tier priced below standard is a units or mapping bug upstream. Tier
-// fields only apply at the same long-context threshold as the standard card.
 func checkedSpeed(r pricing.Rate, s *pricing.SpeedRate) *pricing.SpeedRate {
 	if s == nil || s.In < r.In || s.Out < r.Out || s.In <= 0 || s.Out <= 0 {
 		return nil
@@ -76,7 +66,6 @@ func checkedSpeed(r pricing.Rate, s *pricing.SpeedRate) *pricing.SpeedRate {
 	return &card
 }
 
-// speedCard reads one tier's card from a LiteLLM entry, in USD per 1M tokens.
 func speedCard(entry map[string]any, tier string) *pricing.SpeedRate {
 	field := func(name string) float64 {
 		v, ok := entry[name].(float64)
@@ -116,8 +105,6 @@ func speedCard(entry map[string]any, tier string) *pricing.SpeedRate {
 	return &s
 }
 
-// carrySpeedRates keeps the cards already published when LiteLLM can't be
-// reached, so an outage doesn't read as every card being withdrawn.
 func carrySpeedRates(prev, next *dataset) {
 	if prev == nil {
 		return

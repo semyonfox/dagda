@@ -129,7 +129,6 @@ func TestCursorSDKRejectsInvalidUsageAndKeepsUndatedTerminalRuns(t *testing.T) {
 			t.Fatalf("diagnostic %q missing run %q", err, runID)
 		}
 	}
-	// the SDK records no usage for runs that end before a turn reports it
 	for _, runID := range []string{"cancelled-before-usage", "errored-before-usage"} {
 		if strings.Contains(err.Error(), runID) {
 			t.Fatalf("unmeasured failed run %q reported as invalid: %v", runID, err)
@@ -185,9 +184,6 @@ func TestCursorSDKDefaultDiscoveryAndSavedResultOverride(t *testing.T) {
 	}
 }
 
-// SDK 1.4+ writes totalTokens as input+output with the cached prompt inside
-// inputTokens. Expected buckets: 1000-600-100=300 fresh input, 600 read, 100
-// written, 50 output, which still sums to the stored 1050.
 func TestCursorSDKSplitsGrossInputFromNewerSDKs(t *testing.T) {
 	projects := t.TempDir()
 	db, _ := newCursorSDKTestDB(t, projects, "workspace", strings.Repeat("0123456789abcdef", 4))

@@ -22,20 +22,13 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Antigravity reads per-invocation counters from local conversation databases.
-// An explicit streamRoot switches it to saved public headless results instead;
-// the two ledgers can describe the same calls and must not be added together.
 type Antigravity struct {
 	roots      []string
 	streamRoot string
 }
 
 const (
-	antigravityDatabaseVersion = 1
-	// Generator metadata embeds prompts, messages and tool definitions alongside
-	// its small accounting fields. Current native records can legitimately exceed
-	// 4 MiB, so bound the complete protobuf at a size that covers those records
-	// while retaining only the field paths used for accounting below.
+	antigravityDatabaseVersion  = 1
 	antigravityMaxMetadataBytes = 64 << 20
 	antigravityMaxProtoFields   = 8_192
 	antigravityMaxModelBytes    = 256
@@ -76,9 +69,6 @@ func NewAntigravity() *Antigravity {
 	return &Antigravity{roots: roots}
 }
 
-// t3AntigravityProfiles lists the per-instance Antigravity homes T3 Code
-// creates at <T3CODE_HOME>/userdata/providers/antigravity/<sha256>/antigravity-acp.
-// Runs there never touch ~/.gemini, so they are invisible without this.
 func t3AntigravityProfiles(home string) []string {
 	base := t3Base(home)
 	profiles, err := os.ReadDir(filepath.Join(base, "userdata", "providers", "antigravity"))
@@ -140,9 +130,6 @@ func antigravityDBPaths(ctx context.Context, roots []string) ([]string, error) {
 	var paths []string
 	var walkErr error
 	for _, root := range roots {
-		// WalkDir deliberately does not follow directory links. Antigravity's
-		// state root is commonly relocated, so resolve just the configured root
-		// while keeping nested links out of scope.
 		walkRoot := root
 		if resolved, err := filepath.EvalSymlinks(root); err == nil {
 			walkRoot = resolved
@@ -152,7 +139,6 @@ func antigravityDBPaths(ctx context.Context, roots []string) ([]string, error) {
 				return ctx.Err()
 			}
 			if err != nil {
-				// A removed or unreadable conversation must not hide the rest.
 				return nil
 			}
 			if entry.IsDir() || entry.Type()&fs.ModeSymlink != 0 || filepath.Ext(entry.Name()) != ".db" {
@@ -231,16 +217,12 @@ func scanAntigravityDB(ctx context.Context, path string) ([]antigravityCandidate
 	return antigravityCandidates(generationEvents), skipped, nil
 }
 
-// antigravitySourceID makes a no-message fallback identity unique to its
-// database without placing a local filesystem path in reportable turn data.
 func antigravitySourceID(path string) string {
 	sum := sha256.Sum256([]byte(filepath.Clean(path)))
 	return fmt.Sprintf("%x", sum)
 }
 
-// antigravityExpectedTable excludes views, virtual tables and unrelated SQLite
-// files before a query names a private table. The expected columns plus
-// user_version form the compatibility gate for the undocumented store.
+// only read ordinary SQLite tables so a log cannot substitute a view or virtual table
 func antigravityExpectedTable(ctx context.Context, db *sql.DB, table antigravityTable, required ...string) (bool, error) {
 	var exists int
 	err := db.QueryRowContext(ctx, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1", table.name).Scan(&exists)
@@ -350,10 +332,6 @@ func (t *antigravityStepTimestamps) observe(step antigravityStepTimeMetadata) {
 	}
 }
 
-// dateAntigravityGenerationEvents fills an absent generation timestamp from a
-// step only when its native response or execution ID maps to one timestamp.
-// Conflicting local metadata remains undated rather than being assigned to a
-// different invocation.
 func dateAntigravityGenerationEvents(events []antigravityUsageEvent, timestamps antigravityStepTimestamps) {
 	for index := range events {
 		event := &events[index]
@@ -513,10 +491,6 @@ func parseAntigravityUsage(data []byte) (antigravityUsage, bool) {
 		return antigravityUsage{}, false
 	}
 
-	// The private usage message reliably exposes the total output at field 3.
-	// Fields 9 and 10 vary between builds and are not a documented
-	// reasoning/visible-output split. Treating them as one can inflate output,
-	// so keep them out of accounting until their semantics are verified.
 	usage, valid := (model.Usage{
 		Input: input, Output: totalOutput, CacheWrite: cacheWrite, CacheRead: cacheRead,
 	}).Sanitize()
@@ -589,10 +563,6 @@ func antigravityModelFromText(text string) antigravityModel {
 		return antigravityModel{id: canonical, provider: "google", rank: 2}
 	}
 
-	// Antigravity normally stores friendly labels (for example "Claude Sonnet
-	// 4.6") rather than API IDs. Hyphenating only familiar vendor labels is a
-	// reversible spelling conversion; unknown labels remain untouched rather
-	// than being guessed at.
 	if base := strings.TrimSpace(strings.SplitN(lower, "(", 2)[0]); base != "" {
 		converted := strings.ReplaceAll(base, " ", "-")
 		if strings.HasPrefix(converted, "claude-") || strings.HasPrefix(converted, "gpt-") {
@@ -672,9 +642,6 @@ func antigravityCandidates(events []antigravityUsageEvent) []antigravityCandidat
 	return candidates
 }
 
-// antigravityEventModel uses a text model only from the same generation
-// record. Numeric private IDs without that field stay deliberately unpriced;
-// learning them from another row could charge a call to the wrong model.
 func antigravityEventModel(event antigravityUsageEvent) antigravityModel {
 	if event.model.id != "" && (event.usage.modelID == 0 || event.contextModelID == 0 || event.usage.modelID == event.contextModelID) {
 		return event.model
@@ -755,9 +722,6 @@ func mergeAntigravityTurn(target *antigravityGroup, candidate model.Turn, modelR
 		target.keyRank = keyRank
 		return
 	}
-	// Copied conversations can contain competing snapshots for one response.
-	// Keep one complete native vector rather than taking a per-bucket maximum:
-	// mixing fields would manufacture usage that no invocation reported.
 	if moreCompleteUsage(candidate.Usage, target.turn.Usage) {
 		target.turn.Usage = candidate.Usage
 	}
@@ -804,10 +768,6 @@ type antigravityProtoField struct {
 	bytes  []byte
 }
 
-// parseAntigravityProtoOnly validates the complete message but retains only
-// explicitly requested fields. Large prompts, messages, tools and outputs can
-// therefore make a native metadata record large without multiplying parser
-// memory or becoming accidental accounting inputs.
 func parseAntigravityProtoOnly(data []byte, keep ...int) ([]antigravityProtoField, bool) {
 	fields := make([]antigravityProtoField, 0, 8)
 	fieldCount := 0

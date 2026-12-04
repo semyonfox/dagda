@@ -10,19 +10,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// mapFiles applies fn to every path concurrently and emits the turns in input
-// order.
-//
-// Scanning is dominated by reading thousands of small files, so this is where
-// nearly all the wall-clock time goes: on the audited machine, 317 Claude
-// transcripts and 2,113 Codex rollouts. Results are written into a
-// pre-allocated slot per path rather than appended under a lock, which keeps
-// output deterministic — a report that reorders itself between runs is a
-// report nobody trusts.
-//
-// A parser that panics on one file loses only that file. The panic comes back
-// as an error so the scanner can return it as a warning, and a scan that
-// warns is never written to the provider cache.
 func mapFiles(ctx context.Context, paths []string, fn func(string) []model.Turn, emit func(model.Turn)) error {
 	if len(paths) == 0 {
 		return nil

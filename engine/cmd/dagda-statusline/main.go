@@ -1,8 +1,3 @@
-// Command dagda-statusline is dagda statusline as its own small binary.
-//
-// The status line runs on every render. The full dagda binary links the
-// readers for every agent, and Go runs every linked package's init before
-// main, so this one leaves them out and starts in a fraction of the time.
 package main
 
 import (

@@ -1,9 +1,7 @@
-# build output
 /dist/
 /engine/dist/
 /engine/dagda
 
-# local agent and editor state
 .claude/settings.local.json
 .claude/worktrees/
 .claude/plans/

@@ -8,8 +8,6 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// terminalWidth is the column count of the console behind f, or 0 when f is
-// not a console.
 func terminalWidth(f *os.File) int {
 	var info windows.ConsoleScreenBufferInfo
 	if err := windows.GetConsoleScreenBufferInfo(windows.Handle(f.Fd()), &info); err != nil {

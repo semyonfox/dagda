@@ -7,15 +7,12 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// identityKey encodes components without delimiter collisions.
 func identityKey(kind string, parts ...string) string {
 	b, _ := json.Marshal(parts) // strings are always JSON-encodable
 	return kind + "|" + string(b)
 }
 
-// codexStructured replaces token_count snapshots only in turns with valid
-// structured usage. A rollout resumed after an upgrade can still contain older
-// turns; suppressing the entire file would lose that history.
+// ADR-0002
 func codexStructured(records []codexRecord) ([]codexRecord, []model.Turn) {
 	var ownID, modelID, provider, project, activeTurn string
 	var subagent bool
@@ -54,9 +51,7 @@ func codexStructured(records []codexRecord) ([]codexRecord, []model.Turn) {
 		if !ok {
 			continue
 		}
-		// Ownership survives copying into a fork, unlike the enclosing timestamp.
-		// A copied response must never be billed to its child. The original rollout
-		// supplies its original timestamp/model; no invented timestamp fallback.
+		// response ownership survives copying into a fork. only the original rollout supplies its clock and model
 		if p.ThreadID != ownID {
 			covered[segment] = true
 			continue

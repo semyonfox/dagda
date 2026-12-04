@@ -118,8 +118,6 @@ func TestAntigravityReadsOnlyDirectGenerationUsage(t *testing.T) {
 		contextRecord, antigravityTestUsage(primary), antigravityTestUsage(ignoredWrapper),
 	))
 
-	// A step has a timestamp and a nested ChatModel response ID, but no token
-	// counter from it may become a turn.
 	writeAntigravitySteps(t, root, "session-all", antigravityTestStepBlob(antigravityTestRecord{
 		responseID: "primary", stepTimestampField: 1, seconds: 1_800_000_011,
 	}))
@@ -235,7 +233,6 @@ func TestAntigravityKeepsNumericOnlyAndNoIdentityUsage(t *testing.T) {
 	if len(turns) != 2 {
 		t.Fatalf("turns = %#v", turns)
 	}
-	// Discovery resolves the root, including macOS's /var -> /private/var.
 	dbPath, err := filepath.EvalSymlinks(filepath.Join(root, "session-native.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -515,8 +512,6 @@ func TestAntigravityAcceptsLargeGenerationMetadataWithoutRetainingPayloadFields(
 		seconds: 1_800_000_081, input: 123, output: 7,
 	}
 	chatModel := antigravityProtoTestMessage(
-		// Official metadata embeds prompts and messages in the same chat-model
-		// message as usage. This unrelated field makes the row legitimately large.
 		antigravityProtoTestBytes(1, make([]byte, (4<<20)+1)),
 		antigravityProtoTestBytes(4, antigravityTestUsage(record)),
 		antigravityProtoTestBytes(9, antigravityProtoTestBytes(4, antigravityTestTimestamp(record))),

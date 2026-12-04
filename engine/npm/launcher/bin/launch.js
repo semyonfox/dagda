@@ -1,16 +1,4 @@
-// Launcher shim, shared by the dagda and dagda-statusline commands.
-//
-// The real tool is a native Go binary. npm ships one prebuilt binary per
-// platform as an optional dependency, marked with `os`/`cpu` so the installer
-// downloads only the one that matches; this file finds it and hands the
-// process over. It is the same pattern esbuild, biome and swc use, and it is
-// what makes `npx dagda` and `bunx dagda` work without a
-// compiler, a postinstall download, or a Python runtime.
-//
-// Handing over via execve on POSIX (rather than spawning a child) means signals,
-// exit codes, TTY detection and pipes all behave exactly as if the binary had
-// been invoked directly — no wrapper process sitting in the middle swallowing
-// Ctrl-C.
+// ADR-0004
 
 const { platform, arch } = process;
 
@@ -46,8 +34,6 @@ function binaryPath(name) {
   }
 }
 
-// launch hands the process over to the named binary from the matching
-// platform package.
 module.exports = function launch(name) {
   let bin;
   try {
@@ -60,9 +46,7 @@ module.exports = function launch(name) {
   const args = process.argv.slice(2);
 
   if (platform === "win32") {
-    // Windows has no execve. Spawn, mirror the exit status, and forward the
-    // signal-terminated case as the conventional 128+n so scripts can branch on
-    // it the same way they would on POSIX.
+    // Windows has no execve. mirror the exit status so scripts can branch on it
     const { spawnSync } = require("child_process");
     const r = spawnSync(bin, args, { stdio: "inherit", windowsHide: true });
     if (r.error) {
@@ -71,7 +55,6 @@ module.exports = function launch(name) {
     }
     process.exit(r.status === null ? 1 : r.status);
   } else {
-    // Replace this process entirely, so the Node wrapper leaves no trace.
     let execve;
     try {
       // Node 24 exposes execve natively; older versions fall back to spawn.

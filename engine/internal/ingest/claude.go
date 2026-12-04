@@ -17,18 +17,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/planstore"
 )
 
-// Claude scans Claude Code transcripts.
-//
-// Layout is ~/.claude/projects/<url-encoded-cwd>/<session-uuid>.jsonl, one JSON
-// object per line, plus delegated work under
-// <project>/<session>/subagents/agent-<id>.jsonl.
-//
-// The critical detail is that these files are not append-only histories of
-// distinct calls. Resuming, forking or compacting a session copies earlier
-// assistant messages into the new transcript verbatim, so the same API call
-// appears in several files. Anthropic stamps each call with a stable
-// message id and request id, and the pair survives the copy — which is what
-// makes deduplication possible at all.
+// ADR-0002
 type Claude struct {
 	roots   []string
 	planDir string
@@ -104,9 +93,6 @@ func (c *Claude) Roots() []string {
 	return roots
 }
 
-// claudeRecord is the subset of a transcript line we care about. Decoding a
-// narrow struct rather than a map avoids allocating the enormous content
-// blocks, which dominate these files.
 type claudeRecord struct {
 	Type        string `json:"type"`
 	Timestamp   string `json:"timestamp"`
@@ -115,11 +101,8 @@ type claudeRecord struct {
 	CWD         string `json:"cwd"`
 	IsSidechain bool   `json:"isSidechain"`
 	Message     struct {
-		ID    string `json:"id"`
-		Model string `json:"model"`
-		// decoded in the same pass as the record, so a large tool input is
-		// scanned once rather than copied out and decoded again. A user
-		// record's content may be a plain string, see claudeContentOnly.
+		ID      string          `json:"id"`
+		Model   string          `json:"model"`
 		Content []claudeToolUse `json:"content"`
 		Usage   struct {
 			Input         int64  `json:"input_tokens"`
@@ -136,9 +119,6 @@ type claudeRecord struct {
 	} `json:"message"`
 }
 
-// claudeIteration is one sampling step of a call. The top-level usage covers
-// only the executor's message steps, so compaction and advisor steps are extra
-// billed usage. An advisor step names the model that answered it.
 type claudeIteration struct {
 	Type          string `json:"type"`
 	Model         string `json:"model"`
@@ -200,7 +180,6 @@ func globJSONL(pattern string) []string {
 
 var claudeUsageKey = []byte(`"usage"`)
 
-// claudeToolUse is the part of a tool call that says where it worked.
 type claudeToolUse struct {
 	Type  string `json:"type"`
 	Name  string `json:"name"`
@@ -211,15 +190,11 @@ type claudeToolUse struct {
 	} `json:"input"`
 }
 
-// claudeContentOnly reports whether a decode error is only a record's content
-// not being a list of blocks. The rest of the record still decoded.
 func claudeContentOnly(err error) bool {
 	var typeErr *json.UnmarshalTypeError
 	return errors.As(err, &typeErr) && strings.HasPrefix(typeErr.Field, "message.content")
 }
 
-// claudeCommandDir is the last place this record's tool calls explicitly
-// worked: a file an edit tool wrote, or a directory a shell command named.
 func claudeCommandDir(blocks []claudeToolUse, home string) string {
 	dir := ""
 	for _, b := range blocks {
@@ -276,7 +251,7 @@ func (c *Claude) scanFile(path string, subagent bool) []model.Turn {
 		}
 		usage, ok := usage.Sanitize()
 		if !ok {
-			continue // corrupt record
+			continue
 		}
 		// "<synthetic>" marks messages Claude Code fabricates locally (error
 		// placeholders, interrupts). They carry no real usage.
@@ -324,10 +299,6 @@ func (c *Claude) scanFile(path string, subagent bool) []model.Turn {
 	return turns
 }
 
-// claudeCompactions returns the compaction and advisor steps of a call as
-// their own turns. Anthropic leaves them out of the top-level usage, which
-// only sums the message steps, so they are billed on top. Each is priced at
-// its own prompt size, and an advisor step at its own model.
 func claudeCompactions(call model.Turn, iterations []claudeIteration) []model.Turn {
 	var turns []model.Turn
 	for i, it := range iterations {
@@ -362,12 +333,6 @@ func claudeCompactions(call model.Turn, iterations []claudeIteration) []model.Tu
 	return turns
 }
 
-// claudeKey identifies one API call across every transcript that replays it.
-//
-// message.id alone is not enough: Claude Code reuses an id across the streaming
-// retries of a single logical turn, and a retry is a separate billable call.
-// requestId alone is not enough either, because it is absent on older records.
-// The pair is stable and unique.
 func claudeKey(messageID, requestID string) string {
 	if messageID == "" && requestID == "" {
 		return "" // unkeyed: counted, never deduped

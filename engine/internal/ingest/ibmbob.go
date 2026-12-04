@@ -88,9 +88,7 @@ func scanIBMBobTask(taskDir string) []model.Turn {
 		if message.Text == "" || json.Unmarshal([]byte(message.Text), &metrics) != nil {
 			continue
 		}
-		// Bob persists the classic Cline disjoint counters, but only the task's
-		// final configured model survives. Preserve the measured buckets while
-		// keeping the aggregate model attribution explicitly unpriced.
+		// Bob keeps only the last configured model, so retain measured tokens and leave the aggregate unpriced
 		u := model.Usage{Input: metrics.TokensIn, Output: metrics.TokensOut, CacheRead: metrics.CacheReads, CacheWrite: metrics.CacheWrites, ContextTokens: metrics.TokensIn + metrics.CacheReads + metrics.CacheWrites}
 		u, ok := u.Sanitize()
 		if !ok || u.IsZero() {

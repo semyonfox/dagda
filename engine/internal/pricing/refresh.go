@@ -20,14 +20,9 @@ func cachePath() string {
 	return filepath.Join(dir, "dagda", "pricing.json")
 }
 
-// checkEvery is how long a check, failed or not, holds off the next one. The
-// published file is conditional-GET'd, so a check that finds nothing new
-// costs one round trip and no download.
+// conditional requests cover failed checks too, so offline usage does not stall on every run
 const checkEvery = 6 * time.Hour
 
-// Refresh checks for new prices every few hours. Failure never prevents a
-// local report.
-// DAGDA_OFFLINE=1 disables the check while retaining cached prices.
 func Refresh() {
 	if os.Getenv("DAGDA_OFFLINE") == "1" {
 		return
@@ -120,8 +115,6 @@ func parseDataset(raw []byte) (fileFormat, bool) {
 	return f, true
 }
 
-// hasNegativeRate reports a rate no price source can mean, so a downloaded
-// dataset and a user's own price file reject the same values
 func hasNegativeRate(m *Model) bool {
 	for _, r := range m.Rates {
 		for _, v := range []float64{r.In, r.Out, r.CacheRead, r.CacheWrite, r.CacheWrite1h, r.TierIn, r.TierOut, r.TierCacheRead, r.TierCacheWrite} {
@@ -150,9 +143,7 @@ func hasNegativeRate(m *Model) bool {
 	return false
 }
 
-// datasetAt returns the refreshed dataset at path when it is valid and not
-// older than the bundled one, otherwise the bundled dataset. Each candidate is
-// decoded once, and the bundled copy only in full when it is the one used.
+// decode the bundled copy in full only when it is the one selected
 func datasetAt(bundled []byte, path string) (fileFormat, error) {
 	if path != "" {
 		if raw, err := os.ReadFile(path); err == nil {

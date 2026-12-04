@@ -12,9 +12,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/report"
 )
 
-// renderOverview uses the same aggregates as detailed reports. The limit caps
-// chart rows only, 0 meaning all of them; the headline and JSON always include
-// all matching usage.
+// ADR-0004
 func renderOverview(w io.Writer, rep *report.Report, limit int, color, verbose, bars bool, charges []plans.Charge) {
 	th := theme{on: color}
 	if rep.MatchedTurns == 0 {
@@ -60,40 +58,27 @@ func renderOverview(w io.Writer, rep *report.Report, limit int, color, verbose, 
 	fmt.Fprintln(w, "  Use daily/model for detailed tables.")
 }
 
-// barFill is the one glyph every bar is drawn with. Agents are told apart by
-// colour alone; without colour the bars are simply plain.
 const barFill = "#"
 
-// brandColor is an agent's brand-nearest colour: a 256-colour shade, so two
-// blue or two purple brands still differ, and the nearest basic colour for a
-// terminal without 256 colours.
 type brandColor struct{ rich, basic string }
 
-// brandColors lists the agents with a recognisable brand colour, so a chart
-// reads the way its user already pictures these tools. The rest draw from the
-// free palette.
 func brandColors() map[string]brandColor {
 	return map[string]brandColor{
-		"codex":        {ansi256(245), ansiGrey},          // openai: black and white
-		"claude":       {ansi256(208), ansiYellow},        // anthropic orange
-		"gemini":       {ansi256(33), ansiBlue},           // google blue
-		"ibm-bob":      {ansi256(25), ansiBrightBlue},     // ibm's deeper blue
-		"copilot":      {ansi256(99), ansiBrightMagenta},  // github copilot's indigo
-		"kiro":         {ansi256(129), ansiMagenta},       // aws kiro's purple
-		"qwen":         {ansi256(141), ansiBrightMagenta}, // alibaba's lighter purple
-		"mistral-vibe": {ansi256(220), ansiYellow},        // mistral's yellow-orange
-		"cursor":       {ansi256(253), ansiWhite},         // black and white
-		"grok":         {ansi256(231), ansiBrightWhite},   // black and white
+		"codex":        {ansi256(245), ansiGrey},
+		"claude":       {ansi256(208), ansiYellow},
+		"gemini":       {ansi256(33), ansiBlue},
+		"ibm-bob":      {ansi256(25), ansiBrightBlue},
+		"copilot":      {ansi256(99), ansiBrightMagenta},
+		"kiro":         {ansi256(129), ansiMagenta},
+		"qwen":         {ansi256(141), ansiBrightMagenta},
+		"mistral-vibe": {ansi256(220), ansiYellow},
+		"cursor":       {ansi256(253), ansiWhite},
+		"grok":         {ansi256(231), ansiBrightWhite},
 	}
 }
 
-// freeColors is handed out, in order, to agents without a brand colour and to
-// any agent whose brand colour an earlier, costlier agent already took, so no
-// two agents in one report share a colour until the palette runs out.
 var freeColors = []string{ansiCyan, ansiGreen, ansiMagenta, ansiBlue, ansiRed, ansiYellow, ansiBrightCyan, ansiBrightGreen, ansiBrightBlue, ansiBrightRed}
 
-// agentPalette maps each agent in the report to its colour, assigned in cost
-// order so the legend reads the same way as the agents chart.
 type agentPalette map[string]string
 
 func newAgentPalette(byAgent []report.Bucket) agentPalette {
@@ -156,8 +141,6 @@ func sortedAgents(costByAgent map[string]float64) []string {
 	return agents
 }
 
-// dailyChart draws each day's list cost as one bar stacked by agent, with the
-// day's tokens alongside for scale and, in colour, a legend naming each agent.
 func dailyChart(w io.Writer, th theme, title string, rows []report.Bucket, width int, palette agentPalette, byAgent []report.Bucket) {
 	section(w, th, title)
 	maxCost := 0.0
@@ -181,9 +164,6 @@ func dailyChart(w io.Writer, th theme, title string, rows []report.Bucket, width
 	unpricedNote(w, rows)
 }
 
-// stackedBar places each agent's segment end on its cumulative share of the
-// day, so rounding never changes the bar's total length, and a day that is
-// priced but tiny still shows one cell.
 func stackedBar(th theme, b report.Bucket, maxCost float64, width int, palette agentPalette) string {
 	if maxCost <= 0 || b.Cost <= 0 {
 		return strings.Repeat(" ", width)
@@ -211,7 +191,6 @@ func stackedBar(th theme, b report.Bucket, maxCost float64, width int, palette a
 	return sb.String()
 }
 
-// rankedChart draws one bar per row in the colour colorOf picks for it.
 func rankedChart(w io.Writer, th theme, title string, rows []report.Bucket, width int, colorOf func(report.Bucket) string) {
 	section(w, th, title)
 	maxCost := 0.0
@@ -245,7 +224,6 @@ func unpricedNote(w io.Writer, rows []report.Bucket) {
 	}
 }
 
-// legend names each agent's colour once, in cost order, under the daily chart.
 func legend(w io.Writer, th theme, byAgent []report.Bucket, palette agentPalette) {
 	if len(byAgent) == 0 {
 		return
@@ -257,12 +235,8 @@ func legend(w io.Writer, th theme, byAgent []report.Bucket, palette agentPalette
 	fmt.Fprintf(w, "  %s\n", strings.Join(parts, "   "))
 }
 
-// chartLabelWidth is the fixed label column every overview chart shares.
 const chartLabelWidth = 28
 
-// chartLabel fits a log-supplied name into the label column. Control
-// characters are blanked so a name cannot inject escape sequences or rows, and
-// the width is measured in terminal cells so wide runes still align.
 func chartLabel(s string) string {
 	return pad(truncate(terminalLabel(s), chartLabelWidth), chartLabelWidth, false)
 }

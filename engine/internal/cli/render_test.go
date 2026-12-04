@@ -10,9 +10,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/report"
 )
 
-// Every line of a table must be the same width and every column must start at
-// the same offset. This is the property that makes a figure matchable to its
-// header without counting columns.
 func TestTableColumnsAlign(t *testing.T) {
 	th := theme{on: false}
 	tbl := newTable(th,
@@ -28,12 +25,10 @@ func TestTableColumnsAlign(t *testing.T) {
 	tbl.render(&buf)
 	lines := strings.Split(strings.TrimRight(buf.String(), "\n"), "\n")
 
-	// Right-aligned columns share a right edge, so the last character of every
-	// data line sits at the same offset.
 	var width int
 	for i, ln := range lines {
 		if i == 1 || i == len(lines)-1 {
-			continue // rules
+			continue
 		}
 		w := displayWidth(ln)
 		if width == 0 {
@@ -44,7 +39,6 @@ func TestTableColumnsAlign(t *testing.T) {
 	}
 }
 
-// Colour must not change layout: escape sequences occupy no terminal cells.
 func TestColorDoesNotDisturbAlignment(t *testing.T) {
 	build := func(on bool) string {
 		th := theme{on: on}
@@ -70,7 +64,7 @@ func TestDisplayWidth(t *testing.T) {
 		"abc":               3,
 		"":                  0,
 		"\x1b[1mabc\x1b[0m": 3,
-		"日本語":               6, // wide runes
+		"日本語":               6,
 		"a日":                3,
 	} {
 		if got := displayWidth(in); got != want {
@@ -146,7 +140,6 @@ func TestProjectRenderDoesNotTruncateLongCollisionSafeLabels(t *testing.T) {
 	}
 }
 
-// Each rate column picks one precision, so decimal points line up.
 func TestNeededDecimals(t *testing.T) {
 	for v, want := range map[float64]int{
 		1.0: 2, 6.0: 2, 0.25: 2, 0.625: 3, 0.02: 2, 0.0075: 4, 0: 2,
@@ -157,8 +150,6 @@ func TestNeededDecimals(t *testing.T) {
 	}
 }
 
-// A price change is summarised so the reader does not have to do arithmetic
-// across two rows.
 func TestDescribeChange(t *testing.T) {
 	cut := describeChange(rateOf(6.0), rateOf(1.2))
 	if cut != "then 80% cut" {
@@ -200,7 +191,6 @@ func TestMoneyAndTokenFormatting(t *testing.T) {
 	}
 }
 
-// rateOf builds a minimal rate for change-description tests.
 func rateOf(out float64) pricing.Rate { return pricing.Rate{Out: out} }
 
 // A table wider than the terminal narrows its text columns rather than

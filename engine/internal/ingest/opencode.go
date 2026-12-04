@@ -14,18 +14,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// OpenCode scans the OpenCode CLI's SQLite store.
-//
-// Layout is ~/.local/share/opencode/opencode.db, with a `message` row per turn
-// whose `data` column holds the JSON payload — including per-message token
-// counts and the model that served it. That makes this the most precise of the
-// SQLite-backed agents: unlike Hermes, the per-call detail survives, so turns
-// carry their own clock and bucket into the correct local day.
-//
-// Token counts here are already NET of cache, and reasoning is reported beside
-// output rather than inside it: the payload's total equals
-// input + output + reasoning + cache.read + cache.write. Input must not be
-// reduced again, and reasoning is folded into output (see kiloTokens.usage).
 type OpenCode struct {
 	dbPath  string
 	dbPaths []string
@@ -86,7 +74,6 @@ func (o *OpenCode) Roots() []string {
 	return []string{o.dbPath}
 }
 
-// openCodeMessage is the subset of the JSON payload we need.
 type openCodeMessage struct {
 	Role       string     `json:"role"`
 	ModelID    string     `json:"modelID"`
@@ -184,7 +171,6 @@ func scanOpenCodeDB(ctx context.Context, path string, emit func(model.Turn)) err
 		if !ok || usage.IsZero() {
 			continue
 		}
-		// Prefer the payload's own clock; fall back to the row's.
 		ts := m.Time.Created
 		if ts == 0 {
 			ts = created
@@ -203,9 +189,7 @@ func scanOpenCodeDB(ctx context.Context, path string, emit func(model.Turn)) err
 	return rows.Err()
 }
 
-// OpenCode and Kilo share this payload family. OpenCode briefly used
-// session_v2, then merged session metadata back into session. Probe that join;
-// never join new messages to frozen metadata from the wrong generation.
+// probe the available join so new messages cannot use frozen metadata from an older store
 func scanOpenCodeModern(ctx context.Context, db *sql.DB, tables map[string]bool) (map[string]*model.Turn, error) {
 	sessionTable := "session"
 	if tables["session_v2"] {
@@ -246,7 +230,6 @@ func scanOpenCodeModern(ctx context.Context, db *sql.DB, tables map[string]bool)
 
 var openCodeTokensKey = []byte(`"tokens"`)
 
-// unixMillis converts JavaScript-style epoch milliseconds to a time.
 func unixMillis(ms int64) time.Time {
 	if ms <= 0 {
 		return time.Time{}

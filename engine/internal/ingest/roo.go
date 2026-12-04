@@ -8,9 +8,7 @@ import (
 
 const rooCodeExtensionID = "rooveterinaryinc.roo-cline"
 
-// RooCode scans Roo Code's VS Code task store. Roo inherited Cline's task
-// layout, but current records mark apiProtocol and store gross tokensIn;
-// records predating that marker retain Cline's disjoint input buckets.
+// apiProtocol marks the Roo rows where tokensIn includes cache activity
 type RooCode struct {
 	roots []string
 }

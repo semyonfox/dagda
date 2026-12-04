@@ -8,7 +8,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// ProviderInfo describes coverage separately from whether a local source exists.
 type ProviderInfo struct {
 	Agent        string   `json:"agent"`
 	Installed    bool     `json:"installed"`
@@ -71,9 +70,7 @@ func importedCursorAgent(scanner Scanner) providerStatus {
 	return providerLocal
 }
 
-// providers is ordered for scan deduplication. Catalog sorts its independent
-// view by agent name, but All must preserve this order because duplicate calls
-// retain the first scanner's attribution.
+// scanners run in precedence order because the first one owns duplicate attribution
 var providers = []providerEntry{
 	scannerProvider(model.AgentClaude, NewClaude, "", providerLocal),
 	scannerProvider(model.AgentCodex, NewCodex, "", providerLocal),
@@ -120,7 +117,6 @@ var providers = []providerEntry{
 	sourceLimitedProvider(model.Agent("grokbot"), "Local transcript mirror has no measured usage; no token estimates imported"),
 }
 
-// All returns every usage scanner, whether or not the agent is installed.
 func All() []Scanner {
 	scanners := make([]Scanner, 0, len(providers))
 	for _, provider := range providers {
@@ -131,7 +127,6 @@ func All() []Scanner {
 	return scanners
 }
 
-// Available returns only the selected scanners whose logs exist on this machine.
 func Available(agents ...string) []Scanner {
 	var out []Scanner
 	for _, scanner := range All() {
@@ -159,8 +154,6 @@ func Selected(scanner Scanner, agents []string) bool {
 	return false
 }
 
-// KnownAgent reports whether id names a scanner or audited source-limited adapter.
-// It only checks registry metadata, so command validation never discovers logs.
 func KnownAgent(id string) bool {
 	for _, provider := range providers {
 		if strings.EqualFold(string(provider.agent), id) {
@@ -170,7 +163,6 @@ func KnownAgent(id string) bool {
 	return false
 }
 
-// Catalog includes audited source-limited adapters alongside local scanners.
 func Catalog() []ProviderInfo {
 	rows := make([]ProviderInfo, 0, len(providers))
 	for _, provider := range providers {
@@ -193,7 +185,6 @@ func Catalog() []ProviderInfo {
 	return rows
 }
 
-// SourceLimitation explains why an audited adapter is not a usage scanner.
 func SourceLimitation(id string) string {
 	for _, provider := range providers {
 		if provider.status == providerSourceLimited && strings.EqualFold(string(provider.agent), id) {

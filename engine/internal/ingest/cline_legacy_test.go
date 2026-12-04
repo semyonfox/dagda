@@ -75,9 +75,6 @@ func TestLegacyClineDedupsSameTaskAcrossEditorStores(t *testing.T) {
 	}
 }
 
-// Extensions running over Remote SSH, WSL or a container keep their data under
-// the editor's server on the remote side, and forks keep it under their own
-// name. Copilot only reads VS Code builds, whose chat store is Copilot's.
 func TestVSCodeExtensionStoresAreFoundInServersAndForks(t *testing.T) {
 	home := t.TempDir()
 	for _, name := range []string{"HOME", "USERPROFILE", "XDG_CONFIG_HOME", "APPDATA"} {

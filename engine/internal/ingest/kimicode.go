@@ -13,7 +13,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// KimiCode reads the request/usage event pairs written by the Kimi Code CLI.
 type KimiCode struct{ root string }
 
 func NewKimiCode() *KimiCode {
@@ -100,9 +99,7 @@ func scanKimiCodeWire(path string, emit func(model.Turn)) error {
 		if json.Unmarshal(line, &record) != nil {
 			continue
 		}
-		// A main-agent journal can mirror child-agent events. Only events owned
-		// by this journal's agent may affect its outstanding request. Older
-		// migrated records can lack agentId and remain attributable to their file.
+		// the main journal can mirror child-agent events, so require ownership before attributing usage
 		if record.AgentID != "" && record.AgentID != agentID {
 			continue
 		}

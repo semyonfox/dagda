@@ -14,19 +14,11 @@ import (
 
 const maxGitMetadataBytes = 4096
 
-// projectRef is the key used to aggregate one recorded CWD. It changes only
-// when exact host lineage or local Git metadata identifies the owning checkout.
-// Missing or ambiguous metadata falls back to the recorded path instead of
-// joining unrelated projects by guesswork. raw is the recorded path the key
-// came from, which is the turn's command location when that decided it.
 type projectRef struct {
 	key string
 	raw string
 }
 
-// projectCatalog resolves each distinct recorded CWD/session pair once per
-// report and makes terminal labels unambiguous without using those labels as
-// aggregate keys.
 type projectCatalog struct {
 	byTurn         map[projectLookup]projectRef
 	labels         map[string]string
@@ -84,7 +76,6 @@ func (c *projectCatalog) ref(turn model.Turn) projectRef {
 	} else if inRepo {
 		ref.key = root
 	} else if commandRoot, ok := c.resolve(normalizeProjectPath(turn.CommandDir)); ok {
-		// a session started outside any repo still did this turn's work in one
 		ref.key, ref.raw = commandRoot, turn.CommandDir
 	} else if root != "" {
 		ref.key = root
@@ -97,13 +88,7 @@ func (c *projectCatalog) ref(turn model.Turn) projectRef {
 	return ref
 }
 
-// resolve finds the checkout a recorded path belongs to. Live Git metadata
-// wins, then the host's worktree records. A path that no longer exists follows
-// the host's record of its project moving, and a deleted directory inside a
-// surviving checkout belongs to that checkout. inRepo is false for a moved
-// folder that is not a checkout: its new place is returned, but it is not
-// evidence of where any work happened. "" means no evidence applies, leaving
-// the recorded path as its own group.
+// ADR-0003
 func (c *projectCatalog) resolve(projectPath string) (root string, inRepo bool) {
 	if projectPath == "" {
 		return "", false
@@ -146,9 +131,7 @@ func (c *projectCatalog) movedPath(projectPath string) (string, bool) {
 	return "", false
 }
 
-// normalizeMovedRoots orders recorded moves longest path first, so a project
-// with its own move record wins over a move of its parent folder. Moves of a
-// filesystem root are too broad to be evidence for anything under them.
+// prefer the most specific recorded move and reject ambiguous filesystem-root moves
 func normalizeMovedRoots(roots map[string]string) []projectRootMapping {
 	out := make([]projectRootMapping, 0, len(roots))
 	for rawPath, rawRoot := range roots {
@@ -176,8 +159,6 @@ func localDirExists(normalized string) bool {
 	return err == nil && info.IsDir()
 }
 
-// nearestExistingDir returns the closest ancestor of a path that is still on
-// disk. It never probes a path recorded on a different kind of host.
 func nearestExistingDir(normalized string) (string, bool) {
 	local, ok := localProjectPath(normalized)
 	if !ok {
@@ -220,9 +201,6 @@ func normalizeProjectRoot(raw string) string {
 	return root
 }
 
-// normalizeProjectRoots prepares exact provenance supplied by an external
-// project registry. Live Git metadata still wins in ref; these mappings exist
-// for deleted worktrees whose .git pointer is no longer available.
 func normalizeProjectRoots(roots map[string]string) []projectRootMapping {
 	type candidates struct {
 		path  string
@@ -251,9 +229,7 @@ func normalizeProjectRoots(roots map[string]string) []projectRootMapping {
 
 	out := make([]projectRootMapping, 0, len(byPath))
 	for _, candidates := range byPath {
-		// Refuse an ambiguous normalized path even if a caller supplied aliases
-		// with different original spellings or Windows casing. Guessing here would
-		// merge unrelated usage and make every downstream total wrong.
+		// reject aliases that normalise to the same path but point to different repositories
 		if len(candidates.roots) != 1 {
 			continue
 		}
@@ -352,8 +328,6 @@ func (c *projectCatalog) buildLabels() {
 	}
 }
 
-// normalizeProjectPath makes logically identical POSIX and Windows spellings
-// compare equally without looking at the filesystem or resolving symlinks.
 func normalizeProjectPath(raw string) string {
 	if strings.TrimSpace(raw) == "" {
 		return ""

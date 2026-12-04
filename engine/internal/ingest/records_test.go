@@ -7,11 +7,6 @@ import (
 	"testing"
 )
 
-// Two machines with different home dirs. A Codebuff chat with no message id is
-// keyed by its path, so a copy has to match by its place under the home dir.
-// A LingTai ledger row with no call id is keyed by path and line, which two
-// machines can share for unrelated calls, so it must never match even at the
-// same absolute path.
 func TestExportMatchesCopiesAcrossHomesButNotPositionalKeys(t *testing.T) {
 	chat := filepath.Join(".config", "manicode", "projects", "p", "chats", "chat-1", "chat-messages.json")
 	lingtai := t.TempDir()

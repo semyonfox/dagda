@@ -41,9 +41,7 @@ func find(rows []Bucket, key string) (Bucket, bool) {
 	return Bucket{}, false
 }
 
-// A session running across midnight must contribute to both local days. The
-// old session-level rollup charged the whole thing to the last day, which put
-// 25% of Codex cost on the wrong date.
+// session-level bucketing would assign all calls to the last day
 func TestSessionSpanningMidnightSplitsAcrossDays(t *testing.T) {
 	turns := []model.Turn{
 		turn("a", "cheap", "/p", local(2026, 8, 1, 23, 50), 1_000_000),
@@ -71,8 +69,6 @@ func TestDayBucketsAreLocal(t *testing.T) {
 	}
 }
 
-// Each turn is priced with the model that actually served it, so a thread that
-// switches models is attributed correctly.
 func TestPerTurnModelAttribution(t *testing.T) {
 	turns := []model.Turn{
 		turn("a", "cheap", "/p", local(2026, 8, 1, 10, 0), 1_000_000),
@@ -103,13 +99,11 @@ func TestAliasGroupsUsageUnderCanonicalModel(t *testing.T) {
 	}
 }
 
-// Model filtering is the capability ccusage does not offer at all.
 func TestModelFilter(t *testing.T) {
 	turns := []model.Turn{
 		turn("a", "cheap", "/p", local(2026, 8, 1, 10, 0), 1_000_000),
 		turn("b", "dear", "/p", local(2026, 8, 1, 11, 0), 1_000_000),
 	}
-	// a part of the name or a near spelling still finds it, and says how
 	for query, how := range map[string]string{"dear": "exact", "DEA": "contains", "deer": "typo"} {
 		rep := Build(turns, tbl(), Filter{Models: []string{query}}, Daily, 0, nil)
 		if rep.MatchedTurns != 1 || rep.Totals.Cost != 100 || rep.FilterMatches[0].How != how {
@@ -141,8 +135,6 @@ func TestSessionFilterMatchesIDPrefix(t *testing.T) {
 	}
 }
 
-// Projects match on a full path or just the folder name, because nobody wants
-// to type an absolute path.
 func TestProjectFilterMatchesBasename(t *testing.T) {
 	turns := []model.Turn{
 		turn("a", "cheap", "/home/u/code/alpha", local(2026, 8, 1, 10, 0), 1_000_000),
@@ -182,7 +174,6 @@ func TestSubagentFilter(t *testing.T) {
 	}
 }
 
-// Unpriced usage is excluded from the total and surfaced, never estimated.
 func TestUnpricedUsageIsExcludedAndReported(t *testing.T) {
 	turns := []model.Turn{
 		turn("a", "cheap", "/p", local(2026, 8, 1, 10, 0), 1_000_000),
@@ -216,20 +207,17 @@ func TestMonthlyAndWeeklyBuckets(t *testing.T) {
 	}
 }
 
-// End-to-end proof that an effective-dated rate change is actually applied
-// during aggregation: identical usage on either side of the change date must
-// produce different cost.
 func TestRateChangeAppliesAcrossTheBoundary(t *testing.T) {
 	table := tbl()
 	table.Models["swings"] = &pricing.Model{ID: "swings", Rates: []pricing.Rate{
 		{From: pricing.MustParseDate("2026-01-01"), Out: 100},
-		{From: pricing.MustParseDate("2026-08-15"), Out: 20}, // 80% cut
+		{From: pricing.MustParseDate("2026-08-15"), Out: 20},
 	}}
 
 	turns := []model.Turn{
-		turn("a", "swings", "/p", local(2026, 8, 14, 12, 0), 1_000_000), // before
-		turn("b", "swings", "/p", local(2026, 8, 15, 12, 0), 1_000_000), // on the day
-		turn("c", "swings", "/p", local(2026, 8, 20, 12, 0), 1_000_000), // after
+		turn("a", "swings", "/p", local(2026, 8, 14, 12, 0), 1_000_000),
+		turn("b", "swings", "/p", local(2026, 8, 15, 12, 0), 1_000_000),
+		turn("c", "swings", "/p", local(2026, 8, 20, 12, 0), 1_000_000),
 	}
 	rep := Build(turns, table, Filter{}, Daily, 0, nil)
 
@@ -248,7 +236,6 @@ func TestRateChangeAppliesAcrossTheBoundary(t *testing.T) {
 	}
 }
 
-// Nested grouping produces the dimensions asked for, in order.
 func TestGroupByNestsDimensions(t *testing.T) {
 	a := turn("a", "cheap", "/p", local(2026, 8, 1, 10, 0), 1_000_000)
 	a.Agent = model.AgentClaude
@@ -279,7 +266,6 @@ func TestParseDimensionsRejectsTypos(t *testing.T) {
 	}
 }
 
-// "none" is how the flat table stays reachable now that grouping is the default.
 func TestParseDimensionsNoneMeansFlat(t *testing.T) {
 	for _, spec := range []string{"none", "flat", "None"} {
 		dims, err := ParseDimensions(spec)

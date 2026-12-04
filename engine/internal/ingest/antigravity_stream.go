@@ -12,9 +12,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Antigravity's public headless result is cumulative across a conversation.
-// It is an explicit import source because the same calls may also be present in
-// the automatically discovered native conversation databases.
 type antigravityStreamUsage struct {
 	Input    int64 `json:"input_tokens"`
 	Output   int64 `json:"output_tokens"`

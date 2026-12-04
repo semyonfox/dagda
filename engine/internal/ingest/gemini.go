@@ -10,15 +10,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Gemini scans Gemini CLI chat sessions.
-//
-// Layout is ~/.gemini/tmp/<project-hash>/chats/session-*.json — a single JSON
-// document per session with a messages array. Assistant turns have type
-// "gemini" and carry their own token block and model, so turns keep per-call
-// timestamps and per-call model attribution.
-//
-// The project is only recorded as an opaque hash of its path, so sessions
-// group correctly but cannot be labelled with a real directory.
 type Gemini struct {
 	root string
 }
@@ -27,17 +18,6 @@ func NewGemini() *Gemini {
 	return &Gemini{root: envDir("GEMINI_CONFIG_DIR", ".gemini")}
 }
 
-// knownSlugs returns the set of project hashes that ~/.gemini/projects.json
-// maps a real directory to.
-//
-// A session's own kind=="main" field alone does NOT mean Gemini CLI:
-// Antigravity writes main-kind chats into the same tmp/ tree, under hashes
-// projects.json has never heard of. Only hashes the file vouches for are read
-// as Gemini CLI; the rest are left alone rather than mislabelled.
-//
-// A missing or unreadable projects.json yields an empty set, so nothing is
-// read. That is the safe direction: the cost of being wrong is a session
-// skipped, not one attributed to the wrong agent.
 func (g *Gemini) knownSlugs() map[string]struct{} {
 	slugs := map[string]struct{}{}
 	if g.root == "" {
@@ -74,9 +54,7 @@ func (g *Gemini) Roots() []string {
 type geminiSession struct {
 	SessionID   string `json:"sessionId"`
 	ProjectHash string `json:"projectHash"`
-	// Gemini CLI marks its own chats as kind="main". The same directory also
-	// holds Antigravity state, which has a different agent and must not be
-	// silently relabelled as Gemini.
+	// Antigravity can write main-kind chats too, so require a known Gemini project hash
 	Kind     string `json:"kind"`
 	Messages []struct {
 		Type      string `json:"type"`
@@ -135,10 +113,7 @@ func (g *Gemini) scanFile(path string) []model.Turn {
 		if m.Type != "gemini" || m.Tokens == nil || m.Model == "" {
 			continue
 		}
-		// Gemini's input count is the whole effective prompt, including cached
-		// content. Keep the buckets disjoint by subtracting the cached part.
-		// Thinking tokens are separate from the visible response count, but
-		// Google bills both at the output rate.
+		// Gemini prompt input includes cache reads, while thinking is separate and billed as output
 		netInput := m.Tokens.Input - m.Tokens.Cached
 		if netInput < 0 {
 			netInput = 0

@@ -1,15 +1,3 @@
-// Package ingest discovers agent logs on disk and turns them into turns.
-//
-// Every scanner emits Turn values, marking source aggregates explicitly. Deduplication happens
-// once, centrally, in Run — which is the whole point: agents replay history
-// into new transcripts when a session is resumed, forked or compacted, and the
-// only safe place to notice that a call has already been counted is a single
-// global set keyed on the call's identity.
-//
-// On the audited machine this matters enormously. Half of all Claude assistant
-// messages (2,407 of 4,839) were duplicates of earlier calls, so the previous
-// session-level implementation reported 3.73M output tokens where the true
-// deduplicated figure was 1.58M.
 package ingest
 
 import (
@@ -25,9 +13,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-// Scanner reads one agent's logs.
 type Scanner interface {
-	// Agent identifies which agent this scanner handles.
 	Agent() model.Agent
 	// Roots lists configured or detected source paths. Available skips scanners
 	// with no paths; that does not infer whether the application is installed.
@@ -37,7 +23,6 @@ type Scanner interface {
 	Scan(ctx context.Context, emit func(model.Turn)) error
 }
 
-// Result is a completed scan.
 type Result struct {
 	Turns []model.Turn
 	// CacheHits and CacheMisses count provider-level parsed scan cache lookups.
@@ -47,29 +32,17 @@ type Result struct {
 	// Duplicates counts calls dropped because an identical call had already
 	// been seen — replayed history from resumed and forked transcripts.
 	Duplicates int
-	// ImportedDuplicates counts imported records already present locally or
-	// in an earlier import. ImportedUnkeyed counts imported records with no
-	// identity, which are added because nothing can match them.
+	// imported records without a key count as separate usage because nothing can match them
 	ImportedDuplicates int
 	ImportedUnkeyed    int
-	// Errors collects per-agent failures. A broken scanner degrades that one
-	// agent's numbers; it never fails the whole run, because a user with one
-	// unreadable log directory still deserves the rest of their data.
+	// report per-agent failures alongside whatever usage the remaining scanners can read
 	Errors []error
 }
 
-// Run executes scanners concurrently and returns the deduplicated turns,
-// sorted oldest-first.
-//
-// Scanners run in parallel because the work is dominated by reading thousands
-// of small files; on the audited machine that is 317 Claude transcripts and
-// 2,113 Codex rollouts.
 func Run(ctx context.Context, scanners []Scanner) (*Result, error) {
 	return run(ctx, scanners, "")
 }
 
-// RunCached executes scanners with a persistent parsed-result cache. An empty
-// cacheDir preserves Run's uncached behavior.
 func RunCached(ctx context.Context, scanners []Scanner, cacheDir string) (*Result, error) {
 	if cacheDir == "" {
 		return Run(ctx, scanners)
@@ -101,9 +74,7 @@ func run(ctx context.Context, scanners []Scanner, cacheDir string) (*Result, err
 			sem <- struct{}{}
 			defer func() { <-sem }()
 
-			// A panic in one scanner must not take the process down with it;
-			// log formats change under us and a malformed file is not a reason
-			// to lose every other agent's data.
+			// an unexpected log format can crash a reader, so isolate scanners to keep the rest of the report
 			defer func() {
 				if r := recover(); r != nil {
 					out[i].err = fmt.Errorf("%s scanner panicked: %v", s.Agent(), r)
@@ -152,12 +123,6 @@ func run(ctx context.Context, scanners []Scanner, cacheDir string) (*Result, err
 	return res, nil
 }
 
-// mergeDuplicate folds a repeat of an already kept call into it.
-//
-// Claude Code can write several cumulative streaming snapshots for one
-// request. Keep the largest usage block, but retain the first record's
-// session, project and subagent attribution. A copied transcript must not
-// steal ownership of the original call.
 func mergeDuplicate(kept *model.Turn, t model.Turn) {
 	if moreCompleteUsage(t.Usage, kept.Usage) {
 		kept.Usage = t.Usage
@@ -180,9 +145,6 @@ func mergeDuplicate(kept *model.Turn, t model.Turn) {
 	}
 }
 
-// Import adds records exported on another machine to a completed scan. They
-// go through the same keyed dedupe as local records, so a session copied
-// between machines counts once and the local copy keeps its attribution.
 func (r *Result) Import(turns []model.Turn) {
 	seen := make(map[string]int, len(r.Turns)+len(turns))
 	for i, t := range r.Turns {
@@ -276,9 +238,6 @@ func scanFresh(ctx context.Context, scanner Scanner) ([]model.Turn, error) {
 	return turns, err
 }
 
-// Runtime mirrors cannot be added to their executor's own ledger. A stored
-// session link proves the overlap, but does not provide the per-call split
-// needed to subtract a mixed aggregate. Retain it separately for inspection.
 func markRuntimeOverlaps(turns []model.Turn) {
 	type source struct {
 		agent   model.Agent
@@ -298,9 +257,7 @@ func markRuntimeOverlaps(turns []model.Turn) {
 	}
 }
 
-// OMP is a Pi fork and honors Pi's directory override. If both scanners point
-// at the very same ledger, its superset parser reads it once. Distinct roots
-// remain independent; shared model names play no part in this decision.
+// OMP and Pi can share a ledger through the same override. in that case use the superset reader once
 func distinctPiSources(scanners []Scanner) ([]Scanner, []error) {
 	var ompRoots []os.FileInfo
 	for _, s := range scanners {
@@ -342,10 +299,6 @@ func distinctPiSources(scanners []Scanner) ([]Scanner, []error) {
 	return out, warnings
 }
 
-// moreCompleteUsage orders cumulative snapshots without adding their fields.
-// Adding would bill one streamed response several times. Total billable tokens
-// is the primary signal; the remaining fields break ties when a later snapshot
-// supplies detail that does not change that total.
 func moreCompleteUsage(a, b model.Usage) bool {
 	if a.Total() != b.Total() {
 		return a.Total() > b.Total()
@@ -359,7 +312,6 @@ func moreCompleteUsage(a, b model.Usage) bool {
 	return a.ContextTokens > b.ContextTokens
 }
 
-// homeDir returns the user's home directory, or "" when it cannot be found.
 func homeDir() string {
 	if h, err := os.UserHomeDir(); err == nil {
 		return h
@@ -367,7 +319,6 @@ func homeDir() string {
 	return ""
 }
 
-// existingDir returns dir if it is a readable directory, else "".
 func existingDir(dir string) string {
 	if dir == "" {
 		return ""
@@ -379,8 +330,6 @@ func existingDir(dir string) string {
 	return dir
 }
 
-// envDir resolves an environment override to a directory, falling back to
-// $HOME/def when unset.
 func envDir(env, def string) string {
 	if v := os.Getenv(env); v != "" {
 		return existingDir(v)
