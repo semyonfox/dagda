@@ -1,16 +1,13 @@
 # Dagda
 
-The product is a local Go CLI. Source, tests and native packaging live in
-`engine/`. GitHub workflows live in `.github/`.
+Local Go CLI. Source and tests live in `engine/`. CI runs `make test`, `make check` and `make build`.
 
-## Commands
+- Tests use small synthetic fixtures in temp directories, never real agent logs.
+- Work out expected token and cost totals by hand, not from the code under test.
+- API list-rate value is not a bill. Keep it apart from invoices and subscription costs.
+- Never commit secrets, personal logs, machine identifiers or session URLs.
+- No commits, pushes, releases or publishing without asking.
 
-- `make build`: compile `dist/dagda`.
-- `make test`: run Go tests.
-- `make check`: run Go vet.
-- `make run ARGS='summary --plain'`: run from source.
-- `make packages`: generate native npm packages locally, without publishing.
-
-See `.claude/CLAUDE.md` for accounting and privacy rules.
+`engine/internal/layers_test.go` checks package boundaries and keeps terminal output in `internal/cli`.
 
 attribution: on

@@ -43,7 +43,5 @@ Whichever runs first publishes, and the other leaves the existing release alone.
 | Reporting | `engine/internal/report/` filters normalized turns and builds report rows. |
 | Pricing | `engine/internal/pricing/` loads embedded effective-dated rates and local overrides. |
 
-Readers must use synthetic fixtures. Do not inspect personal logs for tests.
-Keep unknown models unpriced, preserve distinct token buckets, and treat API list
-value as separate from invoices or subscription costs. The detailed source
-contracts and limits are in the [provider evidence notes](README.md).
+The source contracts and limits behind each reader are in the
+[provider evidence notes](README.md).
