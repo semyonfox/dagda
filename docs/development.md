@@ -8,6 +8,13 @@ make check
 make build
 ```
 
+`make build` also runs `make hooks`, which points `core.hooksPath` at
+`.githooks/`. The pre-commit hook blocks staged files over 5,000 tokens
+(bytes / 4) and says how to split them. Lockfiles, binaries, vendored and
+generated files are skipped. Files in `.githooks/token-baseline` were already
+over the limit and only warn. That list may only shrink. Run
+`.githooks/token-size --all` to check the whole tree.
+
 The Go module is under `engine/`. `make packages` builds the local native npm
 packages when Node.js is available. It does not publish anything.
 

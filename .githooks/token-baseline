@@ -1,0 +1,13 @@
+# files already over the 5000 token limit when the hook was added
+# this list may only shrink. remove a line once its file is split
+engine/README.md
+engine/cmd/pricing-sync/main.go
+engine/internal/ingest/antigravity.go
+engine/internal/ingest/antigravity_test.go
+engine/internal/ingest/copilot.go
+engine/internal/ingest/copilot_test.go
+engine/internal/ingest/copilot_vscode.go
+engine/internal/ingest/grok.go
+engine/internal/ingest/grok_test.go
+engine/internal/ingest/ingest_test.go
+engine/internal/report/report.go
