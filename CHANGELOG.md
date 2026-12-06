@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (2026-12-06)
 
+- A forked Codex session no longer bills its parent's history when one
+  replayed event has no timestamp. The missing time used to end the replay
+  early, so the rest of the parent's turns were counted again.
+- Antigravity token counts are read with protowire instead of a hand-written
+  varint decoder that could count some tokens twice.
 - A negative rate in `~/.dagda/pricing.json` is ignored, like the downloaded
   price data already ignores one, so a typo can't pull a total below zero.
 - Vercel AI Gateway rows grouped by day stay on their labelled day. West of
