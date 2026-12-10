@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 type t3TestPaths struct {
@@ -186,8 +187,7 @@ func TestLoadT3ProjectLineageUsesDefaultHome(t *testing.T) {
 	home := t.TempDir()
 	_, paths := makeT3StateDB(t, filepath.Join(home, ".t3"))
 	t.Setenv("T3CODE_HOME", "")
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 
 	lineage, err := LoadT3ProjectLineage(context.Background())
 	if err != nil {

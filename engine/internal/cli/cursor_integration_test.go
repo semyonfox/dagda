@@ -8,12 +8,12 @@ import (
 	"testing"
 
 	"github.com/semyonfox/dagda/engine/internal/report"
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 func TestCursorCSVThroughCLI(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv("HOME", root)
-	t.Setenv("USERPROFILE", root)
+	testhome.Set(t, root)
 	t.Setenv("XDG_CACHE_HOME", root)
 	t.Setenv("LOCALAPPDATA", root)
 	t.Setenv("APPDATA", root)

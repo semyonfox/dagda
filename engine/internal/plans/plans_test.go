@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 func day(s string) time.Time {
@@ -94,8 +96,7 @@ func TestSubscriptionDateBounds(t *testing.T) {
 func TestLoadMissingAndMalformedConfig(t *testing.T) {
 	// cron and containers can run with no home at all
 	t.Setenv("DAGDA_PLANS_FILE", "")
-	t.Setenv("HOME", "")
-	t.Setenv("USERPROFILE", "")
+	testhome.Set(t, "")
 	if c, err := Load(); err != nil || !c.Empty() {
 		t.Errorf("no home: got %+v, %v", c, err)
 	}

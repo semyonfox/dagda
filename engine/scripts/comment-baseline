@@ -114,6 +114,7 @@
 7	engine/internal/report/report_test.go
 11	engine/internal/statusline/statusline.go
 3	engine/internal/statusline/statusline_test.go
+3	engine/internal/testhome/testhome.go
 2	engine/npm/launcher/bin/dagda-statusline.js
 2	engine/npm/launcher/bin/launch.js
 3	engine/scripts/build-npm.mjs

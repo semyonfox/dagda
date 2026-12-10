@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 func TestClaudeMultipleRootsAndNestedArchives(t *testing.T) {
@@ -34,8 +36,7 @@ func TestClaudeMultipleRootsAndNestedArchives(t *testing.T) {
 func TestClaudeDefaultXDGAndLegacyRoots(t *testing.T) {
 	home := t.TempDir()
 	xdg := filepath.Join(home, "custom-config")
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	t.Setenv("XDG_CONFIG_HOME", xdg)
 	t.Setenv("CLAUDE_CONFIG_DIRS", "")
 	t.Setenv("CLAUDE_CONFIG_DIR", "")
@@ -57,8 +58,7 @@ func TestClaudeDefaultXDGAndLegacyRoots(t *testing.T) {
 func TestClaudeFollowsT3CodeInstanceHomes(t *testing.T) {
 	home := t.TempDir()
 	t3 := filepath.Join(home, "t3")
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("CLAUDE_CONFIG_DIRS", "")
 	t.Setenv("CLAUDE_CONFIG_DIR", "")
@@ -89,8 +89,7 @@ func TestClaudeFollowsT3CodeInstanceHomes(t *testing.T) {
 func TestCodexFollowsT3CodeInstanceHomes(t *testing.T) {
 	home := t.TempDir()
 	t3 := filepath.Join(home, "t3")
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	t.Setenv("CODEX_HOME", "")
 	t.Setenv("T3CODE_HOME", t3)
 	work := filepath.Join(home, "codex-work")
@@ -125,8 +124,7 @@ func TestCodexFollowsT3CodeInstanceHomes(t *testing.T) {
 func TestClaudeFollowsAgentHostAccountHomes(t *testing.T) {
 	home := t.TempDir()
 	orca := filepath.Join(home, "orca-data")
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("CLAUDE_CONFIG_DIRS", "")
 	t.Setenv("CLAUDE_CONFIG_DIR", "")
@@ -151,8 +149,7 @@ func TestClaudeFollowsAgentHostAccountHomes(t *testing.T) {
 func TestCodexFollowsAgentHostAccountHomes(t *testing.T) {
 	home := t.TempDir()
 	orca := filepath.Join(home, "orca-data")
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	t.Setenv("CODEX_HOME", "")
 	t.Setenv("T3CODE_HOME", filepath.Join(home, "no-t3"))
 	t.Setenv("ORCA_USER_DATA_PATH", orca)

@@ -16,6 +16,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/cost"
 	"github.com/semyonfox/dagda/engine/internal/model"
 	"github.com/semyonfox/dagda/engine/internal/pricing"
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 func TestAntigravityMapsExactUsageAndNanosecondTimestamp(t *testing.T) {
@@ -574,8 +575,7 @@ func TestAntigravityRejectsUnknownDatabaseVersion(t *testing.T) {
 
 func TestAntigravityDiscoversAllConversationRoots(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	t.Setenv("DAGDA_ANTIGRAVITY_DIR", "")
 	t.Setenv("T3CODE_HOME", "")
 	roots := []string{
@@ -599,8 +599,7 @@ func TestAntigravityDiscoversAllConversationRoots(t *testing.T) {
 
 func TestAntigravityFollowsT3CodeHome(t *testing.T) {
 	home, base := t.TempDir(), t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	t.Setenv("DAGDA_ANTIGRAVITY_DIR", "")
 	t.Setenv("T3CODE_HOME", base)
 	conversations := filepath.Join(base, "userdata", "providers", "antigravity", "profile-b", "antigravity-acp", "conversations")

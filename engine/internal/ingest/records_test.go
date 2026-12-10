@@ -5,6 +5,8 @@ import (
 	"context"
 	"path/filepath"
 	"testing"
+
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 func TestExportMatchesCopiesAcrossHomesButNotPositionalKeys(t *testing.T) {
@@ -12,8 +14,7 @@ func TestExportMatchesCopiesAcrossHomesButNotPositionalKeys(t *testing.T) {
 	lingtai := t.TempDir()
 	machine := func(lingtaiInput string) []Scanner {
 		home := t.TempDir()
-		t.Setenv("HOME", home)
-		t.Setenv("USERPROFILE", home)
+		testhome.Set(t, home)
 		writeFile(t, filepath.Join(home, chat), `[{"variant":"assistant","timestamp":"2026-09-01T00:00:00Z","metadata":{"model":"m","usage":{"inputTokens":7}}}]`)
 		writeFile(t, filepath.Join(lingtai, "agent", "logs", "token_ledger.jsonl"), `{"ts":"2026-09-01T00:00:00Z","input":`+lingtaiInput+`,"model":"m"}`)
 		return []Scanner{newCodebuffAt(filepath.Join(home, ".config", "manicode")), newLingTaiAt(lingtai)}

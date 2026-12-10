@@ -11,12 +11,12 @@ import (
 	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 func TestCopilotDiscoversExplicitExporterWithoutNativeStores(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	t.Setenv("APPDATA", filepath.Join(home, "config"))
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "config"))
 	t.Setenv("COPILOT_HOME", filepath.Join(home, "copilot"))
