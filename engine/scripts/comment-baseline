@@ -66,7 +66,7 @@
 2	engine/internal/ingest/hosts.go
 1	engine/internal/ingest/ibmbob.go
 20	engine/internal/ingest/ingest.go
-22	engine/internal/ingest/ingest_test.go
+25	engine/internal/ingest/ingest_test.go
 3	engine/internal/ingest/kilo.go
 5	engine/internal/ingest/kilo_test.go
 3	engine/internal/ingest/kimicode.go

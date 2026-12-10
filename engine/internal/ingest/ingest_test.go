@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -565,5 +566,47 @@ func TestCorruptFilesDoNotAbortScan(t *testing.T) {
 	turns := scan(t, newClaudeAt(root))
 	if got, want := totalOut(turns), int64(13); got != want {
 		t.Errorf("output = %d, want %d (good records survive alongside corrupt ones)", got, want)
+	}
+}
+
+// snapshots of one call can each know something the others don't, and dedup
+// dropped the batch tier and fast mode that way. every Turn field either
+// survives from a later snapshot or is listed here as kept from the first
+var keptFromFirstSnapshot = map[string]bool{
+	"Key": true, "SessionID": true, "Agent": true, "Timestamp": true,
+	"Model": true, "Provider": true, "Endpoint": true, "Project": true,
+	"CommandDir": true, "RuntimeAgent": true, "RuntimeSessionID": true,
+	"ExcludedReason": true, "Subagent": true, "Aggregate": true,
+	"UnpricedReason": true, "ReplayHeuristic": true,
+}
+
+func TestMergeDuplicateDecidesEveryTurnField(t *testing.T) {
+	turnType := reflect.TypeFor[model.Turn]()
+	for i := range turnType.NumField() {
+		name := turnType.Field(i).Name
+		if keptFromFirstSnapshot[name] {
+			continue
+		}
+		var kept, later model.Turn
+		field := reflect.ValueOf(&later).Elem().Field(i)
+		switch field.Kind() {
+		case reflect.String:
+			field.SetString("set")
+		case reflect.Bool:
+			field.SetBool(true)
+		case reflect.Pointer:
+			field.Set(reflect.New(field.Type().Elem()))
+		case reflect.Struct:
+			if field.Type() != reflect.TypeFor[model.Usage]() {
+				t.Fatalf("Turn.%s: teach this test to set a %s", name, field.Type())
+			}
+			field.Set(reflect.ValueOf(model.Usage{Output: 1}))
+		default:
+			t.Fatalf("Turn.%s: teach this test to set a %s", name, field.Type())
+		}
+		mergeDuplicate(&kept, later)
+		if reflect.ValueOf(kept).Field(i).IsZero() {
+			t.Errorf("mergeDuplicate drops Turn.%s from a later snapshot. merge it in mergeDuplicate, or add it to keptFromFirstSnapshot if the first snapshot should win", name)
+		}
 	}
 }
