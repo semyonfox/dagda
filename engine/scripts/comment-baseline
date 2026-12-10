@@ -97,7 +97,7 @@
 4	engine/internal/planstore/planstore.go
 2	engine/internal/pricing/date.go
 7	engine/internal/pricing/load.go
-8	engine/internal/pricing/pricing_test.go
+11	engine/internal/pricing/pricing_test.go
 6	engine/internal/pricing/refresh.go
 17	engine/internal/pricing/table.go
 6	engine/internal/projectmeta/hosts.go

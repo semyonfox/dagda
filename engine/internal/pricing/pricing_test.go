@@ -3,6 +3,7 @@ package pricing
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 )
@@ -366,5 +367,37 @@ func TestUserOverrideWithNegativeRateKeepsBundledRate(t *testing.T) {
 	r, _, ok := tbl.Lookup("m1", "", day("2026-06-01"))
 	if !ok || r.In != 1 || r.Out != 2 {
 		t.Errorf("rate = %+v (ok=%v), want the bundled 1/2", r, ok)
+	}
+}
+
+// hasNegativeRate lists rate fields by hand, and it missed off-peak and speed
+// cards when they were added. this sets each float on Rate, one level of card
+// pointers deep, to -1
+func TestHasNegativeRateCoversEveryRateField(t *testing.T) {
+	rateType := reflect.TypeFor[Rate]()
+	for i := range rateType.NumField() {
+		field := rateType.Field(i)
+		switch {
+		case field.Type.Kind() == reflect.Float64:
+			var r Rate
+			reflect.ValueOf(&r).Elem().Field(i).SetFloat(-1)
+			if !hasNegativeRate(&Model{Rates: []Rate{r}}) {
+				t.Errorf("negative Rate.%s accepted, add it to hasNegativeRate in refresh.go", field.Name)
+			}
+		case field.Type.Kind() == reflect.Pointer && field.Type.Elem().Kind() == reflect.Struct:
+			card := field.Type.Elem()
+			for j := range card.NumField() {
+				if card.Field(j).Type.Kind() != reflect.Float64 {
+					continue
+				}
+				var r Rate
+				ptr := reflect.New(card)
+				ptr.Elem().Field(j).SetFloat(-1)
+				reflect.ValueOf(&r).Elem().Field(i).Set(ptr)
+				if !hasNegativeRate(&Model{Rates: []Rate{r}}) {
+					t.Errorf("negative Rate.%s.%s accepted, add it to hasNegativeRate in refresh.go", field.Name, card.Field(j).Name)
+				}
+			}
+		}
 	}
 }
