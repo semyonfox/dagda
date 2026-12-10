@@ -3,6 +3,8 @@ package ingest
 import (
 	"strings"
 	"testing"
+
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 func isolateProviderDiscovery(t *testing.T) {
@@ -14,8 +16,7 @@ func isolateProviderDiscovery(t *testing.T) {
 		t.Setenv(name, "")
 	}
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	t.Setenv("APPDATA", t.TempDir())

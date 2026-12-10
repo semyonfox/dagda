@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 func legacyMessage(ts, metrics string) string {
@@ -80,8 +82,7 @@ func TestVSCodeExtensionStoresAreFoundInServersAndForks(t *testing.T) {
 	for _, name := range []string{"HOME", "USERPROFILE", "XDG_CONFIG_HOME", "APPDATA"} {
 		t.Setenv(name, filepath.Join(home, "unused-"+name))
 	}
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	t.Setenv("CLINE_DATA_DIR", filepath.Join(home, "no-cline-cli"))
 	remote := filepath.Join(home, ".vscode-server", "data", "User")
 	fork := filepath.Join(home, ".cursor-server", "data", "User")

@@ -8,6 +8,6 @@ Local Go CLI. Source and tests live in `engine/`. CI runs `make test`, `make che
 - Never commit secrets, personal logs, machine identifiers or session URLs.
 - No commits, pushes, releases or publishing without asking.
 
-`engine/internal/layers_test.go` checks package boundaries and keeps terminal output in `internal/cli`.
+`engine/internal/layers_test.go` checks package boundaries, keeps terminal output in `internal/cli` and makes tests move the home directory with `testhome.Set`.
 
 attribution: on

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 func TestAntigravityStreamResultsDoNotAddStepsOrCopiedExports(t *testing.T) {
@@ -48,8 +49,7 @@ func TestAntigravityStreamCumulativeResultsAndConflictingCopies(t *testing.T) {
 
 func TestAntigravityExplicitStreamDirectoryReplacesNativeDiscovery(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	nativeRoot := filepath.Join(home, ".gemini", "antigravity-cli", "conversations")
 	writeAntigravityDB(t, nativeRoot, "native", antigravityTestBlob(antigravityTestRecord{
 		model: "Gemini 3.6 Flash", responseID: "native", seconds: 1_800_000_100, input: 100, output: 10,
@@ -73,8 +73,7 @@ func TestAntigravityExplicitStreamDirectoryReplacesNativeDiscovery(t *testing.T)
 
 func TestAntigravityInvalidExplicitStreamDirectoryDoesNotFallBackToNative(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	nativeRoot := filepath.Join(home, ".gemini", "antigravity-cli", "conversations")
 	writeAntigravityDB(t, nativeRoot, "native", antigravityTestBlob(antigravityTestRecord{
 		model: "Gemini 3.6 Flash", responseID: "native", seconds: 1_800_000_101, input: 100, output: 10,

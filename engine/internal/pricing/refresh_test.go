@@ -10,6 +10,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -41,7 +43,7 @@ func TestLoadAutomaticallyRefreshesPrices(t *testing.T) {
 			dir := t.TempDir()
 			t.Setenv("XDG_CACHE_HOME", dir)
 			t.Setenv("LOCALAPPDATA", dir)
-			t.Setenv("HOME", dir)
+			testhome.Set(t, dir)
 			t.Setenv("DAGDA_OFFLINE", "")
 			if tc.offline {
 				t.Setenv("DAGDA_OFFLINE", "1")

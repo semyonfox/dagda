@@ -14,6 +14,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/cost"
 	"github.com/semyonfox/dagda/engine/internal/model"
 	"github.com/semyonfox/dagda/engine/internal/pricing"
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 const cursorSDKTestSchema = `
@@ -149,8 +150,7 @@ func TestCursorSDKRejectsInvalidUsageAndKeepsUndatedTerminalRuns(t *testing.T) {
 
 func TestCursorSDKDefaultDiscoveryAndSavedResultOverride(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	t.Setenv("DAGDA_CURSOR_AGENT_DIR", "")
 	projects := filepath.Join(home, ".cursor", "projects")
 	if err := os.MkdirAll(filepath.Join(projects, "ordinary-cursor-project"), 0o755); err != nil {

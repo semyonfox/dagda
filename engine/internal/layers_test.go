@@ -72,3 +72,37 @@ func TestPackageBoundaries(t *testing.T) {
 		}
 	}
 }
+
+func TestTestsSetHomeThroughTesthome(t *testing.T) {
+	for _, root := range []string{".", filepath.Join("..", "cmd")} {
+		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !strings.HasSuffix(path, "_test.go") {
+				return err
+			}
+			fset := token.NewFileSet()
+			file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+			if err != nil {
+				return err
+			}
+			ast.Inspect(file, func(n ast.Node) bool {
+				call, ok := n.(*ast.CallExpr)
+				if !ok || len(call.Args) == 0 {
+					return true
+				}
+				sel, ok := call.Fun.(*ast.SelectorExpr)
+				lit, isLit := call.Args[0].(*ast.BasicLit)
+				if !ok || !isLit || sel.Sel.Name != "Setenv" {
+					return true
+				}
+				if name, _ := strconv.Unquote(lit.Value); name == "HOME" || name == "USERPROFILE" {
+					t.Errorf("%s sets %s directly, call testhome.Set so HOME and USERPROFILE move together", fset.Position(call.Pos()), name)
+				}
+				return true
+			})
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+}

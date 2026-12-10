@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 func writeHostDB(t *testing.T, dbPath string, statements ...string) {
@@ -27,8 +29,7 @@ func writeHostDB(t *testing.T, dbPath string, statements ...string) {
 
 func TestLoadProjectLineageReadsOtherAgentHosts(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local", "share"))
 	t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
@@ -105,8 +106,7 @@ func TestLoadProjectLineageReadsOtherAgentHosts(t *testing.T) {
 
 func TestLoadProjectLineageSkipsUnknownHostLayouts(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
+	testhome.Set(t, home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("T3CODE_HOME", filepath.Join(home, "no-t3"))
 	t.Setenv("SUPERSET_HOME_DIR", filepath.Join(home, "paradev"))

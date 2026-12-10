@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 func day(s string) time.Time {
@@ -232,7 +234,7 @@ func TestEmbeddedDatasetIsFirstParty(t *testing.T) {
 	t.Setenv("DAGDA_OFFLINE", "1")
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	t.Setenv("LOCALAPPDATA", t.TempDir())
-	t.Setenv("HOME", t.TempDir())
+	testhome.Set(t, t.TempDir())
 	t.Setenv("DAGDA_PRICING_FILE", filepath.Join(t.TempDir(), "missing.json"))
 	tbl, err := Load()
 	if err != nil {
