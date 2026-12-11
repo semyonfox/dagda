@@ -255,3 +255,44 @@ func TestLongContextScalesOneHourCacheWrite(t *testing.T) {
 	turn.Aggregate = true
 	near(t, Of(turn, tbl).USD, 6)
 }
+
+func TestSpeedTierScalesOneHourCacheAndIgnoresABlankCard(t *testing.T) {
+	tbl := table()
+	tbl.Models["fast"] = &pricing.Model{ID: "fast", Rates: []pricing.Rate{{
+		From: pricing.MustParseDate("2026-01-01"),
+		In:   2, Out: 10, CacheRead: 0.2, CacheWrite: 2.5, CacheWrite1h: 8,
+		TierThreshold: 200_000, TierIn: 4, TierOut: 15, TierCacheRead: 0.4, TierCacheWrite: 5,
+		Priority:  &pricing.SpeedRate{In: 4, Out: 20},
+		Ultrafast: &pricing.SpeedRate{In: 6, Out: 30, CacheWrite: 9},
+	}}}
+	long := model.Turn{
+		Model: "fast", Timestamp: at("2026-06-01"), ServiceTier: "priority",
+		Usage: model.Usage{CacheWrite: 1_000_000, CacheWrite1h: 1_000_000, ContextTokens: 250_000},
+	}
+	// Priority doubles the $8 1-hour card to $16, then the long-context ratio
+	// 8/4 doubles it again: one million tokens at $32.
+	near(t, Of(long, tbl).USD, 32)
+	below := long
+	below.Usage.ContextTokens = 100_000
+	near(t, Of(below, tbl).USD, 16)
+
+	ultra := model.Turn{
+		Model: "fast", Timestamp: at("2026-06-01"), ServiceTier: "ultrafast",
+		Usage: model.Usage{CacheWrite: 1_000_000, ContextTokens: 100_000},
+	}
+	// Under the threshold the published ultrafast cache write is $9, not 2.5 scaled by 6/2.
+	near(t, Of(ultra, tbl).USD, 9)
+	// A million cache writes and no recorded context is a long prompt. The blank
+	// tier cache write scales the $5 standard tier by 6/2, so the million costs $15.
+	ultra.Usage.ContextTokens = 0
+	near(t, Of(ultra, tbl).USD, 15)
+
+	blank := tbl.Models["m1"].Rates[0]
+	blank.Ultrafast = &pricing.SpeedRate{Out: 1}
+	tbl.Models["m1"].Rates[0] = blank
+	ignored := model.Turn{
+		Model: "m1", Timestamp: at("2026-06-01"), ServiceTier: "ultrafast",
+		Usage: model.Usage{Output: 1_000_000},
+	}
+	near(t, Of(ignored, tbl).USD, 100)
+}

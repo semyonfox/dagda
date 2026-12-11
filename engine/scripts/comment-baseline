@@ -26,7 +26,7 @@
 1	engine/internal/cli/width.go
 6	engine/internal/cost/classify.go
 14	engine/internal/cost/cost.go
-11	engine/internal/cost/cost_test.go
+16	engine/internal/cost/cost_test.go
 1	engine/internal/ingest/amp.go
 1	engine/internal/ingest/amp_test.go
 10	engine/internal/ingest/antigravity.go
@@ -91,6 +91,7 @@
 3	engine/internal/ingest/zerostack.go
 2	engine/internal/model/source.go
 22	engine/internal/model/types.go
+4	engine/internal/model/usage_test.go
 2	engine/internal/plans/payments.go
 3	engine/internal/plans/plans.go
 7	engine/internal/plans/plans_test.go

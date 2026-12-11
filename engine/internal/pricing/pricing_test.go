@@ -1,6 +1,7 @@
 package pricing
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -375,6 +376,24 @@ func TestUserOverrideWithNegativeRateKeepsBundledRate(t *testing.T) {
 // hasNegativeRate lists rate fields by hand, and it missed off-peak and speed
 // cards when they were added. this sets each float on Rate, one level of card
 // pointers deep, to -1
+func TestDateJSONUsesTheCalendarDay(t *testing.T) {
+	d := MustParseDate("2026-08-01")
+	raw, err := json.Marshal(d)
+	if err != nil || string(raw) != `"2026-08-01"` {
+		t.Fatalf("marshal = %s, %v", raw, err)
+	}
+	var back Date
+	if err := json.Unmarshal(raw, &back); err != nil || back != d {
+		t.Fatalf("unmarshal = %+v, %v", back, err)
+	}
+	if err := json.Unmarshal([]byte(`""`), &back); err != nil || !back.IsZero() {
+		t.Fatalf("empty date = %+v, %v", back, err)
+	}
+	if err := json.Unmarshal([]byte(`"2026-02-30"`), &back); err == nil {
+		t.Fatal("accepted a calendar date that does not exist")
+	}
+}
+
 func TestHasNegativeRateCoversEveryRateField(t *testing.T) {
 	rateType := reflect.TypeFor[Rate]()
 	for i := range rateType.NumField() {
