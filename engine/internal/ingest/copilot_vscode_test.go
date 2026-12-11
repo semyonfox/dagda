@@ -312,6 +312,36 @@ func TestCopilotVSCodeAcceptsLegacyCompletedSnapshotWithoutModelState(t *testing
 	}
 }
 
+func TestCopilotVSCodeSumsRepeatedModelTotalsAndDropsAnOverflowingCopy(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "globalStorage", "emptyWindowChatSessions", "repeated.json")
+	const safe = 9_007_199_254_740_991
+	writeFile(t, path, fmt.Sprintf(`{"sessionId":"repeated","requests":[
+		{"requestId":"sum","responseId":"sum-response","responseTimestamp":1789812000000,"agent":{"id":"github.copilot.chat"},"modelState":{"value":1},"response":[],"modelTotals":[
+			{"model":"gpt-5","inputTokens":100,"cachedTokens":40,"outputTokens":5},
+			{"model":"gpt-5","inputTokens":50,"cachedTokens":10,"outputTokens":7}
+		]},
+		{"requestId":"overflow","responseId":"overflow-response","responseTimestamp":1789812000001,"agent":{"id":"github.copilot.chat"},"modelState":{"value":1},"response":[],"modelTotals":[
+			{"model":"gpt-5","inputTokens":%d,"cachedTokens":0,"outputTokens":1},
+			{"model":"gpt-5","inputTokens":1,"cachedTokens":0,"outputTokens":1}
+		]}
+	]}`, safe))
+
+	turns, found, err := collectCopilotVSCode(t, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !found || len(turns) != 2 {
+		t.Fatalf("found %v, turns = %+v, want the summed request and the unmerged overflow request", found, turns)
+	}
+	if turns[0].Usage != (model.Usage{Input: 100, CacheRead: 50, Output: 12}) {
+		t.Fatalf("summed usage = %+v, want input 100 cache read 50 output 12", turns[0].Usage)
+	}
+	if turns[1].Usage != (model.Usage{Input: safe, Output: 1}) {
+		t.Fatalf("overflow usage = %+v, want the first row kept at input %d output 1", turns[1].Usage, safe)
+	}
+}
+
 func TestCopilotVSCodeReportsNoStoreWhenRootsHaveNoSessionFiles(t *testing.T) {
 	root := t.TempDir()
 	turns, found, err := collectCopilotVSCode(t, root)
