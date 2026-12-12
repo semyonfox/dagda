@@ -7376,6 +7376,19 @@
         }
       ]
     },
+    "databricks-deepseek-v4-1-flash-1017-fast": {
+      "id": "databricks-deepseek-v4-1-flash-1017-fast",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 0.6,
+          "out": 2.4,
+          "cache_read": 0.014,
+          "cache_write": 0.6,
+          "source": "databricks"
+        }
+      ]
+    },
     "databricks-deepseek-v4-flash-0731": {
       "id": "databricks-deepseek-v4-flash-0731",
       "rates": [
@@ -7632,6 +7645,19 @@
           "out": 0.5,
           "cache_read": 0.03,
           "cache_write": 0.15,
+          "source": "databricks"
+        }
+      ]
+    },
+    "databricks-glm-5-4": {
+      "id": "databricks-glm-5-4",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.26,
+          "cache_write": 1.4,
           "source": "databricks"
         }
       ]
@@ -8176,6 +8202,19 @@
           "out": 10,
           "cache_read": 0.2,
           "cache_write": 2,
+          "source": "databricks"
+        }
+      ]
+    },
+    "databricks-kimi-k3-1-pro-fast": {
+      "id": "databricks-kimi-k3-1-pro-fast",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.4,
+          "cache_write": 4,
           "source": "databricks"
         }
       ]
@@ -23302,6 +23341,24 @@
         }
       ]
     },
+    "global.openai.gpt-6.3-astra": {
+      "id": "global.openai.gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 10,
+          "tier_threshold": 272000,
+          "tier_in": 16,
+          "tier_out": 60,
+          "tier_cache_read": 0.8,
+          "tier_cache_write": 20,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
     "global.xai.grok-4.6": {
       "id": "global.xai.grok-4.6",
       "rates": [
@@ -24256,9 +24313,16 @@
             "out": 20,
             "cache_read": 0.25
           }
+        },
+        {
+          "from": "2026-12-12",
+          "in": 1.25,
+          "out": 10,
+          "cache_read": 0.13,
+          "cache_write": 1.25,
+          "source": "vercel"
         }
-      ],
-      "first_party": true
+      ]
     },
     "gpt-5-1": {
       "id": "gpt-5-1",
@@ -24612,9 +24676,16 @@
             "out": 3.6,
             "cache_read": 0.045
           }
+        },
+        {
+          "from": "2026-12-12",
+          "in": 0.25,
+          "out": 2,
+          "cache_read": 0.03,
+          "cache_write": 0.25,
+          "source": "vercel"
         }
-      ],
-      "first_party": true
+      ]
     },
     "gpt-5-mini-fast": {
       "id": "gpt-5-mini-fast",
@@ -24660,9 +24731,16 @@
           "cache_read": 0.005,
           "cache_write": 0.05,
           "source": "openai"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 0.05,
+          "out": 0.4,
+          "cache_read": 0.01,
+          "cache_write": 0.05,
+          "source": "vercel"
         }
-      ],
-      "first_party": true
+      ]
     },
     "gpt-5-nano@eu": {
       "id": "gpt-5-nano@eu",
@@ -24696,8 +24774,7 @@
           "cache_write": 15,
           "source": "openai"
         }
-      ],
-      "first_party": true
+      ]
     },
     "gpt-5-search-api": {
       "id": "gpt-5-search-api",
@@ -26121,6 +26198,19 @@
         }
       ]
     },
+    "gpt-6-3-astra": {
+      "id": "gpt-6-3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 7.78,
+          "out": 38.89,
+          "cache_read": 0.3889,
+          "cache_write": 7.78,
+          "source": "kenari"
+        }
+      ]
+    },
     "gpt-6-astra": {
       "id": "gpt-6-astra",
       "rates": [
@@ -26321,6 +26411,25 @@
           "source": "vercel"
         }
       ]
+    },
+    "gpt-6-luna-healthcare": {
+      "id": "gpt-6-luna-healthcare",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 0.1,
+          "out": 0.5,
+          "cache_read": 0.01,
+          "cache_write": 0.125,
+          "tier_threshold": 272000,
+          "tier_in": 0.2,
+          "tier_out": 0.75,
+          "tier_cache_read": 0.02,
+          "tier_cache_write": 0.25,
+          "source": "openai"
+        }
+      ],
+      "first_party": true
     },
     "gpt-6-luna-pro": {
       "id": "gpt-6-luna-pro",
@@ -26698,6 +26807,25 @@
           "source": "vercel"
         }
       ]
+    },
+    "gpt-6.1-terra-healthcare": {
+      "id": "gpt-6.1-terra-healthcare",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 1,
+          "out": 5,
+          "cache_read": 0.05,
+          "cache_write": 1.25,
+          "tier_threshold": 272000,
+          "tier_in": 2,
+          "tier_out": 7.5,
+          "tier_cache_read": 0.1,
+          "tier_cache_write": 2.5,
+          "source": "openai"
+        }
+      ],
+      "first_party": true
     },
     "gpt-6.1-terra-pro": {
       "id": "gpt-6.1-terra-pro",
@@ -27084,6 +27212,25 @@
           "source": "vercel"
         }
       ]
+    },
+    "gpt-6.3-astra-healthcare": {
+      "id": "gpt-6.3-astra-healthcare",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 10,
+          "tier_threshold": 272000,
+          "tier_in": 16,
+          "tier_out": 60,
+          "tier_cache_read": 0.8,
+          "tier_cache_write": 20,
+          "source": "openai"
+        }
+      ],
+      "first_party": true
     },
     "gpt-astra": {
       "id": "gpt-astra",
@@ -36892,10 +37039,10 @@
         },
         {
           "from": "2026-12-12",
-          "in": 0.14,
-          "out": 0.28,
-          "cache_read": 0.0028,
-          "cache_write": 0.14,
+          "in": 0.3,
+          "out": 0.27,
+          "cache_read": 0.04,
+          "cache_write": 0.3,
           "source": "huggingface"
         }
       ]
@@ -43693,9 +43840,16 @@
             "out": 14,
             "cache_read": 0.875
           }
+        },
+        {
+          "from": "2026-12-12",
+          "in": 2,
+          "out": 8,
+          "cache_read": 0.5,
+          "cache_write": 2,
+          "source": "aihubmix"
         }
-      ],
-      "first_party": true
+      ]
     },
     "o3-deep-research": {
       "id": "o3-deep-research",
@@ -43788,9 +43942,16 @@
           "cache_read": 0,
           "cache_write": 20,
           "source": "openai"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 21.16,
+          "out": 84.64,
+          "cache_read": 0,
+          "cache_write": 21.16,
+          "source": "aimlapi"
         }
-      ],
-      "first_party": true
+      ]
     },
     "o3-pro-2025-06-10": {
       "id": "o3-pro-2025-06-10",
@@ -43979,6 +44140,19 @@
           "out": 9,
           "cache_read": 0.45,
           "cache_write": 4.5,
+          "source": "oathbreaker"
+        }
+      ]
+    },
+    "oathbreaker-qwen4-35b-a3b": {
+      "id": "oathbreaker-qwen4-35b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 0.16,
+          "out": 0.48,
+          "cache_read": 0.02,
+          "cache_write": 0.16,
           "source": "oathbreaker"
         }
       ]
@@ -45223,6 +45397,24 @@
         }
       ]
     },
+    "openai-gpt-6.3-astra": {
+      "id": "openai-gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 8,
+          "tier_threshold": 272000,
+          "tier_in": 16,
+          "tier_out": 60,
+          "tier_cache_read": 0.8,
+          "tier_cache_write": 16,
+          "source": "digitalocean"
+        }
+      ]
+    },
     "openai-gpt-61-sol": {
       "id": "openai-gpt-61-sol",
       "rates": [
@@ -45736,6 +45928,24 @@
           "tier_out": 16.5,
           "tier_cache_read": 0.22,
           "tier_cache_write": 5.5,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
+    "openai.gpt-6.3-astra": {
+      "id": "openai.gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8.8,
+          "out": 44,
+          "cache_read": 0.44,
+          "cache_write": 11,
+          "tier_threshold": 272000,
+          "tier_in": 17.6,
+          "tier_out": 66,
+          "tier_cache_read": 0.88,
+          "tier_cache_write": 22,
           "source": "amazon-bedrock"
         }
       ]
@@ -55965,6 +56175,19 @@
         }
       ]
     },
+    "umans-ergo": {
+      "id": "umans-ergo",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 1,
+          "out": 3,
+          "cache_read": 0.03,
+          "cache_write": 1.25,
+          "source": "umans-ai"
+        }
+      ]
+    },
     "umans-flash": {
       "id": "umans-flash",
       "rates": [
@@ -56943,6 +57166,24 @@
           "tier_out": 16.5,
           "tier_cache_read": 0.22,
           "tier_cache_write": 5.5,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
+    "us.openai.gpt-6.3-astra": {
+      "id": "us.openai.gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8.8,
+          "out": 44,
+          "cache_read": 0.44,
+          "cache_write": 11,
+          "tier_threshold": 272000,
+          "tier_in": 17.6,
+          "tier_out": 66,
+          "tier_cache_read": 0.88,
+          "tier_cache_write": 22,
           "source": "amazon-bedrock"
         }
       ]
@@ -71235,6 +71476,32 @@
         }
       ]
     },
+    "aixy\u0000deepseek-flash": {
+      "id": "deepseek-flash",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.003,
+          "cache_write": 0.15,
+          "source": "aixy"
+        }
+      ]
+    },
+    "aixy\u0000deepseek-v4-pro": {
+      "id": "deepseek-v4-pro",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 0.66,
+          "out": 1.98,
+          "cache_read": 0.022,
+          "cache_write": 0.66,
+          "source": "aixy"
+        }
+      ]
+    },
     "aixy\u0000gemini-3.8-flash": {
       "id": "gemini-3.8-flash",
       "rates": [
@@ -71417,6 +71684,58 @@
           "tier_out": 15,
           "tier_cache_read": 0.2,
           "tier_cache_write": 5,
+          "source": "aixy"
+        }
+      ]
+    },
+    "aixy\u0000qwen3.8-flash": {
+      "id": "qwen3.8-flash",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 0.15,
+          "out": 0.47,
+          "cache_read": 0.016,
+          "cache_write": 0.2,
+          "source": "aixy"
+        }
+      ]
+    },
+    "aixy\u0000qwen3.8-max": {
+      "id": "qwen3.8-max",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 2,
+          "out": 6,
+          "cache_read": 0.25,
+          "cache_write": 2.5,
+          "source": "aixy"
+        }
+      ]
+    },
+    "aixy\u0000qwen4-35b-a3b": {
+      "id": "qwen4-35b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 0.06,
+          "out": 0.36,
+          "cache_read": 0.003,
+          "cache_write": 0.075,
+          "source": "aixy"
+        }
+      ]
+    },
+    "aixy\u0000qwen4-max": {
+      "id": "qwen4-max",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 1.5,
+          "out": 4.5,
+          "cache_read": 0.075,
+          "cache_write": 1.875,
           "source": "aixy"
         }
       ]
@@ -77534,6 +77853,24 @@
         }
       ]
     },
+    "amazon-bedrock\u0000global.openai.gpt-6.3-astra": {
+      "id": "global.openai.gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 10,
+          "tier_threshold": 272000,
+          "tier_in": 16,
+          "tier_out": 60,
+          "tier_cache_read": 0.8,
+          "tier_cache_write": 20,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
     "amazon-bedrock\u0000global.xai.grok-4.6": {
       "id": "global.xai.grok-4.6",
       "rates": [
@@ -78507,6 +78844,24 @@
           "tier_out": 16.5,
           "tier_cache_read": 0.22,
           "tier_cache_write": 5.5,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
+    "amazon-bedrock\u0000openai.gpt-6.3-astra": {
+      "id": "openai.gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8.8,
+          "out": 44,
+          "cache_read": 0.44,
+          "cache_write": 11,
+          "tier_threshold": 272000,
+          "tier_in": 17.6,
+          "tier_out": 66,
+          "tier_cache_read": 0.88,
+          "tier_cache_write": 22,
           "source": "amazon-bedrock"
         }
       ]
@@ -79498,6 +79853,24 @@
         }
       ]
     },
+    "amazon-bedrock\u0000us.openai.gpt-6.3-astra": {
+      "id": "us.openai.gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8.8,
+          "out": 44,
+          "cache_read": 0.44,
+          "cache_write": 11,
+          "tier_threshold": 272000,
+          "tier_in": 17.6,
+          "tier_out": 66,
+          "tier_cache_read": 0.88,
+          "tier_cache_write": 22,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
     "amazon-bedrock\u0000us.writer.palmyra-x4-v1": {
       "id": "us.writer.palmyra-x4-v1",
       "rates": [
@@ -80064,6 +80437,19 @@
       "rates": [
         {
           "from": "2026-10-21",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "amd"
+        }
+      ]
+    },
+    "amd\u0000hy4-flash": {
+      "id": "hy4-flash",
+      "rates": [
+        {
+          "from": "2026-12-12",
           "in": 0,
           "out": 0,
           "cache_read": 0,
@@ -90920,6 +91306,32 @@
         }
       ]
     },
+    "commandcode\u0000hy4": {
+      "id": "hy4",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 0.834,
+          "out": 2.501,
+          "cache_read": 0.042,
+          "cache_write": 0.834,
+          "source": "commandcode"
+        }
+      ]
+    },
+    "commandcode\u0000hy4-flash": {
+      "id": "hy4-flash",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 0.07,
+          "out": 0.281,
+          "cache_read": 0.003,
+          "cache_write": 0.07,
+          "source": "commandcode"
+        }
+      ]
+    },
     "commandcode\u0000hy4-preview": {
       "id": "hy4-preview",
       "rates": [
@@ -99143,6 +99555,19 @@
         }
       ]
     },
+    "databricks\u0000databricks-deepseek-v4-1-flash-1017-fast": {
+      "id": "databricks-deepseek-v4-1-flash-1017-fast",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 0.6,
+          "out": 2.4,
+          "cache_read": 0.014,
+          "cache_write": 0.6,
+          "source": "databricks"
+        }
+      ]
+    },
     "databricks\u0000databricks-gemini-2-5-flash": {
       "id": "databricks-gemini-2-5-flash",
       "rates": [
@@ -99357,6 +99782,19 @@
           "out": 0.5,
           "cache_read": 0.03,
           "cache_write": 0.15,
+          "source": "databricks"
+        }
+      ]
+    },
+    "databricks\u0000databricks-glm-5-4": {
+      "id": "databricks-glm-5-4",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.26,
+          "cache_write": 1.4,
           "source": "databricks"
         }
       ]
@@ -99822,6 +100260,19 @@
           "out": 10,
           "cache_read": 0.2,
           "cache_write": 2,
+          "source": "databricks"
+        }
+      ]
+    },
+    "databricks\u0000databricks-kimi-k3-1-pro-fast": {
+      "id": "databricks-kimi-k3-1-pro-fast",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.4,
+          "cache_write": 4,
           "source": "databricks"
         }
       ]
@@ -103186,6 +103637,24 @@
           "tier_out": 15,
           "tier_cache_read": 0.2,
           "tier_cache_write": 4,
+          "source": "digitalocean"
+        }
+      ]
+    },
+    "digitalocean\u0000openai-gpt-6.3-astra": {
+      "id": "openai-gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 8,
+          "tier_threshold": 272000,
+          "tier_in": 16,
+          "tier_out": 60,
+          "tier_cache_read": 0.8,
+          "tier_cache_write": 16,
           "source": "digitalocean"
         }
       ]
@@ -107342,6 +107811,24 @@
         }
       ]
     },
+    "edenai\u0000gpt-6-luna-healthcare": {
+      "id": "gpt-6-luna-healthcare",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 0.1,
+          "out": 0.5,
+          "cache_read": 0.01,
+          "cache_write": 0.125,
+          "tier_threshold": 272000,
+          "tier_in": 0.2,
+          "tier_out": 0.75,
+          "tier_cache_read": 0.02,
+          "tier_cache_write": 0.25,
+          "source": "edenai"
+        }
+      ]
+    },
     "edenai\u0000gpt-6-sol": {
       "id": "gpt-6-sol",
       "rates": [
@@ -107401,6 +107888,24 @@
       "rates": [
         {
           "from": "2026-10-27",
+          "in": 1,
+          "out": 5,
+          "cache_read": 0.05,
+          "cache_write": 1.25,
+          "tier_threshold": 272000,
+          "tier_in": 2,
+          "tier_out": 7.5,
+          "tier_cache_read": 0.1,
+          "tier_cache_write": 2.5,
+          "source": "edenai"
+        }
+      ]
+    },
+    "edenai\u0000gpt-6.1-terra-healthcare": {
+      "id": "gpt-6.1-terra-healthcare",
+      "rates": [
+        {
+          "from": "2026-12-12",
           "in": 1,
           "out": 5,
           "cache_read": 0.05,
@@ -107488,6 +107993,24 @@
     },
     "edenai\u0000gpt-6.3-astra": {
       "id": "gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 10,
+          "tier_threshold": 272000,
+          "tier_in": 16,
+          "tier_out": 60,
+          "tier_cache_read": 0.8,
+          "tier_cache_write": 20,
+          "source": "edenai"
+        }
+      ]
+    },
+    "edenai\u0000gpt-6.3-astra-healthcare": {
+      "id": "gpt-6.3-astra-healthcare",
       "rates": [
         {
           "from": "2026-12-12",
@@ -118963,6 +119486,24 @@
         }
       ]
     },
+    "github-copilot\u0000gpt-6.3-astra": {
+      "id": "gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 10,
+          "tier_threshold": 272000,
+          "tier_in": 16,
+          "tier_out": 60,
+          "tier_cache_read": 0.8,
+          "tier_cache_write": 20,
+          "source": "github-copilot"
+        }
+      ]
+    },
     "github-copilot\u0000grok-4.5": {
       "id": "grok-4.5",
       "rates": [
@@ -125053,10 +125594,10 @@
         },
         {
           "from": "2026-12-12",
-          "in": 0.45137,
-          "out": 1.5368,
-          "cache_read": 0.23,
-          "cache_write": 0.45137,
+          "in": 0.89,
+          "out": 1.5069,
+          "cache_read": 0.2,
+          "cache_write": 0.89,
           "source": "huggingface"
         }
       ]
@@ -125185,6 +125726,14 @@
           "cache_read": 0.0013,
           "cache_write": 0.026,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 0.08,
+          "out": 0.1,
+          "cache_read": 0.006,
+          "cache_write": 0.08,
+          "source": "huggingface"
         }
       ]
     },
@@ -125218,6 +125767,14 @@
           "out": 2.5,
           "cache_read": 0.03,
           "cache_write": 0.8,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 0.78,
+          "out": 2.34,
+          "cache_read": 0.025038,
+          "cache_write": 0.78,
           "source": "huggingface"
         }
       ]
@@ -126582,10 +127139,10 @@
         },
         {
           "from": "2026-12-12",
-          "in": 0.14,
-          "out": 0.28,
-          "cache_read": 0.0028,
-          "cache_write": 0.14,
+          "in": 0.3,
+          "out": 0.27,
+          "cache_read": 0.04,
+          "cache_write": 0.3,
           "source": "huggingface"
         }
       ]
@@ -126766,10 +127323,10 @@
         },
         {
           "from": "2026-12-12",
-          "in": 0.05,
-          "out": 0.12,
-          "cache_read": 0.04,
-          "cache_write": 0.05,
+          "in": 0.12,
+          "out": 0.5,
+          "cache_read": 0.03,
+          "cache_write": 0.12,
           "source": "huggingface"
         }
       ]
@@ -127659,10 +128216,10 @@
         },
         {
           "from": "2026-12-12",
-          "in": 0.11,
-          "out": 0.824,
-          "cache_read": 0.099,
-          "cache_write": 0.11,
+          "in": 0.1,
+          "out": 0.89,
+          "cache_read": 0.035,
+          "cache_write": 0.1,
           "source": "huggingface"
         }
       ]
@@ -136279,6 +136836,19 @@
         }
       ]
     },
+    "kenari\u0000gpt-6-3-astra": {
+      "id": "gpt-6-3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 7.78,
+          "out": 38.89,
+          "cache_read": 0.3889,
+          "cache_write": 7.78,
+          "source": "kenari"
+        }
+      ]
+    },
     "kenari\u0000gpt-6-astra": {
       "id": "gpt-6-astra",
       "rates": [
@@ -140330,10 +140900,10 @@
         },
         {
           "from": "2026-12-12",
-          "in": 0.43109,
-          "out": 1.5368,
-          "cache_read": 0.23,
-          "cache_write": 0.43109,
+          "in": 0.89,
+          "out": 1.5069,
+          "cache_read": 0.2,
+          "cache_write": 0.89,
           "source": "kilo"
         }
       ]
@@ -140508,10 +141078,10 @@
         },
         {
           "from": "2026-12-12",
-          "in": 0.05,
-          "out": 0.48,
-          "cache_read": 0.018,
-          "cache_write": 0.05,
+          "in": 0.14,
+          "out": 0.42,
+          "cache_read": 0.0042,
+          "cache_write": 0.14,
           "source": "kilo"
         }
       ]
@@ -148162,10 +148732,10 @@
         },
         {
           "from": "2026-12-12",
-          "in": 0.05,
-          "out": 0.12,
-          "cache_read": 0.04,
-          "cache_write": 0.05,
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.015,
+          "cache_write": 0.15,
           "source": "kilo"
         }
       ]
@@ -150728,10 +151298,10 @@
         },
         {
           "from": "2026-12-12",
-          "in": 0.0425,
-          "out": 0.0625,
-          "cache_read": 0.03825,
-          "cache_write": 0.0425,
+          "in": 0.039,
+          "out": 0.058,
+          "cache_read": 0.035,
+          "cache_write": 0.039,
           "source": "kilo"
         }
       ]
@@ -180065,6 +180635,19 @@
         }
       ]
     },
+    "nano-gpt\u0000gpt-6.3-astra": {
+      "id": "gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 10,
+          "source": "nano-gpt"
+        }
+      ]
+    },
     "nano-gpt\u0000gpt-astra": {
       "id": "gpt-astra",
       "rates": [
@@ -195479,6 +196062,19 @@
         }
       ]
     },
+    "oathbreaker\u0000oathbreaker-qwen4-35b-a3b": {
+      "id": "oathbreaker-qwen4-35b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 0.16,
+          "out": 0.48,
+          "cache_read": 0.02,
+          "cache_write": 0.16,
+          "source": "oathbreaker"
+        }
+      ]
+    },
     "obscurify\u0000claude-haiku-5.5": {
       "id": "claude-haiku-5.5",
       "rates": [
@@ -195539,6 +196135,15 @@
           "cache_read": 0.117,
           "cache_write": 2.925,
           "cache_write_1h": 4.68,
+          "source": "obscurify"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 2.6,
+          "out": 13,
+          "cache_read": 0.13,
+          "cache_write": 3.25,
+          "cache_write_1h": 5.2,
           "source": "obscurify"
         }
       ]
@@ -195912,7 +196517,7 @@
           "from": "2026-12-12",
           "in": 0.1755,
           "out": 0.702,
-          "cache_read": 0.052,
+          "cache_read": 0.039,
           "cache_write": 0.1755,
           "source": "obscurify"
         }
@@ -198256,6 +198861,24 @@
         }
       ]
     },
+    "ofox\u0000gpt-6.3-astra": {
+      "id": "gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8.4,
+          "out": 42,
+          "cache_read": 0.42,
+          "cache_write": 10.5,
+          "tier_threshold": 272000,
+          "tier_in": 16.8,
+          "tier_out": 63,
+          "tier_cache_read": 0.84,
+          "tier_cache_write": 21,
+          "source": "ofox"
+        }
+      ]
+    },
     "ofox\u0000grok-4.1-fast": {
       "id": "grok-4.1-fast",
       "rates": [
@@ -198445,6 +199068,14 @@
           "from": "2026-10-29",
           "in": 2,
           "out": 11,
+          "cache_read": 0.2,
+          "cache_write": 2,
+          "source": "ofox"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 2,
+          "out": 10,
           "cache_read": 0.2,
           "cache_write": 2,
           "source": "ofox"
@@ -200166,6 +200797,24 @@
         }
       ]
     },
+    "openai\u0000gpt-6-luna-healthcare": {
+      "id": "gpt-6-luna-healthcare",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 0.1,
+          "out": 0.5,
+          "cache_read": 0.01,
+          "cache_write": 0.125,
+          "tier_threshold": 272000,
+          "tier_in": 0.2,
+          "tier_out": 0.75,
+          "tier_cache_read": 0.02,
+          "tier_cache_write": 0.25,
+          "source": "openai"
+        }
+      ]
+    },
     "openai\u0000gpt-6-sol": {
       "id": "gpt-6-sol",
       "rates": [
@@ -200283,6 +200932,24 @@
             "tier_cache_read": 0.2,
             "tier_cache_write": 5
           }
+        }
+      ]
+    },
+    "openai\u0000gpt-6.1-terra-healthcare": {
+      "id": "gpt-6.1-terra-healthcare",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 1,
+          "out": 5,
+          "cache_read": 0.05,
+          "cache_write": 1.25,
+          "tier_threshold": 272000,
+          "tier_in": 2,
+          "tier_out": 7.5,
+          "tier_cache_read": 0.1,
+          "tier_cache_write": 2.5,
+          "source": "openai"
         }
       ]
     },
@@ -200439,6 +201106,24 @@
             "tier_cache_read": 1.6,
             "tier_cache_write": 40
           }
+        }
+      ]
+    },
+    "openai\u0000gpt-6.3-astra-healthcare": {
+      "id": "gpt-6.3-astra-healthcare",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 10,
+          "tier_threshold": 272000,
+          "tier_in": 16,
+          "tier_out": 60,
+          "tier_cache_read": 0.8,
+          "tier_cache_write": 20,
+          "source": "openai"
         }
       ]
     },
@@ -207154,10 +207839,10 @@
         },
         {
           "from": "2026-12-12",
-          "in": 0.42095,
-          "out": 1.5368,
-          "cache_read": 0.23,
-          "cache_write": 0.42095,
+          "in": 0.89,
+          "out": 1.5069,
+          "cache_read": 0.2,
+          "cache_write": 0.89,
           "source": "openrouter"
         }
       ]
@@ -207716,10 +208401,10 @@
         },
         {
           "from": "2026-12-12",
-          "in": 0.05,
-          "out": 0.48,
-          "cache_read": 0.018,
-          "cache_write": 0.05,
+          "in": 0.14,
+          "out": 0.42,
+          "cache_read": 0.0042,
+          "cache_write": 0.14,
           "source": "openrouter"
         }
       ]
@@ -207773,6 +208458,14 @@
           "out": 0.25,
           "cache_read": 0.0025,
           "cache_write": 0.045,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.003,
+          "cache_write": 0.15,
           "source": "openrouter"
         }
       ]
@@ -207885,6 +208578,14 @@
           "out": 2.385,
           "cache_read": 0.025628,
           "cache_write": 0.765,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 0.6375,
+          "out": 1.9875,
+          "cache_read": 0.021356,
+          "cache_write": 0.6375,
           "source": "openrouter"
         }
       ]
@@ -213923,6 +214624,14 @@
           "cache_read": 0.182,
           "cache_write": 0.192,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 1.5,
+          "out": 7.5,
+          "cache_read": 0.15,
+          "cache_write": 1.5,
+          "source": "openrouter"
         }
       ]
     },
@@ -218072,22 +218781,6 @@
           "cache_read": 0.108,
           "cache_write": 0.12,
           "source": "openrouter"
-        },
-        {
-          "from": "2026-12-09",
-          "in": 0.12,
-          "out": 0.9,
-          "cache_read": 0.108,
-          "cache_write": 0.12,
-          "source": "openrouter"
-        },
-        {
-          "from": "2026-12-12",
-          "in": 0.11,
-          "out": 0.824,
-          "cache_read": 0.099,
-          "cache_write": 0.11,
-          "source": "openrouter"
         }
       ]
     },
@@ -218318,10 +219011,10 @@
         },
         {
           "from": "2026-12-12",
-          "in": 0.04,
-          "out": 1.35,
-          "cache_read": 0.018,
-          "cache_write": 0.04,
+          "in": 0.06,
+          "out": 1.96,
+          "cache_read": 0.059,
+          "cache_write": 0.06,
           "source": "openrouter"
         }
       ]
@@ -236476,10 +237169,10 @@
         },
         {
           "from": "2026-12-12",
-          "in": 0.42095,
-          "out": 1.5368,
+          "in": 0.89,
+          "out": 1.5069,
           "cache_read": 0,
-          "cache_write": 0.42095,
+          "cache_write": 0.89,
           "source": "respan"
         }
       ]
@@ -236688,6 +237381,14 @@
           "out": 9.5,
           "cache_read": 0,
           "cache_write": 1.85,
+          "source": "respan"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 1.5,
+          "out": 7.5,
+          "cache_read": 0,
+          "cache_write": 1.5,
           "source": "respan"
         }
       ]
@@ -238525,6 +239226,15 @@
           "cache_write": 9.65625,
           "cache_write_1h": 15.45,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 8.755,
+          "out": 43.775,
+          "cache_read": 0.8755,
+          "cache_write": 10.94375,
+          "cache_write_1h": 17.51,
+          "source": "saygm"
         }
       ]
     },
@@ -238565,6 +239275,15 @@
           "cache_read": 0.193125,
           "cache_write": 9.65625,
           "cache_write_1h": 15.45,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 8.755,
+          "out": 43.775,
+          "cache_read": 0.218875,
+          "cache_write": 10.94375,
+          "cache_write_1h": 17.51,
           "source": "saygm"
         }
       ]
@@ -238607,6 +239326,15 @@
           "cache_write": 7.725,
           "cache_write_1h": 12.36,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 7.004,
+          "out": 35.02,
+          "cache_read": 0.1751,
+          "cache_write": 8.755,
+          "cache_write_1h": 14.008,
+          "source": "saygm"
         }
       ]
     },
@@ -238648,6 +239376,15 @@
           "cache_write": 0.965625,
           "cache_write_1h": 1.545,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 0.8755,
+          "out": 4.3775,
+          "cache_read": 0.08755,
+          "cache_write": 1.094375,
+          "cache_write_1h": 1.751,
+          "source": "saygm"
         }
       ]
     },
@@ -238680,6 +239417,20 @@
           "tier_out": 1.93125,
           "tier_cache_read": 0.038625,
           "tier_cache_write": 0.4828125,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 0.08755,
+          "out": 0.43775,
+          "cache_read": 0.008755,
+          "cache_write": 0.1094375,
+          "cache_write_1h": 0.1751,
+          "tier_threshold": 100000,
+          "tier_in": 0.43775,
+          "tier_out": 2.18875,
+          "tier_cache_read": 0.043775,
+          "tier_cache_write": 0.5471875,
           "source": "saygm"
         }
       ]
@@ -238722,6 +239473,15 @@
           "cache_write": 4.828125,
           "cache_write_1h": 7.725,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 4.3775,
+          "out": 21.8875,
+          "cache_read": 0.43775,
+          "cache_write": 5.471875,
+          "cache_write_1h": 8.755,
+          "source": "saygm"
         }
       ]
     },
@@ -238763,6 +239523,15 @@
           "cache_write": 4.828125,
           "cache_write_1h": 7.725,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 4.3775,
+          "out": 21.8875,
+          "cache_read": 0.43775,
+          "cache_write": 5.471875,
+          "cache_write_1h": 8.755,
+          "source": "saygm"
         }
       ]
     },
@@ -238785,6 +239554,15 @@
           "cache_read": 0.38625,
           "cache_write": 4.828125,
           "cache_write_1h": 7.725,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 4.3775,
+          "out": 21.8875,
+          "cache_read": 0.43775,
+          "cache_write": 5.471875,
+          "cache_write_1h": 8.755,
           "source": "saygm"
         }
       ]
@@ -238827,6 +239605,15 @@
           "cache_write": 3.8625,
           "cache_write_1h": 6.18,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 3.502,
+          "out": 17.51,
+          "cache_read": 0.1751,
+          "cache_write": 4.3775,
+          "cache_write_1h": 7.004,
+          "source": "saygm"
         }
       ]
     },
@@ -238868,6 +239655,15 @@
           "cache_write": 2.896875,
           "cache_write_1h": 4.635,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 2.6265,
+          "out": 13.1325,
+          "cache_read": 0.26265,
+          "cache_write": 3.283125,
+          "cache_write_1h": 5.253,
+          "source": "saygm"
         }
       ]
     },
@@ -238890,6 +239686,15 @@
           "cache_read": 0.1545,
           "cache_write": 1.93125,
           "cache_write_1h": 3.09,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 1.751,
+          "out": 8.755,
+          "cache_read": 0.1751,
+          "cache_write": 2.18875,
+          "cache_write_1h": 3.502,
           "source": "saygm"
         }
       ]
@@ -238931,6 +239736,15 @@
           "cache_read": 0.07725,
           "cache_write": 1.93125,
           "cache_write_1h": 3.09,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-12",
+          "in": 1.751,
+          "out": 8.755,
+          "cache_read": 0.08755,
+          "cache_write": 2.18875,
+          "cache_write_1h": 3.502,
           "source": "saygm"
         }
       ]
@@ -239004,14 +239818,6 @@
           "out": 0.7946244,
           "cache_read": 0.003973122,
           "cache_write": 0.1986561,
-          "source": "saygm"
-        },
-        {
-          "from": "2026-12-11",
-          "in": 0.2163,
-          "out": 0.8652,
-          "cache_read": 0.004326,
-          "cache_write": 0.2163,
           "source": "saygm"
         }
       ]
@@ -251520,6 +252326,19 @@
         }
       ]
     },
+    "umans-ai\u0000umans-ergo": {
+      "id": "umans-ergo",
+      "rates": [
+        {
+          "from": "2026-12-12",
+          "in": 1,
+          "out": 3,
+          "cache_read": 0.03,
+          "cache_write": 1.25,
+          "source": "umans-ai"
+        }
+      ]
+    },
     "umans-ai\u0000umans-flash": {
       "id": "umans-flash",
       "rates": [
@@ -251684,6 +252503,19 @@
       "rates": [
         {
           "from": "2026-10-22",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "umans-ai-coding-plan"
+        }
+      ]
+    },
+    "umans-ai-coding-plan\u0000umans-ergo": {
+      "id": "umans-ergo",
+      "rates": [
+        {
+          "from": "2026-12-12",
           "in": 0,
           "out": 0,
           "cache_read": 0,
@@ -271334,6 +272166,7 @@
     "databricks-claude-sonnet-4-latest": "databricks-claude-sonnet-4",
     "databricks-claude-sonnet-5-5-latest": "databricks-claude-sonnet-5-5",
     "databricks-claude-sonnet-5-latest": "databricks-claude-sonnet-5",
+    "databricks-deepseek-v4-1-flash-1017-fast-latest": "databricks-deepseek-v4-1-flash-1017-fast",
     "databricks-deepseek-v4-1-flash-1017-latest": "databricks-deepseek-v4-1-flash-1017",
     "databricks-deepseek-v4-flash-0731-latest": "databricks-deepseek-v4-flash-0731",
     "databricks-deepseek-v4-pro-0813-latest": "databricks-deepseek-v4-pro-0813",
@@ -271352,6 +272185,7 @@
     "databricks-glm-5-2-latest": "databricks-glm-5-2",
     "databricks-glm-5-3-flash-latest": "databricks-glm-5-3-flash",
     "databricks-glm-5-3-latest": "databricks-glm-5-3",
+    "databricks-glm-5-4-latest": "databricks-glm-5-4",
     "databricks-gpt-5-1-latest": "databricks-gpt-5-1",
     "databricks-gpt-5-2-latest": "databricks-gpt-5-2",
     "databricks-gpt-5-3-codex-latest": "databricks-gpt-5-3-codex",
@@ -271379,6 +272213,7 @@
     "databricks-grok-4-7-latest": "databricks-grok-4-7",
     "databricks-inkling-latest": "databricks-inkling",
     "databricks-kimi-k2-7-code-latest": "databricks-kimi-k2-7-code",
+    "databricks-kimi-k3-1-pro-fast-latest": "databricks-kimi-k3-1-pro-fast",
     "databricks-kimi-k3-1-pro-latest": "databricks-kimi-k3-1-pro",
     "databricks-kimi-k3-latest": "databricks-kimi-k3",
     "databricks-llama-4-maverick-latest": "databricks-llama-4-maverick",
@@ -272861,6 +273696,7 @@
     "global-openai-gpt-6-1-terra": "global.openai.gpt-6.1-terra",
     "global-openai-gpt-6-2-astra": "global.openai.gpt-6.2-astra",
     "global-openai-gpt-6-2-sol": "global.openai.gpt-6.2-sol",
+    "global-openai-gpt-6-3-astra": "global.openai.gpt-6.3-astra",
     "global-openai-gpt-6-astra": "global.openai.gpt-6-astra",
     "global-openai-gpt-6-luna": "global.openai.gpt-6-luna",
     "global-openai-gpt-6-sol": "global.openai.gpt-6-sol",
@@ -272898,6 +273734,7 @@
     "global.openai.gpt-6.1-terra-latest": "global.openai.gpt-6.1-terra",
     "global.openai.gpt-6.2-astra-latest": "global.openai.gpt-6.2-astra",
     "global.openai.gpt-6.2-sol-latest": "global.openai.gpt-6.2-sol",
+    "global.openai.gpt-6.3-astra-latest": "global.openai.gpt-6.3-astra",
     "global.xai.grok-4.6-latest": "global.xai.grok-4.6",
     "global.xai.grok-4.7-latest": "global.xai.grok-4.7",
     "global.zai.glm-5.3-latest": "global.zai.glm-5.3",
@@ -272932,6 +273769,7 @@
     "globalpopenaipgpt-6p1-terra": "global.openai.gpt-6.1-terra",
     "globalpopenaipgpt-6p2-astra": "global.openai.gpt-6.2-astra",
     "globalpopenaipgpt-6p2-sol": "global.openai.gpt-6.2-sol",
+    "globalpopenaipgpt-6p3-astra": "global.openai.gpt-6.3-astra",
     "globalpxaipgrok-4p6": "global.xai.grok-4.6",
     "globalpxaipgrok-4p7": "global.xai.grok-4.7",
     "globalpzaipglm-5p3": "global.zai.glm-5.3",
@@ -273247,6 +274085,7 @@
     "gpt-6-1-sol@us": "gpt-6.1-sol@us",
     "gpt-6-1-terra": "gpt-6.1-terra",
     "gpt-6-1-terra-fast": "gpt-6.1-terra-fast",
+    "gpt-6-1-terra-healthcare": "gpt-6.1-terra-healthcare",
     "gpt-6-1-terra-latest": "gpt-6-1-terra",
     "gpt-6-1-terra-pro": "gpt-6.1-terra-pro",
     "gpt-6-1-terra@eu": "gpt-6.1-terra@eu",
@@ -273267,6 +274106,8 @@
     "gpt-6-2-sol@us": "gpt-6.2-sol@us",
     "gpt-6-3-astra": "gpt-6.3-astra",
     "gpt-6-3-astra-fast": "gpt-6.3-astra-fast",
+    "gpt-6-3-astra-healthcare": "gpt-6.3-astra-healthcare",
+    "gpt-6-3-astra-latest": "gpt-6-3-astra",
     "gpt-6-astra-fast-latest": "gpt-6-astra-fast",
     "gpt-6-astra-healthcare-latest": "gpt-6-astra-healthcare",
     "gpt-6-astra-latest": "gpt-6-astra",
@@ -273275,6 +274116,7 @@
     "gpt-6-astra:official-latest": "gpt-6-astra:official",
     "gpt-6-astra@us-latest": "gpt-6-astra@us",
     "gpt-6-luna-fast-latest": "gpt-6-luna-fast",
+    "gpt-6-luna-healthcare-latest": "gpt-6-luna-healthcare",
     "gpt-6-luna-latest": "gpt-6-luna",
     "gpt-6-luna-pro-latest": "gpt-6-luna-pro",
     "gpt-6-luna@eu-latest": "gpt-6-luna@eu",
@@ -273292,6 +274134,7 @@
     "gpt-6.1-sol@eu-latest": "gpt-6.1-sol@eu",
     "gpt-6.1-sol@us-latest": "gpt-6.1-sol@us",
     "gpt-6.1-terra-fast-latest": "gpt-6.1-terra-fast",
+    "gpt-6.1-terra-healthcare-latest": "gpt-6.1-terra-healthcare",
     "gpt-6.1-terra-latest": "gpt-6.1-terra",
     "gpt-6.1-terra-pro-latest": "gpt-6.1-terra-pro",
     "gpt-6.1-terra@eu-latest": "gpt-6.1-terra@eu",
@@ -273309,6 +274152,7 @@
     "gpt-6.2-sol@eu-latest": "gpt-6.2-sol@eu",
     "gpt-6.2-sol@us-latest": "gpt-6.2-sol@us",
     "gpt-6.3-astra-fast-latest": "gpt-6.3-astra-fast",
+    "gpt-6.3-astra-healthcare-latest": "gpt-6.3-astra-healthcare",
     "gpt-6.3-astra-latest": "gpt-6.3-astra",
     "gpt-6p1-sol": "gpt-6.1-sol",
     "gpt-6p1-sol-fast": "gpt-6.1-sol-fast",
@@ -273319,6 +274163,7 @@
     "gpt-6p1-sol@us": "gpt-6.1-sol@us",
     "gpt-6p1-terra": "gpt-6.1-terra",
     "gpt-6p1-terra-fast": "gpt-6.1-terra-fast",
+    "gpt-6p1-terra-healthcare": "gpt-6.1-terra-healthcare",
     "gpt-6p1-terra-pro": "gpt-6.1-terra-pro",
     "gpt-6p1-terra@eu": "gpt-6.1-terra@eu",
     "gpt-6p1-terra@us": "gpt-6.1-terra@us",
@@ -273336,6 +274181,7 @@
     "gpt-6p2-sol@us": "gpt-6.2-sol@us",
     "gpt-6p3-astra": "gpt-6.3-astra",
     "gpt-6p3-astra-fast": "gpt-6.3-astra-fast",
+    "gpt-6p3-astra-healthcare": "gpt-6.3-astra-healthcare",
     "gpt-astra-latest": "gpt-astra",
     "gpt-audio-latest": "gpt-audio",
     "gpt-audio-mini-latest": "gpt-audio-mini",
@@ -274979,6 +275825,7 @@
     "oathbreaker-kimi-k3-1-pro": "oathbreaker-kimi-k3.1-pro",
     "oathbreaker-kimi-k3.1-pro-latest": "oathbreaker-kimi-k3.1-pro",
     "oathbreaker-kimi-k3p1-pro": "oathbreaker-kimi-k3.1-pro",
+    "oathbreaker-qwen4-35b-a3b-latest": "oathbreaker-qwen4-35b-a3b",
     "olafangensan-glm-4-7-flash-heretic": "olafangensan-glm-4.7-flash-heretic",
     "olafangensan-glm-4.7-flash-heretic-latest": "olafangensan-glm-4.7-flash-heretic",
     "olafangensan-glm-4p7-flash-heretic": "olafangensan-glm-4.7-flash-heretic",
@@ -275062,6 +275909,7 @@
     "openai-gpt-6-1-terra": "openai-gpt-6.1-terra",
     "openai-gpt-6-2-astra": "openai-gpt-6.2-astra",
     "openai-gpt-6-2-sol": "openai-gpt-6.2-sol",
+    "openai-gpt-6-3-astra": "openai-gpt-6.3-astra",
     "openai-gpt-6-astra-latest": "openai-gpt-6-astra",
     "openai-gpt-6-astra-pro-latest": "openai-gpt-6-astra-pro",
     "openai-gpt-6-luna-latest": "openai-gpt-6-luna",
@@ -275069,6 +275917,7 @@
     "openai-gpt-6.1-terra-latest": "openai-gpt-6.1-terra",
     "openai-gpt-6.2-astra-latest": "openai-gpt-6.2-astra",
     "openai-gpt-6.2-sol-latest": "openai-gpt-6.2-sol",
+    "openai-gpt-6.3-astra-latest": "openai-gpt-6.3-astra",
     "openai-gpt-61-sol-latest": "openai-gpt-61-sol",
     "openai-gpt-61-sol-ultrafast-latest": "openai-gpt-61-sol-ultrafast",
     "openai-gpt-61-terra-latest": "openai-gpt-61-terra",
@@ -275080,6 +275929,7 @@
     "openai-gpt-6p1-terra": "openai-gpt-6.1-terra",
     "openai-gpt-6p2-astra": "openai-gpt-6.2-astra",
     "openai-gpt-6p2-sol": "openai-gpt-6.2-sol",
+    "openai-gpt-6p3-astra": "openai-gpt-6.3-astra",
     "openai-gpt-image-1-5": "openai-gpt-image-1.5",
     "openai-gpt-image-1-latest": "openai-gpt-image-1",
     "openai-gpt-image-1.5-latest": "openai-gpt-image-1.5",
@@ -275107,6 +275957,7 @@
     "openai.gpt-6.1-terra-latest": "openai.gpt-6.1-terra",
     "openai.gpt-6.2-astra-latest": "openai.gpt-6.2-astra",
     "openai.gpt-6.2-sol-latest": "openai.gpt-6.2-sol",
+    "openai.gpt-6.3-astra-latest": "openai.gpt-6.3-astra",
     "openai.gpt-oss-120b-1-latest": "openai.gpt-oss-120b-1",
     "openai.gpt-oss-120b-latest": "openai.gpt-oss-120b",
     "openai.gpt-oss-20b-1-latest": "openai.gpt-oss-20b-1",
@@ -275126,6 +275977,7 @@
     "openaipgpt-6p1-terra": "openai.gpt-6.1-terra",
     "openaipgpt-6p2-astra": "openai.gpt-6.2-astra",
     "openaipgpt-6p2-sol": "openai.gpt-6.2-sol",
+    "openaipgpt-6p3-astra": "openai.gpt-6.3-astra",
     "openaipgpt-oss-120b": "openai.gpt-oss-120b",
     "openaipgpt-oss-120b-1": "openai.gpt-oss-120b-1",
     "openaipgpt-oss-20b": "openai.gpt-oss-20b",
@@ -276109,6 +276961,7 @@
     "umans-deepseek-v4.1-flash-latest": "umans-deepseek-v4.1-flash",
     "umans-deepseek-v4p1-flash": "umans-deepseek-v4.1-flash",
     "umans-deepseek-v4p1-flash-1017": "umans-deepseek-v4.1-flash-1017",
+    "umans-ergo-latest": "umans-ergo",
     "umans-flash-latest": "umans-flash",
     "umans-glm-5-2": "umans-glm-5.2",
     "umans-glm-5-3": "umans-glm-5.3",
@@ -276182,6 +277035,7 @@
     "us-openai-gpt-6-1-terra": "us.openai.gpt-6.1-terra",
     "us-openai-gpt-6-2-astra": "us.openai.gpt-6.2-astra",
     "us-openai-gpt-6-2-sol": "us.openai.gpt-6.2-sol",
+    "us-openai-gpt-6-3-astra": "us.openai.gpt-6.3-astra",
     "us-openai-gpt-6-astra": "us.openai.gpt-6-astra",
     "us-openai-gpt-6-luna": "us.openai.gpt-6-luna",
     "us-openai-gpt-6-sol": "us.openai.gpt-6-sol",
@@ -276235,6 +277089,7 @@
     "us.openai.gpt-6.1-terra-latest": "us.openai.gpt-6.1-terra",
     "us.openai.gpt-6.2-astra-latest": "us.openai.gpt-6.2-astra",
     "us.openai.gpt-6.2-sol-latest": "us.openai.gpt-6.2-sol",
+    "us.openai.gpt-6.3-astra-latest": "us.openai.gpt-6.3-astra",
     "us.writer.palmyra-x4-v1-latest": "us.writer.palmyra-x4-v1",
     "us.writer.palmyra-x5-v1-latest": "us.writer.palmyra-x5-v1",
     "us.xai.grok-4.6-latest": "us.xai.grok-4.6",
@@ -276287,6 +277142,7 @@
     "uspopenaipgpt-6p1-terra": "us.openai.gpt-6.1-terra",
     "uspopenaipgpt-6p2-astra": "us.openai.gpt-6.2-astra",
     "uspopenaipgpt-6p2-sol": "us.openai.gpt-6.2-sol",
+    "uspopenaipgpt-6p3-astra": "us.openai.gpt-6.3-astra",
     "uspwriterppalmyra-x4-v1": "us.writer.palmyra-x4-v1",
     "uspwriterppalmyra-x5-v1": "us.writer.palmyra-x5-v1",
     "uspxaipgrok-4p6": "us.xai.grok-4.6",
