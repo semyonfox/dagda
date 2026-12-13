@@ -112,9 +112,12 @@ func TestCodexFollowsT3CodeInstanceHomes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if roots := NewCodex().Roots(); len(roots) != 4 {
-		t.Fatalf("roots = %v", roots)
-	}
+	samePaths(t, NewCodex().Roots(), []string{
+		filepath.Join(home, ".codex", "sessions"),
+		filepath.Join(viaEnv, "sessions"),
+		filepath.Join(work, "sessions"),
+		filepath.Join(work, "archived_sessions"),
+	})
 	t.Setenv("CODEX_HOME", filepath.Join(home, ".codex"))
 	if roots := NewCodex().Roots(); len(roots) != 1 {
 		t.Fatalf("explicit CODEX_HOME picked up t3 homes: %v", roots)
@@ -164,11 +167,30 @@ func TestCodexFollowsAgentHostAccountHomes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if roots := NewCodex().Roots(); len(roots) != 4 {
-		t.Fatalf("roots = %v, want the default, paradev and both orca homes", roots)
-	}
+	samePaths(t, NewCodex().Roots(), []string{
+		filepath.Join(home, ".codex", "sessions"),
+		filepath.Join(home, ".codex-work", "sessions"),
+		filepath.Join(orca, "codex-accounts", "acct", "home", "archived_sessions"),
+		filepath.Join(orca, "codex-runtime-home", "home", "sessions"),
+	})
 	t.Setenv("CODEX_HOME", filepath.Join(home, ".codex"))
 	if roots := NewCodex().Roots(); len(roots) != 1 {
 		t.Fatalf("explicit CODEX_HOME picked up host homes: %v", roots)
+	}
+}
+
+func samePaths(t *testing.T, got, want []string) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("roots = %v, want %v", got, want)
+	}
+	seen := map[string]int{}
+	for _, path := range got {
+		seen[path]++
+	}
+	for _, path := range want {
+		if seen[path] != 1 {
+			t.Fatalf("roots = %v, want %v", got, want)
+		}
 	}
 }

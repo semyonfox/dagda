@@ -148,3 +148,27 @@ func TestDSHDoesNotFallBackFromUnknownHighestGeneration(t *testing.T) {
 		t.Fatalf("err = %v, turns = %+v", err, turns)
 	}
 }
+
+func TestDSHOrdersTurnsAndStepsNumerically(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "sessions", "--fixture--", "session-one")
+	writeFile(t, filepath.Join(dir, "session.jsonl"),
+		dshHeader(0, "order"),
+		`{"type":"assistant/message","time":1786707340000,"data":{"turn":10,"step":1,"usage":{"inputTokens":1,"outputTokens":10}}}`,
+		`{"type":"assistant/message","time":1786707341000,"data":{"turn":2,"step":10,"usage":{"inputTokens":1,"outputTokens":3}}}`,
+		`{"type":"assistant/message","time":1786707342000,"data":{"turn":2,"step":1,"usage":{"inputTokens":1,"outputTokens":2}}}`)
+	turns := scan(t, newDSHAt(filepath.Join(root, "sessions")))
+	var got []int64
+	for _, turn := range turns {
+		got = append(got, turn.Usage.Output)
+	}
+	want := []int64{2, 3, 10}
+	if len(got) != len(want) {
+		t.Fatalf("outputs = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("outputs = %v, want turn 2 step 1, turn 2 step 10, then turn 10", got)
+		}
+	}
+}

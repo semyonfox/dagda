@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/semyonfox/dagda/engine/internal/report"
@@ -53,5 +55,42 @@ func TestLimitDefaultsPerCommand(t *testing.T) {
 		if err != nil || opts.limit != tc.want {
 			t.Errorf("%s %v: limit=%d err=%v, want %d", tc.cmd, tc.args, opts.limit, err, tc.want)
 		}
+	}
+}
+
+func TestProjectFilterWarnsOnLooseAndMissedNames(t *testing.T) {
+	isolatedMachine(t, `{"type":"assistant","timestamp":"2026-08-01T10:00:00Z","requestId":"r1","sessionId":"s1","cwd":"/proj","message":{"id":"m1","model":"claude-sonnet-4-5","usage":{"input_tokens":1,"output_tokens":1}}}`)
+	for _, tc := range []struct {
+		query      string
+		turns      int
+		warning    string
+		exactQuiet bool
+	}{
+		{query: "proj", turns: 1, exactQuiet: true},
+		{query: "pro", turns: 1, warning: `project "pro" matched proj`},
+		{query: "zzzz", turns: 0, warning: `no project matches "zzzz"`},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			code, stdout, stderr := runCapturedCLI(t, "project", "-a", tc.query, "--json")
+			if code != 0 {
+				t.Fatalf("exit=%d stderr=%s", code, stderr)
+			}
+			var rep report.Report
+			if err := json.Unmarshal([]byte(stdout), &rep); err != nil {
+				t.Fatal(err)
+			}
+			if rep.MatchedTurns != tc.turns {
+				t.Fatalf("matched %d turns, want %d\nstderr=%s", rep.MatchedTurns, tc.turns, stderr)
+			}
+			if tc.exactQuiet {
+				if strings.Contains(stderr, "matched") || strings.Contains(stderr, "no project matches") {
+					t.Fatalf("exact project filter warned: %s", stderr)
+				}
+				return
+			}
+			if !strings.Contains(stderr, tc.warning) {
+				t.Fatalf("stderr = %q, want %q", stderr, tc.warning)
+			}
+		})
 	}
 }

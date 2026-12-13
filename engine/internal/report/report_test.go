@@ -1,6 +1,7 @@
 package report
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -257,8 +258,10 @@ func TestGroupByNestsDimensions(t *testing.T) {
 }
 
 func TestParseDimensionsRejectsTypos(t *testing.T) {
-	if _, err := ParseDimensions("agent,modle"); err == nil {
-		t.Error("a misspelt dimension was accepted")
+	_, err := ParseDimensions("agent,modle")
+	var unknown *UnknownDimensionError
+	if !errors.As(err, &unknown) || unknown.Name != "modle" || err.Error() != "unknown grouping modle (valid: day, week, month, agent, model, provider, project, session)" {
+		t.Fatalf("error = %v, want the misspelt name and the valid list", err)
 	}
 	dims, err := ParseDimensions(" agent , model ")
 	if err != nil || len(dims) != 2 || dims[0] != DimAgent || dims[1] != DimModel {

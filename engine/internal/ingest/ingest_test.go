@@ -1,8 +1,10 @@
 package ingest
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -427,11 +429,19 @@ func TestCodexTurnsCarryOwnTimestamps(t *testing.T) {
 		codexTokens("2026-08-02T00:01:00.000Z", 100, 0, 20),
 	)
 	turns := scan(t, newCodexAt(root))
-	if len(turns) != 2 {
-		t.Fatalf("got %d turns, want 2", len(turns))
+	wantAt := []time.Time{
+		time.Date(2026, 8, 1, 23, 59, 0, 0, time.UTC),
+		time.Date(2026, 8, 2, 0, 1, 0, 0, time.UTC),
 	}
-	if turns[0].Timestamp.Equal(turns[1].Timestamp) {
-		t.Error("turns share a timestamp; per-call clocks were lost")
+	wantOut := []int64{10, 20}
+	if len(turns) != len(wantAt) {
+		t.Fatalf("got %d turns, want %d", len(turns), len(wantAt))
+	}
+	for i, turn := range turns {
+		if !turn.Timestamp.Equal(wantAt[i]) || turn.Usage.Output != wantOut[i] {
+			t.Fatalf("turn %d at %s with output %d, want %s with output %d",
+				i, turn.Timestamp.Format(time.RFC3339Nano), turn.Usage.Output, wantAt[i].Format(time.RFC3339Nano), wantOut[i])
+		}
 	}
 }
 
@@ -442,7 +452,7 @@ func TestGeminiNetsCachedInputAndBillsThoughtsAsOutput(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "projects.json"), `{"projects":{"/home/u/proj":"project"}}`)
 	writeFile(t, filepath.Join(root, "tmp", "project", "chats", "session-1.json"),
-		`{"sessionId":"s1","projectHash":"project","kind":"main","messages":[{"type":"gemini","timestamp":"2026-08-01T10:00:00Z","model":"gemini-2.5-pro","tokens":{"input":10000,"output":500,"cached":8000,"thoughts":300,"tool":0,"total":10800}}]}`)
+		`{"sessionId":"s1","projectHash":"project","kind":"main","messages":[{"type":"gemini","timestamp":"2026-08-01T10:00:00Z","model":"gemini-2.5-pro","tokens":{"input":10000,"output":500,"cached":8000,"thoughts":300,"tool":40,"total":10800}}]}`)
 
 	turns := scan(t, newGeminiAt(root))
 	if got, want := len(turns), 1; got != want {
@@ -471,7 +481,12 @@ func TestGeminiMissingSessionIDDoesNotDedupAcrossFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got := len(res.Turns); got != 2 {
-		t.Errorf("kept %d unkeyed turns, want 2", got)
+		t.Fatalf("kept %d unkeyed turns, want 2", got)
+	}
+	for _, turn := range res.Turns {
+		if turn.Key != "" || turn.SessionID != "" || turn.Usage != (model.Usage{Input: 10, Output: 5, ContextTokens: 10}) {
+			t.Fatalf("unkeyed turn = %+v, want empty identity and input 10 output 5", turn)
+		}
 	}
 }
 
@@ -479,19 +494,39 @@ func TestGeminiMissingSessionIDDoesNotDedupAcrossFiles(t *testing.T) {
 func TestGeminiSkipsProjectHashesNotInProjectsJSON(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "projects.json"), `{"projects":{"/home/u/known":"known-hash"}}`)
-	body := `{"sessionId":"s1","kind":"main","messages":[{"type":"gemini","timestamp":"2026-08-01T10:00:00Z","model":"gemini-2.5-pro","tokens":{"input":10,"output":5}}]}`
-	writeFile(t, filepath.Join(root, "tmp", "known-hash", "chats", "session-1.json"), body)
-	writeFile(t, filepath.Join(root, "tmp", "antigravity-hash", "chats", "session-1.json"), body)
+	known := `{"sessionId":"known","kind":"main","messages":[{"type":"gemini","timestamp":"2026-08-01T10:00:00Z","model":"gemini-2.5-pro","tokens":{"input":10,"output":5}}]}`
+	other := `{"sessionId":"antigravity","kind":"main","messages":[{"type":"gemini","timestamp":"2026-08-01T10:00:00Z","model":"gemini-2.5-pro","tokens":{"input":10,"output":90}}]}`
+	writeFile(t, filepath.Join(root, "tmp", "known-hash", "chats", "session-1.json"), known)
+	writeFile(t, filepath.Join(root, "tmp", "antigravity-hash", "chats", "session-1.json"), other)
 
 	turns := scan(t, newGeminiAt(root))
-	if got, want := len(turns), 1; got != want {
-		t.Fatalf("got %d turns, want %d (only the known-hash project)", got, want)
+	if len(turns) != 1 || turns[0].SessionID != "known" || turns[0].Usage.Output != 5 {
+		t.Fatalf("turns = %+v, want only the known-hash session", turns)
+	}
+}
+
+func TestGeminiClampsCacheLargerThanThePrompt(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "projects.json"), `{"projects":{"/home/u/proj":"project"}}`)
+	writeFile(t, filepath.Join(root, "tmp", "project", "chats", "session-1.json"),
+		`{"sessionId":"s1","projectHash":"project","kind":"main","messages":[{"type":"gemini","timestamp":"2026-08-01T10:00:00Z","model":"gemini-2.5-pro","tokens":{"input":100,"output":5,"cached":150,"thoughts":2,"tool":40,"total":999}}]}`)
+	turns := scan(t, newGeminiAt(root))
+	want := model.Usage{Output: 7, CacheRead: 150, Reasoning: 2, ContextTokens: 100}
+	if len(turns) != 1 || turns[0].Usage != want {
+		t.Fatalf("turns = %+v, want usage %+v", turns, want)
 	}
 }
 
 func TestDecodePiDirTrimsBoundarySeparators(t *testing.T) {
-	if got, want := decodePiDir("--home-semyon--"), "/home/semyon"; got != want {
-		t.Errorf("decodePiDir = %q, want %q", got, want)
+	for _, tc := range []struct{ in, want string }{
+		{"--home-semyon--", "/home/semyon"},
+		{"home", "/home"},
+		{"", ""},
+		{"-", "/"},
+	} {
+		if got := decodePiDir(tc.in); got != tc.want {
+			t.Errorf("decodePiDir(%q) = %q, want %q", tc.in, got, tc.want)
+		}
 	}
 }
 
@@ -510,6 +545,46 @@ func TestHandlesVeryLongLines(t *testing.T) {
 	turns := scan(t, newClaudeAt(root))
 	if got, want := totalOut(turns), int64(12); got != want {
 		t.Errorf("output = %d, want %d (a long line must not truncate the scan)", got, want)
+	}
+}
+
+type repeatByteReader struct {
+	b byte
+	n int
+}
+
+func (r *repeatByteReader) Read(p []byte) (int, error) {
+	if r.n <= 0 {
+		return 0, io.EOF
+	}
+	if len(p) > r.n {
+		p = p[:r.n]
+	}
+	for i := range p {
+		p[i] = r.b
+	}
+	r.n -= len(p)
+	return len(p), nil
+}
+
+func TestJSONLinesDropsOversizedRecordAndKeepsTheNext(t *testing.T) {
+	next := []byte("{\"ok\":true}\n")
+	reader := io.MultiReader(
+		bytes.NewReader([]byte("{\"pad\":\"")),
+		&repeatByteReader{b: 'x', n: maxLine + (256 << 10)},
+		bytes.NewReader([]byte("\"}\n")),
+		bytes.NewReader(next),
+	)
+	var got []string
+	for line := range jsonLines(reader) {
+		got = append(got, string(line))
+	}
+	if len(got) != 1 || got[0] != "{\"ok\":true}" {
+		n := 0
+		if len(got) > 0 {
+			n = len(got[0])
+		}
+		t.Fatalf("kept %d lines, first length %d, want only the following record", len(got), n)
 	}
 }
 
