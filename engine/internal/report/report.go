@@ -18,6 +18,7 @@ import (
 type Granularity string
 
 const (
+	Hourly  Granularity = "hour"
 	Daily   Granularity = "day"
 	Weekly  Granularity = "week"
 	Monthly Granularity = "month"
@@ -132,6 +133,8 @@ type Report struct {
 	// PlanWindows are the agents' own subscription windows, attached by the CLI
 	// for the summary. They come from the agents, not from the turns.
 	PlanWindows []model.PlanWindow `json:"plan_windows,omitempty"`
+	// Previous is the equal-length window just before this one, summary only
+	Previous *Period `json:"previous_period,omitempty"`
 	// RecordedPayments uses the requested window, including days without usage.
 	RecordedPayments *plans.PaymentSummary `json:"recorded_payments,omitempty"`
 
@@ -153,6 +156,30 @@ type Report struct {
 	ImportedUnkeyed    int `json:"imported_unkeyed,omitempty"`
 	MatchedTurns       int `json:"matched_turns"`
 	ScannedTurns       int `json:"scanned_turns"`
+}
+
+type Period struct {
+	From   string  `json:"from"`
+	To     string  `json:"to"`
+	Cost   float64 `json:"cost"`
+	Tokens int64   `json:"tokens"`
+	Turns  int     `json:"turns"`
+}
+
+// PreviousWindow is the equal-length run of days ending the day before from
+func PreviousWindow(from, to string) (string, string, bool) {
+	a, err1 := time.ParseInLocation("2006-01-02", from, time.Local)
+	b, err2 := time.ParseInLocation("2006-01-02", to, time.Local)
+	if err1 != nil || err2 != nil || b.Before(a) {
+		return "", "", false
+	}
+	// count calendar days, not hours, so a DST change can't shorten the window
+	days := 0
+	for d := a; !d.After(b); d = d.AddDate(0, 0, 1) {
+		days++
+	}
+	end := a.AddDate(0, 0, -1)
+	return end.AddDate(0, 0, -(days - 1)).Format("2006-01-02"), end.Format("2006-01-02"), true
 }
 
 // ExcludedOverlap exposes accounting evidence only, without transport endpoints
@@ -494,6 +521,8 @@ func bucketKey(ts time.Time, g Granularity) string {
 	}
 	local := ts.Local()
 	switch g {
+	case Hourly:
+		return local.Format("2006-01-02 15:00")
 	case Monthly:
 		return local.Format("2006-01")
 	case Weekly:

@@ -11,6 +11,7 @@ import (
 type Dimension string
 
 const (
+	DimHour     Dimension = "hour"
 	DimDay      Dimension = "day"
 	DimWeek     Dimension = "week"
 	DimMonth    Dimension = "month"
@@ -22,7 +23,7 @@ const (
 )
 
 var Dimensions = []Dimension{
-	DimDay, DimWeek, DimMonth, DimAgent, DimModel, DimProvider, DimProject, DimSession,
+	DimHour, DimDay, DimWeek, DimMonth, DimAgent, DimModel, DimProvider, DimProject, DimSession,
 }
 
 func ParseDimensions(spec string) ([]Dimension, error) {
@@ -64,6 +65,8 @@ func (d Dimension) Title() string { return strings.ToUpper(string(d)) }
 
 func (d Dimension) keyOf(t model.Turn, c cost.Cost) string {
 	switch d {
+	case DimHour:
+		return bucketKey(t.Timestamp, Hourly)
 	case DimDay:
 		return bucketKey(t.Timestamp, Daily)
 	case DimWeek:

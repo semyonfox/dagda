@@ -15,6 +15,7 @@ type commandSpec struct {
 
 var commands = []commandSpec{
 	{name: "summary", description: "usage overview; default is the last 30 days", report: true},
+	{name: "hourly", description: "usage by hour", report: true},
 	{name: "daily", description: "usage by day", report: true},
 	{name: "weekly", description: "usage by ISO week", report: true},
 	{name: "monthly", description: "usage by month", report: true},
@@ -224,7 +225,11 @@ FILTERS
   --all-time, -a      include all history, including undated records
   --since DATE        include usage on or after DATE (YYYY-MM-DD)
   --until DATE        include usage on or before DATE
+  --last N            the current and N-1 previous periods: weeks for
+                      weekly, months for monthly, days otherwise
                       date bounds cannot be combined with --all-time
+  --timezone ZONE     IANA zone for days and hours, e.g. Europe/Dublin;
+                      default is the system zone
   --agent NAME        repeatable or comma-separated; use dagda agents for names
   --model NAME        repeatable or comma-separated model id
   --project NAME      repeatable path, folder name or printed label
@@ -234,13 +239,14 @@ FILTERS
   --subagents MODE    include (default), only, or exclude
 
 GROUPING
-  --group-by DIMS     comma-separated day, week, month, agent, model,
+  --group-by DIMS     comma-separated hour, day, week, month, agent, model,
                       provider, project, session; none for flat output
 
 OUTPUT
   --json              machine-readable output
   --plain             omit summary charts and the startup spinner
   --compact           abbreviate counts in detailed tables
+  --no-cost           leave dollar figures out of a table, for sharing
   --no-color          disable colour; also honours NO_COLOR
   --help, -h          show this command's help
 

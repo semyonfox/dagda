@@ -329,3 +329,36 @@ func TestCostByAgentSplitsPricedCost(t *testing.T) {
 		t.Fatalf("unpriced model should have no split: %+v", u)
 	}
 }
+
+func TestPreviousWindowMatchesLength(t *testing.T) {
+	for _, tc := range []struct{ from, to, wantFrom, wantTo string }{
+		// 30 days back to back
+		{"2026-12-01", "2026-12-30", "2026-11-01", "2026-11-30"},
+		// 31 days of March reach back over a 28-day February
+		{"2026-03-01", "2026-03-31", "2026-01-29", "2026-02-28"},
+		{"2026-01-01", "2026-01-01", "2025-12-31", "2025-12-31"},
+	} {
+		from, to, ok := PreviousWindow(tc.from, tc.to)
+		if !ok || from != tc.wantFrom || to != tc.wantTo {
+			t.Errorf("%s..%s: got %s..%s %v, want %s..%s", tc.from, tc.to, from, to, ok, tc.wantFrom, tc.wantTo)
+		}
+	}
+	if _, _, ok := PreviousWindow("2026-02-02", "2026-02-01"); ok {
+		t.Error("a reversed window has no previous window")
+	}
+}
+
+func TestHourBucketsAreLocal(t *testing.T) {
+	old := time.Local
+	time.Local = time.FixedZone("UTC+9", 9*3600)
+	t.Cleanup(func() { time.Local = old })
+	turns := []model.Turn{
+		{Key: "a", Agent: "claude", Model: "cheap", Timestamp: time.Date(2026, 9, 1, 14, 59, 0, 0, time.UTC), Usage: model.Usage{Output: 1}},
+		{Key: "b", Agent: "claude", Model: "cheap", Timestamp: time.Date(2026, 9, 1, 15, 0, 0, 0, time.UTC), Usage: model.Usage{Output: 1}},
+	}
+	rep := Build(turns, tbl(), Filter{}, Hourly, 0, nil)
+	// 14:59 UTC is 23:59 on the 1st in UTC+9, and 15:00 is midnight on the 2nd
+	if len(rep.Series) != 2 || rep.Series[0].Key != "2026-09-01 23:00" || rep.Series[1].Key != "2026-09-02 00:00" {
+		t.Fatalf("series = %+v", rep.Series)
+	}
+}

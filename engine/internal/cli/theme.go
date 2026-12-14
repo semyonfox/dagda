@@ -37,7 +37,7 @@ func richColor() bool {
 
 func ansi256(n int) string { return fmt.Sprintf("\x1b[38;5;%dm", n) }
 
-type theme struct{ on bool }
+type theme struct{ on, hideCost bool }
 
 func (t theme) wrap(code, s string) string {
 	if !t.on || s == "" {

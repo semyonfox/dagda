@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `dagda hourly` and `--group-by hour` split usage by local hour.
+- `--last N` covers the current period and the N-1 before it, so
+  `dagda weekly --last 1` is this week and `dagda --last 7` the last seven
+  days.
+- `--timezone Europe/Dublin` sets the zone days and hours are keyed in.
+- `--no-cost` drops dollar figures from a table report, for screenshots.
+- The summary compares its list value with the window of the same length just
+  before it.
+- The unpriced-model warning says where to alias or price the model.
+
 ## 0.7.0 (2026-12-06)
 
 - A forked Codex session no longer bills its parent's history when one
