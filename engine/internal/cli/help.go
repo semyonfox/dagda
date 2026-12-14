@@ -23,6 +23,7 @@ var commands = []commandSpec{
 	{name: "model", aliases: []string{"models"}, description: "usage by model", report: true},
 	{name: "project", aliases: []string{"projects"}, description: "usage by project", report: true},
 	{name: "turns", description: "most expensive calls and cache misses"},
+	{name: "card", description: "a PNG of your usage to share"},
 	{name: "agents", aliases: []string{"providers"}, description: "provider coverage and detected source paths"},
 	{name: "export", description: "write usage records for --import on another machine"},
 	{name: "price", description: "effective-dated rates for one or more models"},
@@ -55,14 +56,14 @@ USAGE
 REPORTS
 `)
 		for _, command := range commands {
-			if command.report || command.name == "turns" {
+			if command.report || command.name == "turns" || command.name == "card" {
 				fmt.Printf("  %-10s %s\n", command.name, command.description)
 			}
 		}
 		fmt.Print("  Timeline and session rows nest by model; model and project stay flat.\n")
 		fmt.Print("\nLOOKUP\n")
 		for _, command := range commands {
-			if !command.report && !command.hook && command.name != "version" && command.name != "export" && command.name != "turns" {
+			if !command.report && !command.hook && command.name != "version" && command.name != "export" && command.name != "turns" && command.name != "card" {
 				fmt.Printf("  %-10s %s\n", command.name, command.description)
 			}
 		}
@@ -158,6 +159,23 @@ EXAMPLES
   dagda turns --last 7
   dagda turns --project dagda --json
   dagda turns -a --jsonl > calls.jsonl
+`)
+	case "card":
+		fmt.Print(`USAGE
+  dagda card [--output FILE.png] [--light] [flags]
+
+Draws a 1200x630 PNG of your usage to post: tokens, list value, sessions,
+cache reads, your busiest day, and your top agents and models. It never shows
+project names, paths or session titles. Defaults to the last 30 days.
+
+FLAGS
+  --output, -o FILE   where to write it; default dagda-card.png
+  --light             light background instead of dark
+  --no-cost           leave dollar figures off and rank by tokens
+` + reportFlagsHelp + `
+EXAMPLES
+  dagda card
+  dagda card -a --no-cost -o all-time.png
 `)
 	case "mcp":
 		fmt.Print(`USAGE

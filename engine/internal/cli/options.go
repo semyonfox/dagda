@@ -146,7 +146,7 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 		now := time.Now()
 		f.From, f.To = lastPeriods(cmd, *last, now), now.Format("2006-01-02")
 	}
-	if cmd == "summary" && !allTime && f.From == "" && f.To == "" {
+	if (cmd == "summary" || cmd == "card") && !allTime && f.From == "" && f.To == "" {
 		now := time.Now()
 		f.From = now.AddDate(0, 0, -29).Format("2006-01-02")
 		f.To = now.Format("2006-01-02")

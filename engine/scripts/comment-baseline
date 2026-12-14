@@ -8,6 +8,8 @@
 8	engine/cmd/pricing-sync/backfill.go
 28	engine/cmd/pricing-sync/main.go
 5	engine/cmd/pricing-sync/main_test.go
+10	engine/internal/card/card.go
+1	engine/internal/cli/card.go
 1	engine/internal/cli/cli.go
 2	engine/internal/cli/cli_test.go
 5	engine/internal/cli/cursor_integration_test.go
