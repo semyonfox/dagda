@@ -42,7 +42,7 @@
 2	engine/internal/ingest/cache_codec.go
 8	engine/internal/ingest/cache_test.go
 1	engine/internal/ingest/catalog_test.go
-15	engine/internal/ingest/claude.go
+17	engine/internal/ingest/claude.go
 5	engine/internal/ingest/claude_billing_test.go
 1	engine/internal/ingest/claude_roots_test.go
 2	engine/internal/ingest/cline_cli.go
@@ -96,7 +96,9 @@
 3	engine/internal/ingest/warp.go
 3	engine/internal/ingest/zerostack.go
 2	engine/internal/model/source.go
-25	engine/internal/model/types.go
+26	engine/internal/model/types.go
+7	engine/internal/otlp/otlp.go
+2	engine/internal/otlp/otlp_test.go
 2	engine/internal/plans/payments.go
 3	engine/internal/plans/plans.go
 7	engine/internal/plans/plans_test.go

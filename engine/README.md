@@ -83,6 +83,24 @@ by default. Report filters apply. `--light` swaps the dark background,
 `--no-cost` drops dollar figures and ranks by tokens, and `-o FILE.png` names
 the file. The card never shows project names, paths or session titles.
 
+## Branches
+
+Claude Code records the git branch of every call and Codex the branch a
+session started on. `--group-by branch` splits a report by it, as in
+`dagda project dagda --group-by branch`, and per-call JSON carries `branch`.
+A detached checkout records no branch. Other agents don't record one yet.
+
+## OpenTelemetry
+
+`dagda turns --otlp http://127.0.0.1:4318` sends every matched call as an
+OpenTelemetry log record over OTLP/HTTP JSON, with `service.name=dagda`,
+`event.name=dagda.call`, `gen_ai.request.model`, token counts,
+`dagda.list_cost_usd` (absent on an unpriced call, which has
+`dagda.unpriced`), agent, session, project and branch. A base URL gets
+`/v1/logs` appended. Loki drops a call sent twice with the same content, but
+other backends may not, and many refuse old timestamps, so send recent ranges
+with `--since` or `--last`.
+
 ## MCP server
 
 `dagda mcp` serves read-only tools to a coding agent over stdio:
@@ -109,7 +127,7 @@ codex mcp add dagda -- dagda mcp
 --session ID            session id or id prefix; repeatable
 --subagents MODE        include (default) | only | exclude
 --group-by DIMS         nested detailed reports: hour, day, week, month, agent,
-                        model, provider, project, session; "none" for flat
+                        model, provider, project, branch, session; "none" for flat
 --compact               abbreviated counts in detailed tables
 --no-cost               leave dollar figures out of a table, for sharing
 --verbose               scan, cache and deduplication diagnostics

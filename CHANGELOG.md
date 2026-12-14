@@ -16,6 +16,10 @@
   before each one.
 - `dagda turns --jsonl` writes every call as a JSON line.
 - `dagda mcp` lets a coding agent query usage through read-only MCP tools.
+- `--group-by branch` splits usage by the git branch Claude Code and Codex
+  record.
+- `dagda turns --otlp URL` sends every call to an OpenTelemetry collector as
+  a log record.
 - Session reports show the T3 Code thread title of Claude and Codex
   sessions, as `title` in JSON.
 - `dagda export` records each project's origin URL, without credentials, so

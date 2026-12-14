@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	scanCacheVersion = 4
+	scanCacheVersion = 5
 	maxScanCacheSize = 256 << 20
 )
 

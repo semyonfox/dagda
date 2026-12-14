@@ -272,7 +272,7 @@ func schema(extra map[string]any, required ...string) map[string]any {
 var reportKinds = []string{"summary", "hourly", "daily", "weekly", "monthly", "session", "model", "project"}
 
 func mcpTools() []mcpTool {
-	dims := []string{"hour", "day", "week", "month", "agent", "model", "provider", "project", "session"}
+	dims := []string{"hour", "day", "week", "month", "agent", "model", "provider", "project", "branch", "session"}
 	return []mcpTool{
 		{
 			Name:  "usage_report",

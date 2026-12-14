@@ -92,8 +92,11 @@ type codexRecord struct {
 		ParentThreadID string `json:"parent_thread_id"`
 		ThreadSource   string `json:"thread_source"`
 		CWD            string `json:"cwd"`
-		Model          string `json:"model"`
-		ModelProvider  string `json:"model_provider"`
+		Git            *struct {
+			Branch string `json:"branch"`
+		} `json:"git"`
+		Model         string `json:"model"`
+		ModelProvider string `json:"model_provider"`
 
 		Arguments string `json:"arguments"`
 		Input     string `json:"input"`
@@ -327,6 +330,7 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 	var (
 		sessionID string
 		project   string
+		branch    string
 		modelID   string
 		provider  string
 		forked    bool
@@ -342,6 +346,9 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 			if sessionID == "" {
 				sessionID = cmp.Or(r.Payload.ID, r.Payload.SessionID)
 				project = r.Payload.CWD
+				if r.Payload.Git != nil {
+					branch = gitBranch(r.Payload.Git.Branch)
+				}
 				provider = r.Payload.ModelProvider
 				if r.Payload.Model != "" {
 					modelID = r.Payload.Model
@@ -404,6 +411,7 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 			Model:           modelID,
 			Provider:        provider,
 			Project:         project,
+			Branch:          branch,
 			CommandDir:      r.commandDir,
 			Usage:           usage,
 			Subagent:        subagent,
