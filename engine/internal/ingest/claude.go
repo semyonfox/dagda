@@ -99,6 +99,7 @@ type claudeRecord struct {
 	RequestID   string `json:"requestId"`
 	SessionID   string `json:"sessionId"`
 	CWD         string `json:"cwd"`
+	GitBranch   string `json:"gitBranch"`
 	IsSidechain bool   `json:"isSidechain"`
 	Message     struct {
 		ID      string          `json:"id"`
@@ -276,6 +277,7 @@ func (c *Claude) scanFile(path string, subagent bool) []model.Turn {
 			// provider a groupable dimension and lets provider-keyed pricing hit.
 			Provider:    "anthropic",
 			Project:     r.CWD,
+			Branch:      gitBranch(r.GitBranch),
 			CommandDir:  claudeCommandDir(r.Message.Content, home),
 			Usage:       usage,
 			ServiceTier: u.ServiceTier,
@@ -351,4 +353,14 @@ func parseTime(s string) time.Time {
 		return t
 	}
 	return time.Time{}
+}
+
+// gitBranch drops the HEAD an agent records for a detached checkout, which
+// names no branch
+func gitBranch(name string) string {
+	name = strings.TrimSpace(name)
+	if name == "HEAD" {
+		return ""
+	}
+	return name
 }

@@ -14,7 +14,7 @@ func identityKey(kind string, parts ...string) string {
 
 // ADR-0002
 func codexStructured(records []codexRecord) ([]codexRecord, []model.Turn) {
-	var ownID, modelID, provider, project, activeTurn string
+	var ownID, modelID, provider, project, branch, activeTurn string
 	var subagent bool
 	segment := 0
 	segments := make([]int, len(records))
@@ -25,6 +25,9 @@ func codexStructured(records []codexRecord) ([]codexRecord, []model.Turn) {
 		if r.Type == "session_meta" && ownID == "" {
 			ownID = cmp.Or(p.ID, p.SessionID)
 			modelID, provider, project = p.Model, p.ModelProvider, p.CWD
+			if p.Git != nil {
+				branch = gitBranch(p.Git.Branch)
+			}
 			subagent = p.ThreadSource == "subagent"
 		}
 		if r.Type == "turn_context" || (r.Type == "event_msg" && (p.Type == "task_started" || p.Type == "turn_started")) {
@@ -64,7 +67,7 @@ func codexStructured(records []codexRecord) ([]codexRecord, []model.Turn) {
 		exact = append(exact, model.Turn{
 			Key:       identityKey("codex-response", p.ThreadID, p.ResponseID),
 			SessionID: ownID, Agent: model.AgentCodex, Timestamp: ts,
-			Model: modelID, Provider: provider, Project: project, CommandDir: r.commandDir,
+			Model: modelID, Provider: provider, Project: project, Branch: branch, CommandDir: r.commandDir,
 			Usage: u, Subagent: subagent, ServiceTier: r.tier,
 		})
 	}

@@ -63,6 +63,7 @@ func encodeCacheRecord(record scanCacheRecord) ([]byte, error) {
 		e.string(t.Project)
 		e.string(t.CommandDir)
 		e.string(t.ProjectRemote)
+		e.string(t.Branch)
 		u := t.Usage
 		for _, v := range [...]int64{u.Input, u.Output, u.CacheRead, u.CacheWrite, u.CacheWrite1h, u.Reasoning, u.ContextTokens, u.Unclassified} {
 			e.int(v)
@@ -175,6 +176,7 @@ func decodeCacheRecord(raw []byte) (scanCacheRecord, error) {
 		t.Project = d.string()
 		t.CommandDir = d.string()
 		t.ProjectRemote = d.string()
+		t.Branch = d.string()
 		u := &t.Usage
 		for _, v := range [...]*int64{&u.Input, &u.Output, &u.CacheRead, &u.CacheWrite, &u.CacheWrite1h, &u.Reasoning, &u.ContextTokens, &u.Unclassified} {
 			*v = d.int()

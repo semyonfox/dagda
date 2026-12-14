@@ -131,7 +131,9 @@ type Turn struct {
 	// ProjectRemote is the project's normalised origin URL, set by an export
 	// so another machine can match its own clone
 	ProjectRemote string `json:"project_remote,omitempty"`
-	Usage         Usage  `json:"usage"`
+	// Branch is the git branch the agent recorded for the call
+	Branch string `json:"branch,omitempty"`
+	Usage  Usage  `json:"usage"`
 
 	RuntimeAgent     Agent  `json:"runtime_agent,omitempty"`
 	RuntimeSessionID string `json:"runtime_session_id,omitempty"`

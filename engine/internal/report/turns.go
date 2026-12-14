@@ -23,6 +23,7 @@ type TurnRow struct {
 	SessionID string      `json:"session_id"`
 	Model     string      `json:"model"`
 	Project   string      `json:"project,omitempty"`
+	Branch    string      `json:"branch,omitempty"`
 	Usage     model.Usage `json:"usage"`
 	Cost      float64     `json:"cost"`
 }
@@ -125,7 +126,7 @@ func Calls(turns []model.Turn, tbl *pricing.Table, f Filter, lineage model.Proje
 func row(t model.Turn, c cost.Cost) TurnRow {
 	return TurnRow{
 		Timestamp: t.Timestamp, Agent: t.Agent, SessionID: t.SessionID,
-		Model: displayModel(t, c), Project: t.Project, Usage: t.Usage, Cost: c.USD,
+		Model: displayModel(t, c), Project: t.Project, Branch: t.Branch, Usage: t.Usage, Cost: c.USD,
 	}
 }
 

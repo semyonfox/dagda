@@ -19,11 +19,12 @@ const (
 	DimModel    Dimension = "model"
 	DimProvider Dimension = "provider"
 	DimProject  Dimension = "project"
+	DimBranch   Dimension = "branch"
 	DimSession  Dimension = "session"
 )
 
 var Dimensions = []Dimension{
-	DimHour, DimDay, DimWeek, DimMonth, DimAgent, DimModel, DimProvider, DimProject, DimSession,
+	DimHour, DimDay, DimWeek, DimMonth, DimAgent, DimModel, DimProvider, DimProject, DimBranch, DimSession,
 }
 
 func ParseDimensions(spec string) ([]Dimension, error) {
@@ -84,6 +85,8 @@ func (d Dimension) keyOf(t model.Turn, c cost.Cost) string {
 		return t.Provider
 	case DimProject:
 		return t.Project
+	case DimBranch:
+		return t.Branch
 	case DimSession:
 		return t.SessionID
 	}

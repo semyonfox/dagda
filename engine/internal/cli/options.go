@@ -17,6 +17,7 @@ type reportOptions struct {
 	limit         int
 	asJSON        bool
 	jsonl         bool
+	otlp          string
 	plainOutput   bool
 	noColor       bool
 	verbose       bool
@@ -45,6 +46,7 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	fs.BoolVar(&opts.plainOutput, "plain", false, "")
 	fs.BoolVar(&opts.asJSON, "json", false, "")
 	fs.BoolVar(&opts.jsonl, "jsonl", false, "")
+	fs.StringVar(&opts.otlp, "otlp", "", "")
 	fs.IntVar(&opts.limit, "limit", 0, "")
 	fs.BoolVar(&opts.noColor, "no-color", false, "")
 	fs.BoolVar(&opts.verbose, "verbose", false, "")
@@ -81,6 +83,9 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	}
 	if opts.limit < 0 {
 		return opts, fmt.Errorf("--limit must not be negative")
+	}
+	if opts.otlp != "" && (cmd != "turns" || opts.jsonl || opts.asJSON) {
+		return opts, fmt.Errorf("--otlp is for dagda turns on its own; it sends every call instead of printing")
 	}
 	if opts.jsonl && cmd != "turns" {
 		return opts, fmt.Errorf("--jsonl is for dagda turns, which writes one line per call")

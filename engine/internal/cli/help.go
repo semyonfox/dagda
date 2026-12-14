@@ -155,10 +155,19 @@ Both lists show 10 rows by default; the miss count and extra cost cover all.
 --jsonl writes every matched call instead, one JSON object per line, for jq,
 DuckDB or a log pipeline. An unpriced call has "unpriced": true and cost 0.
 
+--otlp URL sends every matched call as an OpenTelemetry log record over
+OTLP/HTTP JSON to a collector, such as http://127.0.0.1:4318. Records carry
+service.name=dagda, tokens, list cost, model, agent, session, project and
+branch. This is the one report that sends usage off the machine, and only
+to the URL given. Sending a range twice sends its calls twice; Loki drops
+exact repeats, other backends may not. Many backends refuse old timestamps,
+so pair it with --since or --last.
+
 EXAMPLES
   dagda turns --last 7
   dagda turns --project dagda --json
   dagda turns -a --jsonl > calls.jsonl
+  dagda turns --last 1 --otlp http://127.0.0.1:4318
 `)
 	case "card":
 		fmt.Print(`USAGE
@@ -298,7 +307,7 @@ FILTERS
 
 GROUPING
   --group-by DIMS     comma-separated hour, day, week, month, agent, model,
-                      provider, project, session; none for flat output
+                      provider, project, branch, session; none for flat
 
 OUTPUT
   --json              machine-readable output

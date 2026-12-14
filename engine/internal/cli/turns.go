@@ -11,6 +11,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/semyonfox/dagda/engine/internal/otlp"
 	"github.com/semyonfox/dagda/engine/internal/report"
 )
 
@@ -39,6 +40,12 @@ func cmdTurns(args []string) int {
 	if opts.jsonl {
 		progress.Stop()
 		return writeCalls(data, opts)
+	}
+	if opts.otlp != "" {
+		progress.Update("Sending calls...")
+		code := sendCalls(ctx, data, opts)
+		progress.Stop()
+		return code
 	}
 	progress.Update("Comparing calls...")
 	rep := report.Turns(data.res.Turns, data.tbl, opts.filter, data.lineage, opts.limit)
@@ -80,6 +87,37 @@ func writeCalls(data *collected, opts reportOptions) int {
 		fmt.Fprintf(os.Stderr, "dagda: %v\n", encErr)
 		return 1
 	}
+	return 0
+}
+
+func sendCalls(ctx context.Context, data *collected, opts reportOptions) int {
+	exp, err := otlp.New(opts.otlp, version())
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
+		return 2
+	}
+	for _, e := range data.warnings(data.res) {
+		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", e)
+	}
+	var sendErr error
+	matches := report.Calls(data.res.Turns, data.tbl, opts.filter, data.lineage, func(c report.Call) {
+		if sendErr == nil {
+			sendErr = exp.Add(ctx, c)
+		}
+	})
+	printFilterMatches(matches)
+	if sendErr == nil {
+		sendErr = exp.Flush(ctx)
+	}
+	if sendErr != nil {
+		fmt.Fprintf(os.Stderr, "dagda: %v (%s sent before it)\n", sendErr, humanInt(exp.Sent))
+		return 1
+	}
+	msg := fmt.Sprintf("dagda: sent %s calls to %s", humanInt(exp.Sent), opts.otlp)
+	if exp.Undated > 0 {
+		msg += fmt.Sprintf("; %s undated calls left out", humanInt(exp.Undated))
+	}
+	fmt.Fprintln(os.Stderr, msg)
 	return 0
 }
 
