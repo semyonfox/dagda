@@ -14,9 +14,11 @@ hourly | daily | weekly | monthly usage over time
 session                 usage by session
 model                   usage by model
 project                 usage by project
+turns                   most expensive calls and cache misses; --jsonl for every call
 agents [NAME ...]       provider coverage and detected source paths
 price MODEL [MODEL ...] effective-dated API list rates
 export                  usage records for --import on another machine
+mcp                     MCP server on stdio for coding agents
 version                 build version
 ```
 
@@ -56,6 +58,33 @@ user cache directory, and environment variables use the `DAGDA_` prefix.
 `make build` from the repository root builds `dist/dagda`. To install with Go,
 run `go install ./cmd/dagda` from `engine/`. The generated npm launcher package
 exposes the same command.
+
+## Calls and cache misses
+
+`dagda turns` ranks single calls by list cost, then lists cache misses: calls
+in one session and model that sent most of the previous prompt again instead
+of reading it from cache. Its EXTRA column is what the call cost above the same
+tokens at the cache-read rate, and IDLE is the gap before it, usually the
+reason the cache expired. A miss needs at least 20,000 cached tokens before it
+and has to re-send at least half of the previous prompt while the prompt stays
+at least 80% as large, which keeps compaction out. Subagent calls share their
+parent's session id but not its prompt, so they are ranked but not checked.
+
+`dagda turns --jsonl` writes every matched call as one JSON object per line
+with its tokens, list cost and billing route, for `jq`, DuckDB or a log
+pipeline. Unpriced calls carry `"unpriced": true`.
+
+## MCP server
+
+`dagda mcp` serves read-only tools to a coding agent over stdio:
+`usage_report`, `expensive_calls`, `list_agents` and `model_price`. Each call
+runs dagda once with `--json`, so an answer matches the command line, and long
+lists are capped at 25 rows unless the call sets `limit`.
+
+```sh
+claude mcp add dagda -- dagda mcp
+codex mcp add dagda -- dagda mcp
+```
 
 ## Filters and output
 

@@ -325,60 +325,7 @@ func BuildWithProjectLineage(turns []model.Turn, tbl *pricing.Table, f Filter, g
 	unpricedReasons := map[string]struct{}{}
 	totals := newAcc(nil, false)
 	billing := map[string]float64{}
-	projects := newProjectCatalog(turns, lineage)
-	var projectMatches, modelMatches []FilterMatch
-	f, projectMatches = projects.resolveProjects(f)
-	f, modelMatches = resolveModels(f, turns, tbl)
-	rep.FilterMatches = append(projectMatches, modelMatches...)
-	type runtimeSource struct {
-		agent   model.Agent
-		session string
-	}
-	matchedNative := make(map[runtimeSource]bool)
-	linkedAgents := make(map[model.Agent]bool)
-	for _, t := range turns {
-		if t.RuntimeAgent != "" && t.RuntimeSessionID != "" {
-			linkedAgents[t.RuntimeAgent] = true
-		}
-	}
-	for _, t := range turns {
-		if !linkedAgents[t.Agent] || t.SessionID == "" || t.RuntimeSessionID != "" || t.Usage.IsZero() || t.ExcludedReason != "" {
-			continue
-		}
-		c := cost.Of(t, tbl)
-		if !f.match(t, c.Model, projects.ref(t)) {
-			continue
-		}
-		matchedNative[runtimeSource{t.Agent, t.SessionID}] = true
-	}
-
-	for _, t := range turns {
-		c := cost.Of(t, tbl)
-		project := projects.ref(t)
-		if !f.match(t, c.Model, project) {
-			continue
-		}
-		if t.RuntimeAgent != "" && t.RuntimeSessionID != "" {
-			reason := runtimeOverlapReason(t)
-			if t.ExcludedReason == "" || t.ExcludedReason == reason {
-				if matchedNative[runtimeSource{t.RuntimeAgent, t.RuntimeSessionID}] {
-					t.ExcludedReason = reason
-				} else {
-					t.ExcludedReason = ""
-				}
-			}
-		}
-		if t.ExcludedReason != "" {
-			rep.ExcludedOverlaps = append(rep.ExcludedOverlaps, ExcludedOverlap{
-				Agent: t.Agent, SessionID: t.SessionID, Model: t.Model, Timestamp: t.Timestamp,
-				Usage: t.Usage, RuntimeAgent: t.RuntimeAgent, RuntimeSessionID: t.RuntimeSessionID, ExcludedReason: t.ExcludedReason,
-			})
-			continue
-		}
-		rawProject := project.raw
-		// Keep the recorded path for JSON audit trails while every aggregation
-		// path uses the same canonical project-family key.
-		t.Project = project.key
+	sel := selectTurns(turns, tbl, f, lineage, func(t model.Turn, c cost.Cost, rawProject string) {
 		rep.MatchedTurns++
 		if t.Credits != nil && *t.Credits >= 0 && !math.IsInf(*t.Credits, 0) && !math.IsNaN(*t.Credits) {
 			if rep.Totals.CreditsByAgent == nil {
@@ -423,7 +370,9 @@ func BuildWithProjectLineage(turns []model.Turn, tbl *pricing.Table, f Filter, g
 		if t.SessionID != "" {
 			addTo(bySession, string(t.Agent)+":"+t.SessionID, t, c, groupBy, rawProject, false)
 		}
-	}
+	})
+	rep.FilterMatches, rep.ExcludedOverlaps = sel.matches, sel.excluded
+	projects := sel.projects
 
 	rep.Totals.Usage = totals.usage
 	rep.Totals.Cost = totals.cost
@@ -456,6 +405,76 @@ func BuildWithProjectLineage(turns []model.Turn, tbl *pricing.Table, f Filter, g
 	// reader actually sees rather than by their full path.
 	slices.SortFunc(rep.ByProject, compareBuckets)
 	return rep
+}
+
+type selection struct {
+	projects *projectCatalog
+	matches  []FilterMatch
+	excluded []ExcludedOverlap
+}
+
+// selectTurns calls visit for every turn the filters keep, priced, with its
+// project resolved to the canonical family key. Overlapping runtime records
+// are left out and returned for audit
+func selectTurns(turns []model.Turn, tbl *pricing.Table, f Filter, lineage model.ProjectLineage, visit func(t model.Turn, c cost.Cost, rawProject string)) selection {
+	var sel selection
+	sel.projects = newProjectCatalog(turns, lineage)
+	var projectMatches, modelMatches []FilterMatch
+	f, projectMatches = sel.projects.resolveProjects(f)
+	f, modelMatches = resolveModels(f, turns, tbl)
+	sel.matches = append(projectMatches, modelMatches...)
+	type runtimeSource struct {
+		agent   model.Agent
+		session string
+	}
+	matchedNative := make(map[runtimeSource]bool)
+	linkedAgents := make(map[model.Agent]bool)
+	for _, t := range turns {
+		if t.RuntimeAgent != "" && t.RuntimeSessionID != "" {
+			linkedAgents[t.RuntimeAgent] = true
+		}
+	}
+	for _, t := range turns {
+		if !linkedAgents[t.Agent] || t.SessionID == "" || t.RuntimeSessionID != "" || t.Usage.IsZero() || t.ExcludedReason != "" {
+			continue
+		}
+		c := cost.Of(t, tbl)
+		if !f.match(t, c.Model, sel.projects.ref(t)) {
+			continue
+		}
+		matchedNative[runtimeSource{t.Agent, t.SessionID}] = true
+	}
+
+	for _, t := range turns {
+		c := cost.Of(t, tbl)
+		project := sel.projects.ref(t)
+		if !f.match(t, c.Model, project) {
+			continue
+		}
+		if t.RuntimeAgent != "" && t.RuntimeSessionID != "" {
+			reason := runtimeOverlapReason(t)
+			if t.ExcludedReason == "" || t.ExcludedReason == reason {
+				if matchedNative[runtimeSource{t.RuntimeAgent, t.RuntimeSessionID}] {
+					t.ExcludedReason = reason
+				} else {
+					t.ExcludedReason = ""
+				}
+			}
+		}
+		if t.ExcludedReason != "" {
+			sel.excluded = append(sel.excluded, ExcludedOverlap{
+				Agent: t.Agent, SessionID: t.SessionID, Model: t.Model, Timestamp: t.Timestamp,
+				Usage: t.Usage, RuntimeAgent: t.RuntimeAgent, RuntimeSessionID: t.RuntimeSessionID, ExcludedReason: t.ExcludedReason,
+			})
+			continue
+		}
+		rawProject := project.raw
+		// Keep the recorded path for JSON audit trails while every aggregation
+		// path uses the same canonical project-family key.
+		t.Project = project.key
+		visit(t, c, rawProject)
+	}
+	return sel
 }
 
 func runtimeOverlapReason(t model.Turn) string {

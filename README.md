@@ -49,6 +49,7 @@ dagda                               # last 30 days: totals, daily cost, top mode
 dagda daily --group-by agent,model  # every day, split by agent and model
 dagda project dagda                 # one project, cost per model
 dagda agents --installed            # which agents were found, and where
+dagda turns --last 7                # priciest calls and cache misses this week
 dagda -a --json                     # all history as JSON for your own scripts
 ```
 

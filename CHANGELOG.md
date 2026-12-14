@@ -11,6 +11,11 @@
 - The summary compares its list value with the window of the same length just
   before it.
 - The unpriced-model warning says where to alias or price the model.
+- `dagda turns` lists the most expensive calls and the cache misses that
+  re-sent a long prompt at full price, with the extra cost and the idle gap
+  before each one.
+- `dagda turns --jsonl` writes every call as a JSON line.
+- `dagda mcp` lets a coding agent query usage through read-only MCP tools.
 
 ## 0.7.0 (2026-12-06)
 

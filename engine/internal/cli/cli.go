@@ -62,6 +62,10 @@ func Main(args []string) int {
 		return cmdExport(rest)
 	case "price":
 		return cmdPrice(rest)
+	case "turns":
+		return cmdTurns(rest)
+	case "mcp":
+		return cmdMCP(rest)
 	case "statusline":
 		return cmdStatusline(rest)
 	case "version":
