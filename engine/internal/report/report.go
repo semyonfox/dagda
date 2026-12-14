@@ -106,7 +106,9 @@ type Bucket struct {
 	Key              string `json:"key"`
 	// Label is the collision-safe terminal name for a project bucket. Key stays
 	// the stable machine-facing group identity.
-	Label        string      `json:"label,omitempty"`
+	Label string `json:"label,omitempty"`
+	// Title is the session's name in the host that ran it, such as T3 Code
+	Title        string      `json:"title,omitempty"`
 	ProjectPaths []string    `json:"project_paths,omitempty"`
 	Usage        model.Usage `json:"usage"`
 	Cost         float64     `json:"cost"`
@@ -401,6 +403,10 @@ func BuildWithProjectLineage(turns []model.Turn, tbl *pricing.Table, f Filter, g
 	projects.decorate(rep.ByModel, false, groupBy)
 	projects.decorate(rep.ByProject, true, groupBy)
 	projects.decorate(rep.Sessions, false, groupBy)
+	for i, b := range rep.Sessions {
+		agent, id, _ := strings.Cut(b.Key, ":")
+		rep.Sessions[i].Title = lineage.SessionTitles[model.ProjectSession{Agent: model.Agent(agent), SessionID: id}]
+	}
 	// Re-sort now that labels exist, so equal-cost projects order by what the
 	// reader actually sees rather than by their full path.
 	slices.SortFunc(rep.ByProject, compareBuckets)

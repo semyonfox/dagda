@@ -36,6 +36,8 @@ type ProjectLineage struct {
 	// MovedRoots maps a project's earlier workspace root to its current one,
 	// for repos the host recorded as moved or renamed.
 	MovedRoots map[string]string
+	// SessionTitles are the names a host such as T3 Code gave its threads
+	SessionTitles map[ProjectSession]string
 }
 
 type Usage struct {
@@ -126,7 +128,10 @@ type Turn struct {
 	Project string `json:"project,omitempty"`
 	// use a verified tool worktree only when the recorded session directory has no repo
 	CommandDir string `json:"command_dir,omitempty"`
-	Usage      Usage  `json:"usage"`
+	// ProjectRemote is the project's normalised origin URL, set by an export
+	// so another machine can match its own clone
+	ProjectRemote string `json:"project_remote,omitempty"`
+	Usage         Usage  `json:"usage"`
 
 	RuntimeAgent     Agent  `json:"runtime_agent,omitempty"`
 	RuntimeSessionID string `json:"runtime_session_id,omitempty"`

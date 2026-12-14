@@ -16,6 +16,11 @@
   before each one.
 - `dagda turns --jsonl` writes every call as a JSON line.
 - `dagda mcp` lets a coding agent query usage through read-only MCP tools.
+- Session reports show the T3 Code thread title of Claude and Codex
+  sessions, as `title` in JSON.
+- `dagda export` records each project's origin URL, without credentials, so
+  an import joins usage from a clone at a different path on the other machine.
+  The scan cache format changed, so the first report after updating rebuilds it.
 
 ## 0.7.0 (2026-12-06)
 

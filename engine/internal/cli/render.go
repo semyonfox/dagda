@@ -78,6 +78,10 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 	if cmd == "model" {
 		cols[0].shorten = shortModelName
 	}
+	showTitles := cmd == "session" && slices.ContainsFunc(rows, func(b report.Bucket) bool { return b.Title != "" })
+	if showTitles {
+		cols = append(cols, column{title: "TITLE", align: alignLeft, max: 40})
+	}
 	showDates := cmd == "model"
 	if showDates {
 		cols = append(cols, column{title: "FIRST USED", align: alignLeft}, column{title: "LAST USED", align: alignLeft})
@@ -115,7 +119,7 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 		// Blank line between groups, but only when a group spans several lines;
 		// separating single-line rows would just double the report's length.
 		spaced := i > 0 && nDims > 0 && len(r.Breakdown) > 0
-		emitGroup(t, th, r, rowLabel(cmd, r), 0, nDims, showModels, showDates, fmtNum, spaced)
+		emitGroup(t, th, r, rowLabel(cmd, r), 0, nDims, showModels, showTitles, showDates, fmtNum, spaced)
 	}
 	if len(rows) > 1 {
 		var tot report.Bucket
@@ -126,6 +130,9 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 			tot.Unpriced += r.Unpriced
 		}
 		cells := []cell{styled("Total", th.strong)}
+		if showTitles {
+			cells = append(cells, plain(""))
+		}
 		if showDates {
 			cells = append(cells, plain(""), plain(""))
 		}
@@ -144,13 +151,20 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 	summary(w, th, rep, truncated, verbose, charges)
 }
 
-func emitGroup(t *table, th theme, b report.Bucket, topLabel string, depth, nDims int, showModels, showDates bool, fmtNum func(int64) string, spaced bool) {
-	cells := make([]cell, 0, nDims+8)
+func emitGroup(t *table, th theme, b report.Bucket, topLabel string, depth, nDims int, showModels, showTitles, showDates bool, fmtNum func(int64) string, spaced bool) {
+	cells := make([]cell, 0, nDims+9)
 
 	if depth == 0 {
 		cells = append(cells, styled(topLabel, th.strong))
 	} else {
 		cells = append(cells, plain(""))
+	}
+	if showTitles {
+		title := ""
+		if depth == 0 {
+			title = terminalLabel(b.Title)
+		}
+		cells = append(cells, plain(title))
 	}
 	if showDates {
 		cells = append(cells, styled(cmp.Or(b.FirstUsed, "—"), th.dim), styled(cmp.Or(b.LastUsed, "—"), th.dim))
@@ -193,7 +207,7 @@ func emitGroup(t *table, th theme, b report.Bucket, topLabel string, depth, nDim
 	}
 
 	for _, sub := range b.Breakdown {
-		emitGroup(t, th, sub, "", depth+1, nDims, showModels, showDates, fmtNum, false)
+		emitGroup(t, th, sub, "", depth+1, nDims, showModels, showTitles, showDates, fmtNum, false)
 	}
 }
 

@@ -1,6 +1,7 @@
 package report
 
 import (
+	"cmp"
 	"io"
 	"os"
 	"path"
@@ -26,12 +27,15 @@ type projectCatalog struct {
 	persistedRoots []projectRootMapping
 	movedRoots     []projectRootMapping
 	home           string
+	// remoteRoots maps a normalised origin URL to the local checkout of it
+	remoteRoots map[string]string
 }
 
 type projectLookup struct {
 	raw         string
 	commandDir  string
 	sessionRoot string
+	remote      string
 }
 
 // maxMoveHops bounds chained moves such as Windows to Linux to a new folder.
@@ -53,6 +57,23 @@ func newProjectCatalog(turns []model.Turn, lineage model.ProjectLineage) *projec
 	if home, err := os.UserHomeDir(); err == nil {
 		c.home = normalizeProjectPath(home)
 	}
+	// local calls first, so an imported call can find a checkout of its
+	// repository here
+	c.remoteRoots = map[string]string{}
+	checked := map[string]bool{}
+	for _, t := range turns {
+		if t.ProjectRemote != "" {
+			continue
+		}
+		key := c.ref(t).key
+		if checked[key] {
+			continue
+		}
+		checked[key] = true
+		if remote := originRemote(key); remote != "" && c.remoteRoots[remote] == "" {
+			c.remoteRoots[remote] = key
+		}
+	}
 	for _, t := range turns {
 		c.ref(t)
 	}
@@ -63,7 +84,7 @@ func newProjectCatalog(turns []model.Turn, lineage model.ProjectLineage) *projec
 func (c *projectCatalog) ref(turn model.Turn) projectRef {
 	session := model.ProjectSession{Agent: turn.Agent, SessionID: turn.SessionID}
 	sessionRoot := c.sessionRoots[session]
-	lookup := projectLookup{raw: turn.Project, commandDir: turn.CommandDir, sessionRoot: sessionRoot}
+	lookup := projectLookup{raw: turn.Project, commandDir: turn.CommandDir, sessionRoot: sessionRoot, remote: turn.ProjectRemote}
 	if ref, ok := c.byTurn[lookup]; ok {
 		return ref
 	}
@@ -77,6 +98,10 @@ func (c *projectCatalog) ref(turn model.Turn) projectRef {
 		ref.key = root
 	} else if commandRoot, ok := c.resolve(normalizeProjectPath(turn.CommandDir)); ok {
 		ref.key, ref.raw = commandRoot, turn.CommandDir
+	} else if turn.ProjectRemote != "" {
+		// another machine's checkout: join this machine's clone of the same
+		// repository, or group under the repository itself
+		ref.key = cmp.Or(c.remoteRoots[turn.ProjectRemote], turn.ProjectRemote)
 	} else if root != "" {
 		ref.key = root
 	} else if normalized == "" {

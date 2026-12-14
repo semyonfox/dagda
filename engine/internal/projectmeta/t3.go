@@ -132,7 +132,83 @@ func loadT3ProjectLineage(ctx context.Context, dbPath string) (model.ProjectLine
 		return lineage, err
 	}
 	lineage.MovedRoots = movedRoots
+
+	titles, err := readT3SessionTitles(ctx, db)
+	if err != nil {
+		return lineage, err
+	}
+	lineage.SessionTitles = titles
 	return lineage, nil
+}
+
+// v2 provider threads name the agent's own session id in nativeThreadRef.
+// Older databases only have the runtime row an agent resumes from, where
+// Codex calls it threadId and Claude resume. Other adapters' ids aren't
+// matched against their logs yet, so they get no title rather than a wrong one
+const t3ProviderThreadTitlesQuery = `
+SELECT pt.provider,
+  CASE WHEN json_valid(pt.payload_json) THEN json_extract(pt.payload_json, '$.nativeThreadRef.nativeId') END,
+  COALESCE(v2.title, threads.title)
+FROM orchestration_v2_projection_provider_threads AS pt
+LEFT JOIN orchestration_v2_projection_threads AS v2 ON v2.thread_id = pt.thread_id
+LEFT JOIN projection_threads AS threads ON threads.thread_id = pt.thread_id
+WHERE pt.provider IN ('codex', 'claudeAgent')
+`
+
+const t3RuntimeTitlesQuery = `
+SELECT runtime.adapter_key,
+  CASE WHEN json_valid(runtime.resume_cursor_json) THEN COALESCE(
+    json_extract(runtime.resume_cursor_json, '$.resume'),
+    json_extract(runtime.resume_cursor_json, '$.threadId')) END,
+  threads.title
+FROM provider_session_runtime AS runtime
+LEFT JOIN projection_threads AS threads ON threads.thread_id = runtime.thread_id
+WHERE runtime.adapter_key IN ('codex', 'claudeAgent')
+`
+
+func readT3SessionTitles(ctx context.Context, db *sql.DB) (map[model.ProjectSession]string, error) {
+	query := ""
+	if ok, err := hasColumns(ctx, db, "orchestration_v2_projection_provider_threads", "provider", "payload_json", "thread_id"); err != nil {
+		return nil, err
+	} else if ok {
+		if ok, err := hasColumns(ctx, db, "orchestration_v2_projection_threads", "title"); err != nil {
+			return nil, err
+		} else if ok {
+			query = t3ProviderThreadTitlesQuery
+		}
+	}
+	if query == "" {
+		if ok, err := hasColumns(ctx, db, "projection_threads", "title"); err != nil || !ok {
+			return nil, err
+		}
+		query = t3RuntimeTitlesQuery
+	}
+	rows, err := db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("read T3 thread titles: %w", err)
+	}
+	defer rows.Close()
+	titles := map[model.ProjectSession]string{}
+	for rows.Next() {
+		var provider string
+		var nativeID, title sql.NullString
+		if err := rows.Scan(&provider, &nativeID, &title); err != nil {
+			return nil, fmt.Errorf("read T3 thread title row: %w", err)
+		}
+		id, name := strings.TrimSpace(nativeID.String), strings.TrimSpace(title.String)
+		if id == "" || name == "" {
+			continue
+		}
+		agent := model.AgentCodex
+		if provider == "claudeAgent" {
+			agent = model.AgentClaude
+		}
+		titles[model.ProjectSession{Agent: agent, SessionID: id}] = name
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read T3 thread titles: %w", err)
+	}
+	return titles, nil
 }
 
 func readT3WorktreeRoots(ctx context.Context, db *sql.DB) (map[string]string, error) {
@@ -256,6 +332,33 @@ func openReadOnly(dbPath string) (*sql.DB, error) {
 		RawQuery: "mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(3000)",
 	}).String()
 	return sql.Open("sqlite", dsn)
+}
+
+// hasColumns reports whether table exists with every named column. Titles
+// are optional, so a T3 version without them gets none instead of an error
+func hasColumns(ctx context.Context, db *sql.DB, table string, columns ...string) (bool, error) {
+	rows, err := db.QueryContext(ctx, `SELECT name FROM pragma_table_info(?)`, table)
+	if err != nil {
+		return false, fmt.Errorf("inspect metadata columns: %w", err)
+	}
+	defer rows.Close()
+	found := map[string]bool{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return false, fmt.Errorf("inspect metadata columns: %w", err)
+		}
+		found[name] = true
+	}
+	if err := rows.Err(); err != nil {
+		return false, fmt.Errorf("inspect metadata columns: %w", err)
+	}
+	for _, c := range columns {
+		if !found[c] {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 func tableExists(ctx context.Context, db *sql.DB, name string) (bool, error) {

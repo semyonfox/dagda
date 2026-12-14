@@ -184,6 +184,10 @@ size and 4 times slower to read. 618k records come to 30MB and read in about
 `--import` runs imported records through the same identity dedupe as local
 ones, so a copied call counts once and keeps the local session and project.
 The importing machine applies its own prices, filters and project grouping.
+Each record carries its project's origin URL with any credential stripped, so
+a repository cloned at different paths on two machines is one project. A
+project with no clone on the importing machine groups under its origin, such
+as `github.com/owner/repo`.
 JSON reports `imported_duplicates_dropped`, and `--verbose` shows it.
 
 Identities that name a source file use its place under the home directory, so

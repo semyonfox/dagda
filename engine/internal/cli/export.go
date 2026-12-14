@@ -12,6 +12,8 @@ import (
 
 	"github.com/semyonfox/dagda/engine/internal/ingest"
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/projectmeta"
+	"github.com/semyonfox/dagda/engine/internal/report"
 )
 
 func cmdExport(args []string) int {
@@ -62,6 +64,11 @@ func cmdExport(args []string) int {
 	for _, e := range res.Errors {
 		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", e)
 	}
+	lineage, lineageErr := projectmeta.LoadProjectLineage(context.Background())
+	if lineageErr != nil {
+		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", lineageErr)
+	}
+	report.AttachRemotes(res.Turns, lineage)
 	if output == "" {
 		err = ingest.WriteRecords(os.Stdout, res.Turns)
 	} else {
