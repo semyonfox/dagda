@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.7.1 (2026-12-14)
 
+- Warm reports and `dagda price` run roughly 4-9x faster by caching the
+  decoded pricing table in a compact binary format and cutting per-turn
+  allocations across pricing lookup, report aggregation, and Claude/Codex
+  log scanning.
 - `dagda hourly` and `--group-by hour` split usage by local hour.
 - `--last N` covers the current period and the N-1 before it, so
   `dagda weekly --last 1` is this week and `dagda --last 7` the last seven
