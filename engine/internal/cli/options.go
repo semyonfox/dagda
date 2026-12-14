@@ -21,6 +21,7 @@ type reportOptions struct {
 	verbose       bool
 	noCache       bool
 	compact       bool
+	noCost        bool
 	imports       pathList
 	defaultWindow bool
 }
@@ -35,6 +36,8 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	fs.BoolVar(&allTime, "a", false, "")
 	since := fs.String("since", "", "")
 	until := fs.String("until", "", "")
+	last := fs.Int("last", 0, "")
+	zone := fs.String("timezone", "", "")
 	subagents := fs.String("subagents", "include", "")
 	breakdown := fs.Bool("breakdown", false, "")
 	groupBy := fs.String("group-by", "", "")
@@ -45,6 +48,7 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	fs.BoolVar(&opts.verbose, "verbose", false, "")
 	fs.BoolVar(&opts.noCache, "no-cache", false, "")
 	fs.BoolVar(&opts.compact, "compact", false, "")
+	fs.BoolVar(&opts.noCost, "no-cost", false, "")
 	fs.Var(&agents, "agent", "")
 	fs.Var(&models, "model", "")
 	fs.Var(&projects, "project", "")
@@ -76,6 +80,23 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	if opts.limit < 0 {
 		return opts, fmt.Errorf("--limit must not be negative")
 	}
+	if opts.noCost && opts.asJSON {
+		return opts, fmt.Errorf("--no-cost only changes tables; JSON keeps its cost fields")
+	}
+	if opts.noCost && cmd == "summary" {
+		return opts, fmt.Errorf("the summary ranks by cost; use --no-cost with daily, model or project")
+	}
+	// every day and hour key formats in time.Local, so the flag sets it for
+	// the whole run. reset it otherwise, since the MCP server parses many
+	// requests in one process
+	time.Local = systemZone
+	if *zone != "" {
+		loc, err := time.LoadLocation(*zone)
+		if err != nil {
+			return opts, fmt.Errorf("unknown --timezone %q, expected an IANA name such as Europe/Dublin", *zone)
+		}
+		time.Local = loc
+	}
 	limitSet := false
 	fs.Visit(func(f *flag.Flag) { limitSet = limitSet || f.Name == "limit" })
 	if cmd == "summary" && !limitSet {
@@ -102,6 +123,16 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	f := &opts.filter
 	if allTime && (f.From != "" || f.To != "") {
 		return opts, fmt.Errorf("--all-time cannot be combined with --since or --until")
+	}
+	if *last < 0 {
+		return opts, fmt.Errorf("--last must be at least 1")
+	}
+	if *last > 0 {
+		if allTime || f.From != "" || f.To != "" {
+			return opts, fmt.Errorf("--last cannot be combined with --all-time, --since or --until")
+		}
+		now := time.Now()
+		f.From, f.To = lastPeriods(cmd, *last, now), now.Format("2006-01-02")
 	}
 	if cmd == "summary" && !allTime && f.From == "" && f.To == "" {
 		now := time.Now()
@@ -138,6 +169,23 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 		opts.dimensions = []report.Dimension{report.DimModel}
 	}
 	return opts, nil
+}
+
+// systemZone is the zone the process started in, before any --timezone
+var systemZone = time.Local
+
+// lastPeriods is the first day of the current period and the n-1 before it
+func lastPeriods(cmd string, n int, now time.Time) string {
+	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	switch cmd {
+	case "weekly":
+		monday := day.AddDate(0, 0, -((int(day.Weekday()) + 6) % 7))
+		return monday.AddDate(0, 0, -7*(n-1)).Format("2006-01-02")
+	case "monthly":
+		first := time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, day.Location())
+		return first.AddDate(0, -(n - 1), 0).Format("2006-01-02")
+	}
+	return day.AddDate(0, 0, -(n - 1)).Format("2006-01-02")
 }
 
 func parseFlags(fs *flag.FlagSet, args []string) ([]string, error) {

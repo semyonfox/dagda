@@ -97,7 +97,7 @@ func TestProjectRenderStaysFlatUntilDetailIsRequested(t *testing.T) {
 		ByProject: []report.Bucket{{Key: "/missing/personal/api", Label: "personal/api", Models: []string{"model-a"}}},
 	}
 	var out bytes.Buffer
-	render(&out, "project", flat, 0, false, false, true, nil)
+	render(&out, "project", flat, 0, false, false, true, nil, false)
 	if strings.Contains(out.String(), "MODELS") || strings.Contains(out.String(), "model-a") {
 		t.Errorf("flat project output included model detail:\n%s", out.String())
 	}
@@ -110,7 +110,7 @@ func TestProjectRenderStaysFlatUntilDetailIsRequested(t *testing.T) {
 		GroupBy: []report.Dimension{report.DimProject},
 	}
 	out.Reset()
-	render(&out, "project", detailed, 0, false, false, true, nil)
+	render(&out, "project", detailed, 0, false, false, true, nil, false)
 	if !strings.Contains(out.String(), "- work/api") {
 		t.Errorf("nested project output omitted collision-safe label:\n%s", out.String())
 	}
@@ -121,7 +121,7 @@ func TestProjectRenderDoesNotTruncateLongCollisionSafeLabels(t *testing.T) {
 	right := "b/this-is-a-very-long-common-parent-directory/api"
 	flat := &report.Report{ByProject: []report.Bucket{{Key: "/" + left, Label: left}, {Key: "/" + right, Label: right}}}
 	var out bytes.Buffer
-	render(&out, "project", flat, 0, false, false, true, nil)
+	render(&out, "project", flat, 0, false, false, true, nil, false)
 	if !strings.Contains(out.String(), left) || !strings.Contains(out.String(), right) {
 		t.Errorf("top-level project labels were truncated:\n%s", out.String())
 	}
@@ -134,7 +134,7 @@ func TestProjectRenderDoesNotTruncateLongCollisionSafeLabels(t *testing.T) {
 		GroupBy: []report.Dimension{report.DimProject},
 	}
 	out.Reset()
-	render(&out, "project", detailed, 0, false, false, true, nil)
+	render(&out, "project", detailed, 0, false, false, true, nil, false)
 	if !strings.Contains(out.String(), "- "+left) || !strings.Contains(out.String(), "- "+right) {
 		t.Errorf("nested project labels were truncated:\n%s", out.String())
 	}
@@ -263,7 +263,7 @@ func TestNarrowModelColumnKeepsVersionOverVendor(t *testing.T) {
 	}}
 	t.Setenv("COLUMNS", "110")
 	var out bytes.Buffer
-	render(&out, "model", rep, 0, false, false, false, nil)
+	render(&out, "model", rep, 0, false, false, false, nil, false)
 	for _, want := range []string{"opus-5-5 ", "haiku-5-5 ", "gpt-6.1-sol", "2026-11-14"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q in narrow model table:\n%s", want, out.String())
@@ -281,7 +281,7 @@ func TestUnpricedModelRowIsNotShownAsFree(t *testing.T) {
 		{Key: "mixed", Turns: 2, Unpriced: 1, Cost: 0.4},
 	}}
 	var out bytes.Buffer
-	render(&out, "model", rep, 0, false, false, true, nil)
+	render(&out, "model", rep, 0, false, false, true, nil, false)
 	if !strings.Contains(out.String(), "claude-zeta-9") {
 		t.Fatalf("model rows not rendered:\n%s", out.String())
 	}
@@ -305,7 +305,7 @@ func TestAllUnpricedTotalIsNotShownAsFree(t *testing.T) {
 		{Key: "zeta-b", Turns: 2, Unpriced: 2},
 	}}
 	var out bytes.Buffer
-	render(&out, "model", rep, 0, false, false, true, nil)
+	render(&out, "model", rep, 0, false, false, true, nil, false)
 	for _, line := range strings.Split(out.String(), "\n") {
 		if strings.Contains(line, "Total") && !strings.Contains(line, "Total cost") && (strings.Contains(line, "$0.00") || !strings.Contains(line, "unpriced")) {
 			t.Fatalf("total = %q, want unpriced", line)

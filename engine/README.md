@@ -10,7 +10,7 @@ The command list is flat. `summary` is the default report, and the command is
 
 ```
 summary                 overview with terminal charts; default is the last 30 days
-daily | weekly | monthly usage over time
+hourly | daily | weekly | monthly usage over time
 session                 usage by session
 model                   usage by model
 project                 usage by project
@@ -34,6 +34,9 @@ are errors.
 includes all available history, including undated records. It works on every
 report command and cannot be combined with date bounds. Other report commands
 already default to all available history. Usage logs stay local.
+
+A bounded summary also shows the same filters over the window of equal
+length just before it, as `previous_period` in JSON.
 
 Report flags can be used without a command name: `dagda -a` is an all-time
 summary, and `dagda --plain` is a summary without charts.
@@ -59,14 +62,18 @@ exposes the same command.
 ```
 --all-time / -a          all available history; incompatible with date bounds
 --since / --until DATE   inclusive local-day bounds, YYYY-MM-DD
+--last N                the current period and N-1 before it: weeks for weekly,
+                        months for monthly, days otherwise
+--timezone ZONE         IANA zone for day and hour keys, e.g. Europe/Dublin
 --agent NAME            repeatable, or comma-separated
 --model NAME            repeatable, or comma-separated
 --project NAME          path, folder name or printed label; repeatable
 --session ID            session id or id prefix; repeatable
 --subagents MODE        include (default) | only | exclude
---group-by DIMS         nested detailed reports: day, week, month, agent,
+--group-by DIMS         nested detailed reports: hour, day, week, month, agent,
                         model, provider, project, session; "none" for flat
 --compact               abbreviated counts in detailed tables
+--no-cost               leave dollar figures out of a table, for sharing
 --verbose               scan, cache and deduplication diagnostics
 --no-cache               read source logs without using or updating the scan cache
 --import FILE           merge records from dagda export on another machine; repeatable

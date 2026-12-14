@@ -2,6 +2,7 @@ package cli
 
 import (
 	"testing"
+	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/report"
 )
@@ -53,5 +54,43 @@ func TestLimitDefaultsPerCommand(t *testing.T) {
 		if err != nil || opts.limit != tc.want {
 			t.Errorf("%s %v: limit=%d err=%v, want %d", tc.cmd, tc.args, opts.limit, err, tc.want)
 		}
+	}
+}
+
+func TestLastCountsWholePeriods(t *testing.T) {
+	// a Monday mid-month, so each period starts somewhere different
+	now := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		cmd  string
+		n    int
+		want string
+	}{
+		{"daily", 1, "2026-12-14"},
+		{"hourly", 7, "2026-12-08"},
+		{"weekly", 1, "2026-12-14"},
+		{"weekly", 2, "2026-12-07"},
+		{"monthly", 3, "2026-10-01"},
+		{"monthly", 13, "2025-12-01"},
+	} {
+		if got := lastPeriods(tc.cmd, tc.n, now); got != tc.want {
+			t.Errorf("%s --last %d starts %s, want %s", tc.cmd, tc.n, got, tc.want)
+		}
+	}
+}
+
+func TestTimezoneLastsOneParse(t *testing.T) {
+	t.Cleanup(func() { time.Local = systemZone })
+	if _, err := parseReportOptions("daily", []string{"--timezone", "Asia/Tokyo"}); err != nil {
+		t.Fatal(err)
+	}
+	if time.Local.String() != "Asia/Tokyo" {
+		t.Fatalf("zone = %s", time.Local)
+	}
+	// the MCP server parses many requests in one process
+	if _, err := parseReportOptions("daily", nil); err != nil {
+		t.Fatal(err)
+	}
+	if time.Local != systemZone {
+		t.Fatalf("zone stayed %s after a parse without --timezone", time.Local)
 	}
 }

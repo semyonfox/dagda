@@ -80,6 +80,8 @@ func cmdReport(cmd string, args []string) int {
 
 	g := report.Daily
 	switch cmd {
+	case "hourly":
+		g = report.Hourly
 	case "weekly":
 		g = report.Weekly
 	case "monthly":
@@ -90,6 +92,7 @@ func cmdReport(cmd string, args []string) int {
 	rep.RecordedPayments = payments
 	rep.ImportedDuplicates, rep.ImportedUnkeyed = res.ImportedDuplicates, res.ImportedUnkeyed
 	if cmd == "summary" {
+		rep.Previous = previousPeriod(res.Turns, tbl, f, opts.dimensions, lineage)
 		// only the overview shows plan windows, so only it pays for the lookup;
 		// expired ones are dropped here so JSON and the table agree
 		windows, planErrs := ingest.PlanWindows(ctx, scanners)
@@ -133,8 +136,24 @@ func cmdReport(cmd string, args []string) int {
 		}
 		return 0
 	}
-	render(os.Stdout, cmd, rep, opts.limit, colorEnabled(opts.noColor), opts.verbose, opts.compact, charges)
+	render(os.Stdout, cmd, rep, opts.limit, colorEnabled(opts.noColor), opts.verbose, opts.compact, charges, opts.noCost)
 	return 0
+}
+
+// previousPeriod totals the same filters over the window just before this
+// one. All-time and open-ended reports have nothing to compare against
+func previousPeriod(turns []model.Turn, tbl *pricing.Table, f report.Filter, dims []report.Dimension, lineage model.ProjectLineage) *report.Period {
+	to := f.To
+	if f.From != "" && to == "" {
+		to = time.Now().Format("2006-01-02")
+	}
+	from, until, ok := report.PreviousWindow(f.From, to)
+	if !ok {
+		return nil
+	}
+	f.From, f.To = from, until
+	prev := report.BuildWithProjectLineage(turns, tbl, f, report.Daily, 0, nil, lineage)
+	return &report.Period{From: from, To: until, Cost: prev.Totals.Cost, Tokens: prev.Totals.Usage.Total(), Turns: prev.Totals.Turns}
 }
 
 // validate the whole ledger before filters can hide an invalid entry

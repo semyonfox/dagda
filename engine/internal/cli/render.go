@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"io"
+	"math"
 	"path"
 	"slices"
 	"sort"
@@ -40,8 +41,8 @@ func chargeNote(charges []plans.Charge) string {
 	return strings.Join(parts, " + ") + " · " + plural(days, "day")
 }
 
-func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbose, compact bool, charges []plans.Charge) {
-	th := theme{on: color}
+func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbose, compact bool, charges []plans.Charge, noCost bool) {
+	th := theme{on: color, hideCost: noCost}
 	fmtNum := func(n int64) string { return group(fmt.Sprintf("%d", n)) }
 	if compact {
 		fmtNum = tokens
@@ -57,6 +58,8 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 	case "project":
 		// left truncation can erase the path segment that makes a project label unique
 		rows, label = rep.ByProject, "PROJECT"
+	case "hourly":
+		label = "HOUR"
 	}
 	if len(rows) == 0 {
 		noMatch(w, th, rep.RecordedPayments)
@@ -102,8 +105,10 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 		column{title: "CACHE W", align: alignRight},
 		column{title: "CACHE R", align: alignRight},
 		column{title: "TOTAL", align: alignRight},
-		column{title: "COST", align: alignRight},
 	)
+	if !th.hideCost {
+		cols = append(cols, column{title: "COST", align: alignRight})
+	}
 	t := newTable(th, cols...)
 
 	for i, r := range rows {
@@ -207,18 +212,36 @@ func shortModelName(s string) string {
 }
 
 func markUnpriced(th theme, cells []cell, b report.Bucket) {
+	if th.hideCost {
+		return
+	}
 	if b.Turns > 0 && b.Unpriced == b.Turns {
 		cells[len(cells)-1] = styled("unpriced", th.warn)
 	}
 }
 
 func numbers(th theme, u model.Usage, cost float64, fmtNum func(int64) string, costStyle func(string) string) []cell {
-	return []cell{
+	cells := []cell{
 		num(th, u.Input, fmtNum), num(th, u.Output, fmtNum),
 		num(th, u.CacheWrite, fmtNum), num(th, u.CacheRead, fmtNum),
 		num(th, u.Total(), fmtNum),
-		styled(money(cost), costStyle),
 	}
+	if th.hideCost {
+		return cells
+	}
+	return append(cells, styled(money(cost), costStyle))
+}
+
+// change says how cur moved against prev, or nothing when prev is zero
+func change(cur, prev float64) string {
+	if prev <= 0 {
+		return ""
+	}
+	pct := (cur - prev) / prev * 100
+	if math.Abs(pct) < 0.5 {
+		return " · about the same"
+	}
+	return fmt.Sprintf(" · now %+.0f%%", pct)
 }
 
 func plural(n int, noun string) string {
@@ -248,6 +271,8 @@ func title(cmd string, rep *report.Report) string {
 		return "Usage by week"
 	case "monthly":
 		return "Usage by month"
+	case "hourly":
+		return "Usage by hour"
 	default:
 		return "Usage by day"
 	}
@@ -269,10 +294,22 @@ func summary(w io.Writer, th theme, rep *report.Report, truncated int, verbose b
 		turnLabel = "Usage records"
 	}
 	rows := []fieldRow{
-		{label: "Total cost", value: th.strong(th.money(money(t.Cost))), note: "at API list rates"},
 		{label: turnLabel, value: humanInt(t.Turns), note: fmt.Sprintf("across %s sessions", humanInt(t.Sessions))},
 		{label: "Tokens", value: tokens(t.Usage.Total()), note: tokenMix(t)},
 	}
+	if th.hideCost {
+		fields(w, th, rows)
+		if truncated > 0 {
+			io.WriteString(w, "\n    "+th.dim("·")+"  "+th.dim(fmt.Sprintf("%s more rows — raise --limit", humanInt(truncated)))+"\n")
+		}
+		io.WriteString(w, "\n")
+		return
+	}
+	head := []fieldRow{{label: "Total cost", value: th.strong(th.money(money(t.Cost))), note: "at API list rates"}}
+	if p := rep.Previous; p != nil {
+		head = append(head, fieldRow{label: "previous period", value: th.money(money(p.Cost)), note: p.From + " to " + p.To + change(t.Cost, p.Cost), sub: true})
+	}
+	rows = append(head, rows...)
 	// How the list price was actually paid for. The figure never changes; this
 	// says which part of it a flat subscription already covered.
 	for _, k := range []string{"api", "subscription", "local"} {
@@ -310,7 +347,7 @@ func summary(w io.Writer, th theme, rep *report.Report, truncated int, verbose b
 		if t.AggregateRecords > 0 {
 			noun = "record"
 		}
-		note(th.warn, "!", fmt.Sprintf("%s unpriced; cost excluded — %s",
+		note(th.warn, "!", fmt.Sprintf("%s unpriced; cost excluded — %s · alias or price it in ~/.dagda/pricing.json",
 			plural(t.UnpricedTurns, noun), strings.Join(truncateList(t.UnpricedModels, 3), ", ")))
 	}
 	if t.AggregateRecords > 0 {
