@@ -66,6 +66,8 @@ func Main(args []string) int {
 		return cmdTurns(rest)
 	case "mcp":
 		return cmdMCP(rest)
+	case "card":
+		return cmdCard(rest)
 	case "statusline":
 		return cmdStatusline(rest)
 	case "version":

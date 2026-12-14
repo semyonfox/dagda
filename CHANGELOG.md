@@ -21,6 +21,8 @@
 - `dagda export` records each project's origin URL, without credentials, so
   an import joins usage from a clone at a different path on the other machine.
   The scan cache format changed, so the first report after updating rebuilds it.
+- `dagda card` draws a PNG of your usage to share, in dark or `--light`, with
+  `--no-cost` to leave dollars off.
 
 ## 0.7.0 (2026-12-06)
 

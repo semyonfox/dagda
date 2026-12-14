@@ -15,6 +15,7 @@ session                 usage by session
 model                   usage by model
 project                 usage by project
 turns                   most expensive calls and cache misses; --jsonl for every call
+card                    a 1200x630 PNG of your usage to share
 agents [NAME ...]       provider coverage and detected source paths
 price MODEL [MODEL ...] effective-dated API list rates
 export                  usage records for --import on another machine
@@ -73,6 +74,14 @@ parent's session id but not its prompt, so they are ranked but not checked.
 `dagda turns --jsonl` writes every matched call as one JSON object per line
 with its tokens, list cost and billing route, for `jq`, DuckDB or a log
 pipeline. Unpriced calls carry `"unpriced": true`.
+
+## Usage card
+
+`dagda card` writes `dagda-card.png`: tokens, list value, sessions, cache-read
+share, busiest day, and the top four agents and models, over the last 30 days
+by default. Report filters apply. `--light` swaps the dark background,
+`--no-cost` drops dollar figures and ranks by tokens, and `-o FILE.png` names
+the file. The card never shows project names, paths or session titles.
 
 ## MCP server
 
