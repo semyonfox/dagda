@@ -224,8 +224,10 @@ Writes this machine's deduplicated usage records, compressed, for a report on
 another machine to merge with --import FILE, or --import - from a pipe.
 Records are unpriced and cover all history. The other machine applies its own
 prices, filters and project grouping, and drops any call it already has, such
-as a session copied between machines. Records hold session ids and project
-paths, never transcripts. Use the same dagda version on both machines.
+as a session copied between machines. Records hold session ids, project
+paths and each project's origin URL without credentials, never transcripts.
+A project the other machine has cloned elsewhere joins that clone by its
+origin. Use the same dagda version on both machines.
 
 FLAGS
   --output, -o FILE   write the records to FILE; use this on Windows

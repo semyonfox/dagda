@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
 func makeT3HistoryDB(t *testing.T, baseDir string) {
@@ -100,6 +102,59 @@ func TestLoadT3ProjectLineageReadsDeletedWorktreesAndMoves(t *testing.T) {
 	for from, to := range wantMoves {
 		if got := lineage.MovedRoots[from]; got != to {
 			t.Errorf("move %q -> %q, want %q", from, got, to)
+		}
+	}
+}
+
+func TestLoadT3SessionTitlesFromNativeThreadRefs(t *testing.T) {
+	baseDir := t.TempDir()
+	stateDir := filepath.Join(baseDir, "userdata")
+	if err := os.MkdirAll(stateDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", filepath.Join(stateDir, "statev2.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, statement := range []string{
+		`CREATE TABLE projection_projects (project_id TEXT PRIMARY KEY, workspace_root TEXT NOT NULL, deleted_at TEXT)`,
+		`CREATE TABLE projection_threads (thread_id TEXT PRIMARY KEY, project_id TEXT NOT NULL, title TEXT, worktree_path TEXT)`,
+		`CREATE TABLE provider_session_runtime (thread_id TEXT PRIMARY KEY, adapter_key TEXT NOT NULL, resume_cursor_json TEXT)`,
+		`CREATE TABLE orchestration_v2_projection_threads (thread_id TEXT PRIMARY KEY, project_id TEXT NOT NULL, title TEXT, payload_json TEXT NOT NULL)`,
+		`CREATE TABLE orchestration_v2_projection_provider_threads (provider_thread_id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, provider TEXT NOT NULL, payload_json TEXT NOT NULL)`,
+		`INSERT INTO orchestration_v2_projection_threads VALUES
+			('t1', 'p', 'Fix the parser', '{}'),
+			('t2', 'p', 'Codex review', '{}'),
+			('t3', 'p', 'Opencode run', '{}'),
+			('t4', 'p', '', '{}')`,
+		`INSERT INTO orchestration_v2_projection_provider_threads VALUES
+			('a', 't1', 'claudeAgent', '{"nativeThreadRef":{"nativeId":"claude-native"}}'),
+			('b', 't2', 'codex', '{"nativeThreadRef":{"nativeId":"codex-native"}}'),
+			('c', 't3', 'opencode', '{"nativeThreadRef":{"nativeId":"oc-native"}}'),
+			('d', 't4', 'claudeAgent', '{"nativeThreadRef":{"nativeId":"untitled"}}'),
+			('e', 't1', 'claudeAgent', 'not json')`,
+	} {
+		if _, err := db.Exec(statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	db.Close()
+	t.Setenv("T3CODE_HOME", baseDir)
+
+	lineage, err := LoadT3ProjectLineage(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[model.ProjectSession]string{
+		{Agent: model.AgentClaude, SessionID: "claude-native"}: "Fix the parser",
+		{Agent: model.AgentCodex, SessionID: "codex-native"}:   "Codex review",
+	}
+	if len(lineage.SessionTitles) != len(want) {
+		t.Fatalf("titles = %v", lineage.SessionTitles)
+	}
+	for session, title := range want {
+		if lineage.SessionTitles[session] != title {
+			t.Errorf("%v = %q, want %q", session, lineage.SessionTitles[session], title)
 		}
 	}
 }

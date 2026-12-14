@@ -575,7 +575,7 @@ func TestCorruptFilesDoNotAbortScan(t *testing.T) {
 var keptFromFirstSnapshot = map[string]bool{
 	"Key": true, "SessionID": true, "Agent": true, "Timestamp": true,
 	"Model": true, "Provider": true, "Endpoint": true, "Project": true,
-	"CommandDir": true, "RuntimeAgent": true, "RuntimeSessionID": true,
+	"CommandDir": true, "ProjectRemote": true, "RuntimeAgent": true, "RuntimeSessionID": true,
 	"ExcludedReason": true, "Subagent": true, "Aggregate": true,
 	"UnpricedReason": true, "ReplayHeuristic": true,
 }

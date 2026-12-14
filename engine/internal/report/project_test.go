@@ -298,3 +298,55 @@ func TestProjectSortingUsesCostThenTokensThenLabel(t *testing.T) {
 		}
 	}
 }
+
+func TestNormalizeRemoteJoinsSpellingsOfOneRepo(t *testing.T) {
+	for _, raw := range []string{
+		"git@github.com:Owner/repo.git",
+		"https://github.com/Owner/repo",
+		"https://x-access-token:secret@GitHub.com/Owner/repo.git/",
+		"ssh://git@github.com:22/Owner/repo.git",
+	} {
+		if got := NormalizeRemote(raw); got != "github.com/Owner/repo" {
+			t.Errorf("%s -> %q", raw, got)
+		}
+	}
+	for _, raw := range []string{"", "/srv/git/repo.git", "file:///srv/git/repo", "../repo"} {
+		if got := NormalizeRemote(raw); got != "" {
+			t.Errorf("%s should have no remote key, got %q", raw, got)
+		}
+	}
+}
+
+func TestImportedProjectJoinsLocalCloneOfSameRemote(t *testing.T) {
+	main, _, _ := makeGitFamily(t)
+	config := "[core]\n\tbare = false\n[remote \"origin\"]\n\turl = git@github.com:owner/repo.git\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n"
+	if err := os.WriteFile(filepath.Join(main, ".git", "config"), []byte(config), 0600); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
+	turns := []model.Turn{
+		{Key: "here", Agent: "claude", Model: "cheap", Timestamp: at, Project: main, Usage: model.Usage{Output: 1}},
+		// the laptop keeps the same repository somewhere this machine doesn't have
+		{Key: "laptop", Agent: "claude", Model: "cheap", Timestamp: at, Project: "/Users/someone/code/repo", ProjectRemote: "https://github.com/owner/repo", Usage: model.Usage{Output: 2}},
+		{Key: "other", Agent: "claude", Model: "cheap", Timestamp: at, Project: "/Users/someone/code/tool", ProjectRemote: "github.com/owner/tool", Usage: model.Usage{Output: 4}},
+	}
+	// AttachRemotes and the export normalise first, as an import would see
+	turns[1].ProjectRemote = NormalizeRemote(turns[1].ProjectRemote)
+	rep := Build(turns, tbl(), Filter{}, Daily, 0, nil)
+	if len(rep.ByProject) != 2 {
+		t.Fatalf("projects = %+v", rep.ByProject)
+	}
+	byKey := map[string]int64{}
+	for _, b := range rep.ByProject {
+		byKey[b.Key] = b.Usage.Output
+	}
+	if byKey[normalizeProjectPath(main)] != 3 || byKey["github.com/owner/tool"] != 4 {
+		t.Errorf("projects = %v", byKey)
+	}
+
+	local := []model.Turn{turns[0]}
+	AttachRemotes(local, model.ProjectLineage{})
+	if local[0].ProjectRemote != "github.com/owner/repo" {
+		t.Errorf("export remote = %q", local[0].ProjectRemote)
+	}
+}
