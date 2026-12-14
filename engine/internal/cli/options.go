@@ -16,6 +16,7 @@ type reportOptions struct {
 	dimensions    []report.Dimension
 	limit         int
 	asJSON        bool
+	jsonl         bool
 	plainOutput   bool
 	noColor       bool
 	verbose       bool
@@ -43,6 +44,7 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	groupBy := fs.String("group-by", "", "")
 	fs.BoolVar(&opts.plainOutput, "plain", false, "")
 	fs.BoolVar(&opts.asJSON, "json", false, "")
+	fs.BoolVar(&opts.jsonl, "jsonl", false, "")
 	fs.IntVar(&opts.limit, "limit", 0, "")
 	fs.BoolVar(&opts.noColor, "no-color", false, "")
 	fs.BoolVar(&opts.verbose, "verbose", false, "")
@@ -80,6 +82,13 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	if opts.limit < 0 {
 		return opts, fmt.Errorf("--limit must not be negative")
 	}
+	if opts.jsonl && cmd != "turns" {
+		return opts, fmt.Errorf("--jsonl is for dagda turns, which writes one line per call")
+	}
+	if opts.jsonl && opts.asJSON {
+		return opts, fmt.Errorf("--jsonl and --json are different formats; use one")
+	}
+	opts.asJSON = opts.asJSON || opts.jsonl
 	if opts.noCost && opts.asJSON {
 		return opts, fmt.Errorf("--no-cost only changes tables; JSON keeps its cost fields")
 	}
@@ -101,6 +110,9 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	fs.Visit(func(f *flag.Flag) { limitSet = limitSet || f.Name == "limit" })
 	if cmd == "summary" && !limitSet {
 		opts.limit = 7
+	}
+	if cmd == "turns" && !limitSet {
+		opts.limit = 10
 	}
 	var cursorIDE, cursorSDK bool
 	for _, agent := range agents {

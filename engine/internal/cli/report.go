@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -42,41 +43,23 @@ func cmdReport(cmd string, args []string) int {
 		fmt.Fprintf(os.Stderr, "dagda: billing configuration: %v\n", err)
 		return 1
 	}
-	// read imports before the scan so a bad file fails fast
-	imported, err := readImports(opts.imports)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-		return 1
-	}
-
 	progress := startProgress(os.Stderr, progressEnabled(opts.asJSON || opts.plainOutput), "Checking for updated prices...")
 	defer progress.Stop()
-	tbl, err := pricing.Load()
-	if err != nil {
-		progress.Stop()
-		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-		return 1
-	}
-
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	progress.Update("Finding agent logs...")
-	scanners := ingest.Available(agents...)
-	if len(scanners) == 0 && len(opts.imports) == 0 && (payments == nil || len(payments.Totals) == 0) {
-		progress.Stop()
-		fmt.Fprintln(os.Stderr, "dagda: "+errNoLogs)
-		return 1
+	data, err := collect(ctx, opts, progress)
+	if errors.Is(err, errNoSources) && payments != nil && len(payments.Totals) > 0 {
+		err = nil
 	}
-	res, cacheDir, err := scanLocal(ctx, progress, scanners, opts.noCache)
 	if err != nil {
 		progress.Stop()
+		if errors.Is(err, errNoSources) {
+			err = errors.New(errNoLogs)
+		}
 		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
 		return 1
 	}
-	if len(opts.imports) > 0 {
-		res.Import(imported)
-	}
-	lineage, lineageErr := projectmeta.LoadProjectLineage(ctx)
+	res, tbl, lineage, scanners := data.res, data.tbl, data.lineage, data.scanners
 
 	g := report.Daily
 	switch cmd {
@@ -100,21 +83,11 @@ func cmdReport(cmd string, args []string) int {
 		res.Errors = append(res.Errors, planErrs...)
 	}
 	progress.Stop()
-	if lineageErr != nil {
-		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", lineageErr)
-	}
-	for _, e := range res.Errors {
+	for _, e := range data.warnings(res) {
 		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", e)
 	}
-	for _, m := range rep.FilterMatches {
-		switch {
-		case m.How == "none":
-			fmt.Fprintf(os.Stderr, "dagda: no %s matches %q (`dagda %s` lists them)\n", m.Filter, m.Query, m.Filter)
-		case m.Loose():
-			fmt.Fprintf(os.Stderr, "dagda: %s %q matched %s\n", m.Filter, m.Query, strings.Join(m.Matches, ", "))
-		}
-	}
-	if opts.verbose && cacheDir != "" {
+	printFilterMatches(rep.FilterMatches)
+	if opts.verbose && data.cacheDir != "" {
 		fmt.Fprintf(os.Stderr, "dagda: scan cache: %d hit(s), %d miss(es)\n", res.CacheHits, res.CacheMisses)
 	}
 
@@ -138,6 +111,17 @@ func cmdReport(cmd string, args []string) int {
 	}
 	render(os.Stdout, cmd, rep, opts.limit, colorEnabled(opts.noColor), opts.verbose, opts.compact, charges, opts.noCost)
 	return 0
+}
+
+func printFilterMatches(matches []report.FilterMatch) {
+	for _, m := range matches {
+		switch {
+		case m.How == "none":
+			fmt.Fprintf(os.Stderr, "dagda: no %s matches %q (`dagda %s` lists them)\n", m.Filter, m.Query, m.Filter)
+		case m.Loose():
+			fmt.Fprintf(os.Stderr, "dagda: %s %q matched %s\n", m.Filter, m.Query, strings.Join(m.Matches, ", "))
+		}
+	}
 }
 
 // previousPeriod totals the same filters over the window just before this
@@ -203,6 +187,54 @@ func readImports(paths []string) ([]model.Turn, error) {
 }
 
 const errNoLogs = "no agent logs found on this machine (try `dagda agents --installed`)"
+
+var errNoSources = errors.New("no agent logs or imports")
+
+type collected struct {
+	res        *ingest.Result
+	tbl        *pricing.Table
+	lineage    model.ProjectLineage
+	lineageErr error
+	scanners   []ingest.Scanner
+	cacheDir   string
+}
+
+// collect reads imports, prices and every selected agent's logs. Imports go
+// first so a bad file fails before a long scan
+func collect(ctx context.Context, opts reportOptions, progress *progress) (*collected, error) {
+	imported, err := readImports(opts.imports)
+	if err != nil {
+		return nil, err
+	}
+	tbl, err := pricing.Load()
+	if err != nil {
+		return nil, err
+	}
+	progress.Update("Finding agent logs...")
+	scanners := ingest.Available(opts.filter.Agents...)
+	if len(scanners) == 0 && len(opts.imports) == 0 {
+		return &collected{res: &ingest.Result{}, tbl: tbl}, errNoSources
+	}
+	res, cacheDir, err := scanLocal(ctx, progress, scanners, opts.noCache)
+	if err != nil {
+		return nil, err
+	}
+	if len(opts.imports) > 0 {
+		res.Import(imported)
+	}
+	lineage, lineageErr := projectmeta.LoadProjectLineage(ctx)
+	return &collected{res: res, tbl: tbl, lineage: lineage, lineageErr: lineageErr, scanners: scanners, cacheDir: cacheDir}, nil
+}
+
+// warnings are what a run could still report around; res can carry more
+// than the scan added, such as plan window errors
+func (c *collected) warnings(res *ingest.Result) []error {
+	var out []error
+	if c.lineageErr != nil {
+		out = append(out, c.lineageErr)
+	}
+	return append(out, res.Errors...)
+}
 
 func scanLocal(ctx context.Context, progress *progress, scanners []ingest.Scanner, noCache bool) (*ingest.Result, string, error) {
 	if len(scanners) == 0 {

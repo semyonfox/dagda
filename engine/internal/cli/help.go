@@ -22,10 +22,12 @@ var commands = []commandSpec{
 	{name: "session", aliases: []string{"sessions"}, description: "usage by session", report: true},
 	{name: "model", aliases: []string{"models"}, description: "usage by model", report: true},
 	{name: "project", aliases: []string{"projects"}, description: "usage by project", report: true},
+	{name: "turns", description: "most expensive calls and cache misses"},
 	{name: "agents", aliases: []string{"providers"}, description: "provider coverage and detected source paths"},
 	{name: "export", description: "write usage records for --import on another machine"},
 	{name: "price", description: "effective-dated rates for one or more models"},
 	{name: "statusline", description: "Claude Code status line hook; records plan windows", hook: true},
+	{name: "mcp", description: "MCP server on stdio for coding agents", hook: true},
 	{name: "version", aliases: []string{"--version", "-v"}, description: "build version"},
 }
 
@@ -53,14 +55,14 @@ USAGE
 REPORTS
 `)
 		for _, command := range commands {
-			if command.report {
+			if command.report || command.name == "turns" {
 				fmt.Printf("  %-10s %s\n", command.name, command.description)
 			}
 		}
 		fmt.Print("  Timeline and session rows nest by model; model and project stay flat.\n")
 		fmt.Print("\nLOOKUP\n")
 		for _, command := range commands {
-			if !command.report && !command.hook && command.name != "version" && command.name != "export" {
+			if !command.report && !command.hook && command.name != "version" && command.name != "export" && command.name != "turns" {
 				fmt.Printf("  %-10s %s\n", command.name, command.description)
 			}
 		}
@@ -136,6 +138,42 @@ Run dagda help COMMAND for all flags, date defaults and examples.
 		return
 	}
 	switch name {
+	case "turns":
+		fmt.Print(`USAGE
+  dagda turns [flags]
+
+Ranks single calls by list cost, then lists cache misses: calls in one
+session and model that sent most of the previous prompt again instead of
+reading it from cache. EXTRA is what the call cost above the same tokens at
+the cache-read rate. A long IDLE gap usually means the cache expired.
+Subagent calls are ranked but not checked for misses.
+Includes all history unless date filters are supplied.
+` + reportFlagsHelp + `
+Both lists show 10 rows by default; the miss count and extra cost cover all.
+
+--jsonl writes every matched call instead, one JSON object per line, for jq,
+DuckDB or a log pipeline. An unpriced call has "unpriced": true and cost 0.
+
+EXAMPLES
+  dagda turns --last 7
+  dagda turns --project dagda --json
+  dagda turns -a --jsonl > calls.jsonl
+`)
+	case "mcp":
+		fmt.Print(`USAGE
+  dagda mcp
+
+Serves Dagda to a coding agent over the Model Context Protocol on stdin and
+stdout. Its tools are read-only: usage_report, expensive_calls, list_agents
+and model_price. Each call runs dagda once with --json, so answers match the
+command line. Usage stays on this machine; only the agent you connect sees it.
+
+  claude mcp add dagda -- dagda mcp
+  codex mcp add dagda -- dagda mcp
+
+FLAGS
+  --help, -h          show this help
+`)
 	case "statusline":
 		fmt.Print(`USAGE
   dagda statusline

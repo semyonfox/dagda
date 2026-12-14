@@ -13,6 +13,8 @@
 5	engine/internal/cli/cursor_integration_test.go
 4	engine/internal/cli/export_test.go
 1	engine/internal/cli/help.go
+12	engine/internal/cli/mcp.go
+2	engine/internal/cli/mcp_test.go
 11	engine/internal/cli/options.go
 6	engine/internal/cli/overview.go
 4	engine/internal/cli/overview_integration_test.go
@@ -22,7 +24,7 @@
 2	engine/internal/cli/progress.go
 8	engine/internal/cli/render.go
 4	engine/internal/cli/render_test.go
-12	engine/internal/cli/report.go
+15	engine/internal/cli/report.go
 8	engine/internal/cli/table.go
 4	engine/internal/cli/theme.go
 1	engine/internal/cli/width.go
@@ -112,8 +114,10 @@
 10	engine/internal/report/project.go
 5	engine/internal/report/project_resolve_test.go
 1	engine/internal/report/project_test.go
-28	engine/internal/report/report.go
+31	engine/internal/report/report.go
 10	engine/internal/report/report_test.go
+21	engine/internal/report/turns.go
+7	engine/internal/report/turns_test.go
 11	engine/internal/statusline/statusline.go
 3	engine/internal/statusline/statusline_test.go
 3	engine/internal/testhome/testhome.go
