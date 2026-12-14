@@ -43,7 +43,7 @@ type mcpTool struct {
 	Description string         `json:"description"`
 	InputSchema map[string]any `json:"inputSchema"`
 	Annotations map[string]any `json:"annotations"`
-	args func(map[string]any) ([]string, error)
+	args        func(map[string]any) ([]string, error)
 	// trim caps long JSON arrays, since an agent's context is not a pipe
 	trim bool
 }
