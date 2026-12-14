@@ -44,21 +44,17 @@ type Cost struct {
 func (c Cost) Priced() bool { return c.Confidence != pricing.ConfidenceUnpriced }
 
 func Of(t model.Turn, tbl *pricing.Table) Cost {
-	id := pricing.Normalize(t.Model)
-	c := Cost{Model: id, Billing: classify(t)}
+	c := Cost{Billing: classify(t)}
 	if t.UnpricedReason != "" || t.Usage.Unclassified > 0 || (t.Credits != nil && t.Usage.IsZero()) {
+		c.Model = pricing.Normalize(t.Model)
 		return c
 	}
 
-	rate, conf, ok := tbl.Lookup(t.Model, t.Provider, t.Timestamp)
+	rate, conf, canonical, ok := tbl.Resolve(t.Model, t.Provider, t.Timestamp)
+	c.Model = canonical
 	c.Confidence = conf
 	if !ok {
 		return c
-	}
-	// Reports group aliases under the model whose rate actually priced the
-	// turn. The raw model id remains on Turn for JSON ingestion and filtering.
-	if canonical, aliased := tbl.Canonical(t.Model, t.Provider); aliased {
-		c.Model = canonical
 	}
 	if !t.Timestamp.IsZero() && rate.From.After(pricing.DateOf(t.Timestamp)) {
 		c.RateNewerThanCall = true

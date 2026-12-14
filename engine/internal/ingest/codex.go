@@ -5,7 +5,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -190,11 +189,12 @@ func (c *Codex) scanFile(path string) []model.Turn {
 	// written before codex logged them leaves calls at the standard tier
 	var tier string
 	var records []codexRecord
+	var r codexRecord
 	for line := range jsonLines(f) {
 		if !codexWanted(line) {
 			continue
 		}
-		var r codexRecord
+		r = codexRecord{}
 		if json.Unmarshal(line, &r) != nil {
 			continue
 		}
@@ -338,7 +338,7 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 		turns     []codexSnapshot
 		replay    codexReplay
 
-		lastSig string
+		lastSig codexSig
 	)
 
 	for _, r := range records {
@@ -430,14 +430,15 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 		all[i] = turns[i].Turn
 	}
 	backfillModels(all)
-	var kept []model.Turn
+	n := 0
 	for i := range all {
 		all[i].Key = codexKey(sessionID, i+1)
 		if !turns[i].repeat {
-			kept = append(kept, all[i])
+			all[n] = all[i]
+			n++
 		}
 	}
-	return kept
+	return all[:n]
 }
 
 type codexReplayPhase uint8
@@ -496,11 +497,17 @@ type codexSnapshot struct {
 	repeat bool
 }
 
-func codexSignature(total *codexUsage, last codexUsage) string {
+type codexSig struct {
+	set      bool
+	hasTotal bool
+	usage    codexUsage
+}
+
+func codexSignature(total *codexUsage, last codexUsage) codexSig {
 	if total != nil {
-		return fmt.Sprintf("total:%+v", *total)
+		return codexSig{set: true, hasTotal: true, usage: *total}
 	}
-	return fmt.Sprintf("last:%+v", last)
+	return codexSig{set: true, usage: last}
 }
 
 func backfillModels(turns []model.Turn) {

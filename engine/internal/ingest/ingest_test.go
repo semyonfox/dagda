@@ -610,3 +610,32 @@ func TestMergeDuplicateDecidesEveryTurnField(t *testing.T) {
 		}
 	}
 }
+
+func BenchmarkCodexScanFile(b *testing.B) {
+	path := filepath.Join(b.TempDir(), "rollout-2026-08-01T10-00-00-bench.jsonl")
+	output := strings.Repeat("x", 8<<10)
+	lines := []string{codexMeta("bench", "", "cli", "gpt-5"), codexTurnContext("gpt-5")}
+	var total codexUsage
+	for i := range 1000 {
+		ts := time.Date(2026, 8, 1, 10, 0, 0, 0, time.UTC).Add(time.Duration(i) * time.Second).Format(time.RFC3339)
+		last := codexUsage{Input: 30000, Cached: 28000, Output: 200}
+		total.Input += last.Input
+		total.Cached += last.Cached
+		total.Output += last.Output
+		lines = append(lines,
+			`{"timestamp":"`+ts+`","type":"response_item","payload":{"type":"function_call","name":"shell","arguments":"{\"command\":[\"bash\",\"-lc\",\"cd /proj/sub && make test\"]}"}}`,
+			`{"timestamp":"`+ts+`","type":"response_item","payload":{"type":"function_call_output","output":"`+output+`"}}`,
+			codexSnapshotLine(ts, last, &total),
+		)
+	}
+	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
+		b.Fatal(err)
+	}
+	c := &Codex{}
+	b.ReportAllocs()
+	for b.Loop() {
+		if got := c.scanFile(path); len(got) != 1000 {
+			b.Fatalf("got %d turns", len(got))
+		}
+	}
+}
