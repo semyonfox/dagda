@@ -142,9 +142,9 @@ func Draw(c Card, lightTheme bool) (*image.RGBA, error) {
 
 	// right panel: agents and models with bars
 	const px, pw = 620, 516
-	fill(img, image.Rect(px, 72, px+pw, Height-88), p.panel)
-	ry := shares(img, fs, p, px+32, 120, pw-64, "Agents", c.Agents, c.HideCost)
-	shares(img, fs, p, px+32, ry+28, pw-64, "Models", c.Models, c.HideCost)
+	fill(img, image.Rect(px, 56, px+pw, Height-32), p.panel)
+	ry := shares(img, fs, p, px+32, 104, pw-64, "Agents", c.Agents, c.HideCost)
+	shares(img, fs, p, px+32, ry+24, pw-64, "Models", c.Models, c.HideCost)
 
 	text(img, fs.small, p.dim, left, Height-40, "made with dagda · from local agent logs")
 	return img, nil
