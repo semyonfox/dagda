@@ -3,10 +3,7 @@ package pricing
 
 import (
 	"fmt"
-	"regexp"
-	"sort"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -209,20 +206,20 @@ type Model struct {
 
 // price calls older than the history with the oldest rate and flag the date mismatch
 func (m *Model) rateAt(t time.Time) (Rate, bool) {
-	if len(m.Rates) == 0 {
+	n := len(m.Rates)
+	if n == 0 {
 		return Rate{}, false
 	}
-	if t.IsZero() {
-		return m.Rates[len(m.Rates)-1], true
+	if n == 1 || t.IsZero() {
+		return m.Rates[n-1], true
 	}
 	d := DateOf(t)
-	i := sort.Search(len(m.Rates), func(i int) bool {
-		return m.Rates[i].From.After(d)
-	})
-	if i == 0 {
-		return m.Rates[0], true
+	for i := n - 1; i > 0; i-- {
+		if !m.Rates[i].From.After(d) {
+			return m.Rates[i], true
+		}
 	}
-	return m.Rates[i-1], true
+	return m.Rates[0], true
 }
 
 type Table struct {
@@ -236,26 +233,85 @@ type Table struct {
 const providerSep = "\x00"
 
 func providerKey(provider, model string) string {
-	return strings.ToLower(strings.TrimSpace(provider)) + providerSep + model
+	return normASCII(provider) + providerSep + model
+}
+
+func normASCII(s string) string {
+	if s == "" {
+		return ""
+	}
+	if s[0] > ' ' && s[len(s)-1] > ' ' {
+		clean := true
+		for i := 0; i < len(s); i++ {
+			c := s[i]
+			if (c >= 'A' && c <= 'Z') || c >= 0x80 {
+				clean = false
+				break
+			}
+		}
+		if clean {
+			return s
+		}
+	}
+	return strings.ToLower(strings.TrimSpace(s))
+}
+
+func (tbl *Table) byProvider(normProvider, model string) (*Model, bool) {
+	if normProvider == "" || len(tbl.ByProvider) == 0 {
+		return nil, false
+	}
+	n := len(normProvider) + 1 + len(model)
+	if n <= 128 {
+		var buf [128]byte
+		pos := copy(buf[:], normProvider)
+		buf[pos] = '\x00'
+		copy(buf[pos+1:], model)
+		m, ok := tbl.ByProvider[string(buf[:n])]
+		return m, ok
+	}
+	m, ok := tbl.ByProvider[normProvider+providerSep+model]
+	return m, ok
+}
+
+func isAllDigits(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+var normalizePrefixes = [...]string{
+	"openrouter/",
+	"fireworks/",
+	"together/",
+	"accounts/fireworks/models/",
+	"models/",
 }
 
 func Normalize(model string) string {
-	m := strings.ToLower(strings.TrimSpace(model))
+	m := normASCII(model)
 	if m == "" {
 		return ""
 	}
-	for _, prefix := range []string{"openrouter/", "fireworks/", "together/", "accounts/fireworks/models/", "models/"} {
-		m = strings.TrimPrefix(m, prefix)
-	}
-	// Vendor-namespaced ids from aggregators: "moonshotai/kimi-k2" -> keep the
-	// tail, which is what the first-party table is keyed on.
-	if i := strings.LastIndex(m, "/"); i >= 0 && i < len(m)-1 {
-		m = m[i+1:]
+	if strings.IndexByte(m, '/') >= 0 {
+		for _, prefix := range normalizePrefixes {
+			m = strings.TrimPrefix(m, prefix)
+		}
+		// Vendor-namespaced ids from aggregators: "moonshotai/kimi-k2" -> keep the
+		// tail, which is what the first-party table is keyed on.
+		if i := strings.LastIndexByte(m, '/'); i >= 0 && i < len(m)-1 {
+			m = m[i+1:]
+		}
 	}
 	// numeric deployment revisions and :latest do not identify model weights
-	if i := strings.Index(m, ":"); i > 0 {
+	if i := strings.IndexByte(m, ':'); i > 0 {
 		tag := m[i+1:]
-		if tag == "latest" || (tag != "" && strings.Trim(tag, "0123456789") == "") {
+		if tag == "latest" || isAllDigits(tag) {
 			m = m[:i]
 		}
 	}
@@ -263,69 +319,144 @@ func Normalize(model string) string {
 	return m
 }
 
+func hasLocalSizeTag(s string) bool {
+	i := 0
+	for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+		i++
+	}
+	if i == 0 {
+		return false
+	}
+	if i < len(s) && s[i] == '.' {
+		i++
+		start := i
+		for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+			i++
+		}
+		if i == start {
+			return false
+		}
+	}
+	if i >= len(s) || (s[i] != 'b' && s[i] != 'm') {
+		return false
+	}
+	i++
+	return i == len(s) || s[i] == '-'
+}
+
+func stripQuantSuffix(s string) (string, bool) {
+	i := strings.LastIndexByte(s, '-')
+	if i < 0 {
+		return "", false
+	}
+	suf := s[i+1:]
+	switch suf {
+	case "f16", "fp16", "bf16":
+		return s[:i], true
+	}
+	if len(suf) >= 2 && suf[0] == 'q' && suf[1] >= '2' && suf[1] <= '8' {
+		switch suf[2:] {
+		case "", "_0", "_1", "_k", "_k_s", "_k_m", "_k_l":
+			return s[:i], true
+		}
+		return "", false
+	}
+	if len(suf) >= 4 && suf[0] == 'i' && suf[1] == 'q' && suf[2] >= '1' && suf[2] <= '4' && suf[3] == '_' {
+		switch suf[4:] {
+		case "xxs", "xs", "s", "m", "nl":
+			return s[:i], true
+		}
+	}
+	return "", false
+}
+
 func (tbl *Table) Canonical(model, provider string) (string, bool) {
 	id := Normalize(model)
 	if canon, ok := tbl.Aliases[id]; ok {
 		return canon, true
 	}
+	np := normASCII(provider)
 	known := func(candidate string) bool {
-		_, listed := tbl.Models[candidate]
-		_, providerListed := tbl.ByProvider[providerKey(provider, candidate)]
-		return listed || providerListed
+		if _, listed := tbl.Models[candidate]; listed {
+			return true
+		}
+		_, providerListed := tbl.byProvider(np, candidate)
+		return providerListed
 	}
 	if known(id) {
 		return id, false
 	}
 	candidate := id
-	if i := strings.IndexByte(id, ':'); i > 0 && localSizeTag().MatchString(id[i+1:]) {
+	if i := strings.IndexByte(id, ':'); i > 0 && hasLocalSizeTag(id[i+1:]) {
 		candidate = id[:i] + "-" + id[i+1:]
 		if known(candidate) {
 			return candidate, true
 		}
 	}
-	if loc := quantSuffix().FindStringIndex(candidate); loc != nil {
-		if base := candidate[:loc[0]]; known(base) {
-			return base, true
-		}
+	if base, ok := stripQuantSuffix(candidate); ok && known(base) {
+		return base, true
 	}
 	return id, false
 }
 
-// compiled on first use, so commands that never price anything skip the work
-// at startup
-var (
-	localSizeTag = sync.OnceValue(func() *regexp.Regexp {
-		return regexp.MustCompile(`^[0-9]+(\.[0-9]+)?[bm](-|$)`)
-	})
-	quantSuffix = sync.OnceValue(func() *regexp.Regexp {
-		return regexp.MustCompile(`-(q[2-8](_[01]|_k(_[sml])?)?|iq[1-4]_(xxs|xs|s|m|nl)|f16|fp16|bf16)$`)
-	})
-)
+func (tbl *Table) Resolve(model, provider string, t time.Time) (Rate, Confidence, string, bool) {
+	id := Normalize(model)
+	if id == "" {
+		return Rate{}, ConfidenceUnpriced, "", false
+	}
+	np := normASCII(provider)
 
-func (tbl *Table) Lookup(model, provider string, t time.Time) (Rate, Confidence, bool) {
-	lookupID, aliased := tbl.Canonical(model, provider)
-	if lookupID == "" {
-		return Rate{}, ConfidenceUnpriced, false
-	}
-	confidence := ConfidenceExact
-	if aliased {
-		confidence = ConfidenceAlias
-	}
-	// A recorded provider is authoritative: it tells us who actually billed the
-	// call, markup included.
-	if provider != "" {
-		if m, ok := tbl.ByProvider[providerKey(provider, lookupID)]; ok {
-			if r, ok := m.rateAt(t); ok {
-				return r.atTime(t, tbl.Schedules), ConfidenceProvider, true
+	pick := func(lookupID string, aliased bool) (Rate, Confidence, string, bool, bool) {
+		confidence := ConfidenceExact
+		if aliased {
+			confidence = ConfidenceAlias
+		}
+		found := false
+		if np != "" {
+			if m, ok := tbl.byProvider(np, lookupID); ok {
+				found = true
+				if r, ok := m.rateAt(t); ok {
+					return r.atTime(t, tbl.Schedules), ConfidenceProvider, lookupID, true, true
+				}
 			}
 		}
+		if m, ok := tbl.Models[lookupID]; ok {
+			found = true
+			if r, ok := m.rateAt(t); ok {
+				return r.atTime(t, tbl.Schedules), confidence, lookupID, true, true
+			}
+		}
+		return Rate{}, ConfidenceUnpriced, id, false, found
 	}
-	if m, ok := tbl.Models[lookupID]; ok {
-		if r, ok := m.rateAt(t); ok {
-			return r.atTime(t, tbl.Schedules), confidence, true
+
+	if canon, ok := tbl.Aliases[id]; ok {
+		if canon == "" {
+			return Rate{}, ConfidenceUnpriced, id, false
+		}
+		r, conf, outID, priced, _ := pick(canon, true)
+		return r, conf, outID, priced
+	}
+	if r, conf, canon, priced, found := pick(id, false); found {
+		return r, conf, canon, priced
+	}
+	candidate := id
+	if i := strings.IndexByte(id, ':'); i > 0 && hasLocalSizeTag(id[i+1:]) {
+		candidate = id[:i] + "-" + id[i+1:]
+		if r, conf, canon, priced, found := pick(candidate, true); found {
+			return r, conf, canon, priced
 		}
 	}
-	return Rate{}, ConfidenceUnpriced, false
+	if base, ok := stripQuantSuffix(candidate); ok {
+		if r, conf, canon, priced, found := pick(base, true); found {
+			return r, conf, canon, priced
+		}
+	}
+	return Rate{}, ConfidenceUnpriced, id, false
+}
+
+func (tbl *Table) Lookup(model, provider string, t time.Time) (Rate, Confidence, bool) {
+	r, conf, _, ok := tbl.Resolve(model, provider, t)
+	return r, conf, ok
 }
 
 func (tbl *Table) Find(query string) (*Model, string, bool) {

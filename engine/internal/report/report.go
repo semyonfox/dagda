@@ -1,8 +1,6 @@
 package report
 
 import (
-	"cmp"
-	"maps"
 	"math"
 	"slices"
 	"sort"
@@ -197,113 +195,6 @@ type ExcludedOverlap struct {
 	ExcludedReason   string      `json:"excluded_reason"`
 }
 
-type acc struct {
-	usage        model.Usage
-	cost         float64
-	turns        int
-	unpriced     int
-	aggregates   int
-	heuristic    int
-	sessions     map[string]struct{}
-	models       map[string]int64
-	agentCost    map[string]float64
-	sub          map[string]*acc
-	dims         []Dimension
-	projectPaths map[string]struct{}
-	firstDay     string
-	lastDay      string
-}
-
-func newAcc(dims []Dimension, projectBucket bool) *acc {
-	a := &acc{sessions: map[string]struct{}{}, models: map[string]int64{}, agentCost: map[string]float64{}, dims: dims}
-	if projectBucket {
-		a.projectPaths = map[string]struct{}{}
-	}
-	if len(dims) > 0 {
-		a.sub = map[string]*acc{}
-	}
-	return a
-}
-
-func (a *acc) add(t model.Turn, c cost.Cost, rawProject string) {
-	a.usage.Add(t.Usage)
-	a.turns++
-	if d := dayKey(t.Timestamp); d != "" {
-		if a.firstDay == "" || d < a.firstDay {
-			a.firstDay = d
-		}
-		a.lastDay = max(a.lastDay, d)
-	}
-	if t.Aggregate {
-		a.aggregates++
-	}
-	if t.ReplayHeuristic {
-		a.heuristic++
-	}
-	if c.Priced() {
-		a.cost += c.USD
-		a.agentCost[cmp.Or(string(t.Agent), "(unknown)")] += c.USD
-	} else {
-		a.unpriced++
-	}
-	if t.SessionID != "" {
-		a.sessions[string(t.Agent)+":"+t.SessionID] = struct{}{}
-	}
-	name := c.Model
-	if name == "" {
-		name = t.Model
-	}
-	if name != "" {
-		a.models[name] += t.Usage.Total()
-	}
-	if a.projectPaths != nil && rawProject != "" {
-		a.projectPaths[rawProject] = struct{}{}
-	}
-	if len(a.dims) > 0 {
-		key := a.dims[0].keyOf(t, c)
-		if key == "" {
-			key = "(unknown)"
-		}
-		s, ok := a.sub[key]
-		if !ok {
-			s = newAcc(a.dims[1:], a.dims[0] == DimProject)
-			a.sub[key] = s
-		}
-		s.add(t, c, rawProject)
-	}
-}
-
-func (a *acc) bucket(key string) Bucket {
-	models := make([]string, 0, len(a.models))
-	for m := range a.models {
-		models = append(models, m)
-	}
-	sort.Slice(models, func(i, j int) bool {
-		if a.models[models[i]] != a.models[models[j]] {
-			return a.models[models[i]] > a.models[models[j]]
-		}
-		return models[i] < models[j]
-	})
-	b := Bucket{
-		Key: key, Usage: a.usage, Cost: a.cost, Turns: a.turns,
-		AggregateRecords: a.aggregates, HeuristicRecords: a.heuristic,
-		Sessions: len(a.sessions), Unpriced: a.unpriced, Models: models,
-		FirstUsed: a.firstDay, LastUsed: a.lastDay,
-	}
-	for p := range a.projectPaths {
-		b.ProjectPaths = append(b.ProjectPaths, p)
-	}
-	sort.Strings(b.ProjectPaths)
-	if len(a.agentCost) > 0 {
-		b.CostByAgent = maps.Clone(a.agentCost)
-	}
-	for k, s := range a.sub {
-		b.Breakdown = append(b.Breakdown, s.bucket(k))
-	}
-	slices.SortFunc(b.Breakdown, compareBuckets)
-	return b
-}
-
 func Build(turns []model.Turn, tbl *pricing.Table, f Filter, g Granularity, duplicates int, groupBy []Dimension) *Report {
 	return BuildWithProjectLineage(turns, tbl, f, g, duplicates, groupBy, model.ProjectLineage{})
 }
@@ -327,6 +218,8 @@ func BuildWithProjectLineage(turns []model.Turn, tbl *pricing.Table, f Filter, g
 	unpricedReasons := map[string]struct{}{}
 	totals := newAcc(nil, false)
 	billing := map[string]float64{}
+	dayStrings := make(map[int]string, 32)
+	sessionKeys := make(map[sessionRef]string, 32)
 	sel := selectTurns(turns, tbl, f, lineage, func(t model.Turn, c cost.Cost, rawProject string) {
 		rep.MatchedTurns++
 		if t.Credits != nil && *t.Credits >= 0 && !math.IsInf(*t.Credits, 0) && !math.IsNaN(*t.Credits) {
@@ -338,16 +231,24 @@ func BuildWithProjectLineage(turns []model.Turn, tbl *pricing.Table, f Filter, g
 		if t.Aggregate {
 			rep.Totals.AggregateTokens += t.Usage.Total()
 		}
-		if d := dayKey(t.Timestamp); d != "" {
-			if rep.WindowFrom == "" || d < rep.WindowFrom {
-				rep.WindowFrom = d
+		var day string
+		if !t.Timestamp.IsZero() {
+			y, m, d := t.Timestamp.Local().Date()
+			ord := y*10000 + int(m)*100 + d
+			var ok bool
+			if day, ok = dayStrings[ord]; !ok {
+				day = formatYMD(y, int(m), d)
+				dayStrings[ord] = day
 			}
-			if d > rep.WindowTo {
-				rep.WindowTo = d
+			if rep.WindowFrom == "" || day < rep.WindowFrom {
+				rep.WindowFrom = day
+			}
+			if day > rep.WindowTo {
+				rep.WindowTo = day
 			}
 		}
 
-		totals.add(t, c, rawProject)
+		totals.add(t, c, day, rawProject)
 		if !c.Priced() {
 			name := t.Model
 			if name == "" {
@@ -365,12 +266,29 @@ func BuildWithProjectLineage(turns []model.Turn, tbl *pricing.Table, f Filter, g
 			}
 		}
 
-		addTo(series, bucketKey(t.Timestamp, g), t, c, groupBy, rawProject, false)
-		addTo(byAgent, string(t.Agent), t, c, groupBy, rawProject, false)
-		addTo(byModel, displayModel(t, c), t, c, groupBy, rawProject, false)
-		addTo(byProject, t.Project, t, c, groupBy, rawProject, true)
+		var sKey string
+		switch {
+		case day == "":
+			sKey = "(undated)"
+		case g == Daily:
+			sKey = day
+		case g == Monthly:
+			sKey = day[:7]
+		default:
+			sKey = bucketKey(t.Timestamp, g)
+		}
+		addTo(series, sKey, t, c, day, groupBy, rawProject, false)
+		addTo(byAgent, string(t.Agent), t, c, day, groupBy, rawProject, false)
+		addTo(byModel, displayModel(t, c), t, c, day, groupBy, rawProject, false)
+		addTo(byProject, t.Project, t, c, day, groupBy, rawProject, true)
 		if t.SessionID != "" {
-			addTo(bySession, string(t.Agent)+":"+t.SessionID, t, c, groupBy, rawProject, false)
+			ref := sessionRef{agent: t.Agent, id: t.SessionID}
+			sk, ok := sessionKeys[ref]
+			if !ok {
+				sk = string(t.Agent) + ":" + t.SessionID
+				sessionKeys[ref] = sk
+			}
+			addTo(bySession, sk, t, c, day, groupBy, rawProject, false)
 		}
 	})
 	rep.FilterMatches, rep.ExcludedOverlaps = sel.matches, sel.excluded
@@ -433,25 +351,33 @@ func selectTurns(turns []model.Turn, tbl *pricing.Table, f Filter, lineage model
 		agent   model.Agent
 		session string
 	}
-	matchedNative := make(map[runtimeSource]bool)
-	linkedAgents := make(map[model.Agent]bool)
-	for _, t := range turns {
-		if t.RuntimeAgent != "" && t.RuntimeSessionID != "" {
-			linkedAgents[t.RuntimeAgent] = true
+	var linkedAgents map[model.Agent]bool
+	for i := range turns {
+		if turns[i].RuntimeAgent != "" && turns[i].RuntimeSessionID != "" {
+			if linkedAgents == nil {
+				linkedAgents = make(map[model.Agent]bool)
+			}
+			linkedAgents[turns[i].RuntimeAgent] = true
 		}
 	}
-	for _, t := range turns {
-		if !linkedAgents[t.Agent] || t.SessionID == "" || t.RuntimeSessionID != "" || t.Usage.IsZero() || t.ExcludedReason != "" {
-			continue
+	var matchedNative map[runtimeSource]bool
+	if len(linkedAgents) > 0 {
+		matchedNative = make(map[runtimeSource]bool)
+		for i := range turns {
+			t := turns[i]
+			if !linkedAgents[t.Agent] || t.SessionID == "" || t.RuntimeSessionID != "" || t.Usage.IsZero() || t.ExcludedReason != "" {
+				continue
+			}
+			c := cost.Of(t, tbl)
+			if !f.match(t, c.Model, sel.projects.ref(t)) {
+				continue
+			}
+			matchedNative[runtimeSource{t.Agent, t.SessionID}] = true
 		}
-		c := cost.Of(t, tbl)
-		if !f.match(t, c.Model, sel.projects.ref(t)) {
-			continue
-		}
-		matchedNative[runtimeSource{t.Agent, t.SessionID}] = true
 	}
 
-	for _, t := range turns {
+	for i := range turns {
+		t := turns[i]
 		c := cost.Of(t, tbl)
 		project := sel.projects.ref(t)
 		if !f.match(t, c.Model, project) {
@@ -487,49 +413,6 @@ func runtimeOverlapReason(t model.Turn) string {
 	return string(t.Agent) + " record overlaps its explicitly linked " + string(t.RuntimeAgent) + " session; native history counted, mirrored or mixed usage excluded without guessing a residual"
 }
 
-func addTo(m map[string]*acc, key string, t model.Turn, c cost.Cost, dims []Dimension, rawProject string, projectBucket bool) {
-	if key == "" {
-		return
-	}
-	a, ok := m[key]
-	if !ok {
-		a = newAcc(dims, projectBucket)
-		m[key] = a
-	}
-	a.add(t, c, rawProject)
-}
-
-func sortedByKey(m map[string]*acc) []Bucket {
-	out := make([]Bucket, 0, len(m))
-	for k, a := range m {
-		out = append(out, a.bucket(k))
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
-	return out
-}
-
-func sortedByCost(m map[string]*acc) []Bucket {
-	out := make([]Bucket, 0, len(m))
-	for k, a := range m {
-		out = append(out, a.bucket(k))
-	}
-	slices.SortFunc(out, compareBuckets)
-	return out
-}
-
-func compareBuckets(a, b Bucket) int {
-	if c := cmp.Compare(b.Cost, a.Cost); c != 0 {
-		return c
-	}
-	if c := cmp.Compare(b.Usage.Total(), a.Usage.Total()); c != 0 {
-		return c
-	}
-	if c := strings.Compare(strings.ToLower(a.Label), strings.ToLower(b.Label)); c != 0 {
-		return c
-	}
-	return strings.Compare(a.Key, b.Key)
-}
-
 func displayModel(t model.Turn, c cost.Cost) string {
 	if c.Model != "" {
 		return c.Model
@@ -559,11 +442,23 @@ func bucketKey(ts time.Time, g Granularity) string {
 	}
 }
 
+func formatYMD(y, m, d int) string {
+	if y >= 0 && y <= 9999 {
+		buf := [10]byte{
+			byte('0' + y/1000), byte('0' + (y/100)%10), byte('0' + (y/10)%10), byte('0' + y%10), '-',
+			byte('0' + m/10), byte('0' + m%10), '-', byte('0' + d/10), byte('0' + d%10),
+		}
+		return string(buf[:])
+	}
+	return time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC).Format("2006-01-02")
+}
+
 func dayKey(ts time.Time) string {
 	if ts.IsZero() {
 		return ""
 	}
-	return ts.Local().Format("2006-01-02")
+	y, m, d := ts.Local().Date()
+	return formatYMD(y, int(m), d)
 }
 
 func containsFold(list []string, v string) bool {

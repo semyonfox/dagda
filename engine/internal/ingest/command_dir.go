@@ -1,6 +1,7 @@
 package ingest
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
 	"path"
@@ -69,27 +70,38 @@ func commandDir(input, home string) string {
 }
 
 func commandLocation(raw json.RawMessage, home string) string {
-	var text string
-	if json.Unmarshal(raw, &text) == nil {
-		return locationIn(text, home)
-	}
-	var argv []string
-	if json.Unmarshal(raw, &argv) != nil {
+	raw = bytes.TrimSpace(raw)
+	if len(raw) == 0 {
 		return ""
 	}
-	dir := ""
-	for i, arg := range argv {
-		if d := locationIn(arg, home); d != "" {
-			dir = d
+	switch raw[0] {
+	case '"':
+		var text string
+		if json.Unmarshal(raw, &text) == nil {
+			return locationIn(text, home)
 		}
-		if i > 0 && (strings.HasPrefix(arg, "/") || strings.HasPrefix(arg, "~/")) {
-			switch argv[i-1] {
-			case "cd", "-C", "--dir", "--prefix":
-				dir = expandHomeDir(arg, home)
+		return ""
+	case '[':
+		var argv []string
+		if json.Unmarshal(raw, &argv) != nil {
+			return ""
+		}
+		dir := ""
+		for i, arg := range argv {
+			if d := locationIn(arg, home); d != "" {
+				dir = d
+			}
+			if i > 0 && (strings.HasPrefix(arg, "/") || strings.HasPrefix(arg, "~/")) {
+				switch argv[i-1] {
+				case "cd", "-C", "--dir", "--prefix":
+					dir = expandHomeDir(arg, home)
+				}
 			}
 		}
+		return dir
+	default:
+		return ""
 	}
-	return dir
 }
 
 func locationIn(text, home string) string {

@@ -403,3 +403,48 @@ func TestHasNegativeRateCoversEveryRateField(t *testing.T) {
 		}
 	}
 }
+
+func BenchmarkLoadBundled(b *testing.B) {
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := datasetAt(dataJSON, ""); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkLoadCachedCopy(b *testing.B) {
+	path := filepath.Join(b.TempDir(), "prices.json")
+	if err := os.WriteFile(path, dataJSON, 0600); err != nil {
+		b.Fatal(err)
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := datasetAt(dataJSON, path); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkLookup(b *testing.B) {
+	f, err := datasetAt(dataJSON, "")
+	if err != nil {
+		b.Fatal(err)
+	}
+	tbl := &Table{Models: f.Models, ByProvider: f.ByProvider, Aliases: f.Aliases, Schedules: f.Schedules}
+	queries := []struct{ model, provider string }{
+		{"claude-opus-4-6", "anthropic"},
+		{"claude-sonnet-4-6", ""},
+		{"gpt-5", "openai"},
+		{"openrouter/anthropic/claude-haiku-4-5", ""},
+		{"llama3.1:8b-instruct-q4_k_m", ""},
+		{"no-such-model", "nobody"},
+	}
+	at := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
+	b.ReportAllocs()
+	for b.Loop() {
+		for _, q := range queries {
+			tbl.Lookup(q.model, q.provider, at)
+		}
+	}
+}

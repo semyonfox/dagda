@@ -179,7 +179,36 @@ func globJSONL(pattern string) []string {
 	return matches
 }
 
-var claudeUsageKey = []byte(`"usage"`)
+var (
+	claudeUsageKey   = []byte(`"usage"`)
+	claudeToolUseKey = []byte(`"tool_use"`)
+)
+
+type claudeMetaRecord struct {
+	Type        string `json:"type"`
+	Timestamp   string `json:"timestamp"`
+	RequestID   string `json:"requestId"`
+	SessionID   string `json:"sessionId"`
+	CWD         string `json:"cwd"`
+	GitBranch   string `json:"gitBranch"`
+	IsSidechain bool   `json:"isSidechain"`
+	Message     struct {
+		ID    string `json:"id"`
+		Model string `json:"model"`
+		Usage struct {
+			Input         int64  `json:"input_tokens"`
+			Output        int64  `json:"output_tokens"`
+			CacheRead     int64  `json:"cache_read_input_tokens"`
+			CacheCreate   int64  `json:"cache_creation_input_tokens"`
+			ServiceTier   string `json:"service_tier"`
+			Speed         string `json:"speed"`
+			CacheCreation struct {
+				Ephemeral1h int64 `json:"ephemeral_1h_input_tokens"`
+			} `json:"cache_creation"`
+			Iterations []claudeIteration `json:"iterations"`
+		} `json:"usage"`
+	} `json:"message"`
+}
 
 type claudeToolUse struct {
 	Type  string `json:"type"`
@@ -227,7 +256,10 @@ func (c *Claude) scanFile(path string, subagent bool) []model.Turn {
 	home, _ := os.UserHomeDir()
 	// Claude Code writes one API call as several records, one per content
 	// block, so a call's tool use and its counted copy can be different lines
-	dirByCall := make(map[string]string)
+	var dirByCall map[string]string
+	var r claudeRecord
+	var m claudeMetaRecord
+	var contentBuf []claudeToolUse
 
 	for line := range jsonLines(f) {
 		// only assistant records carry usage, and the rest are the huge tool
@@ -235,9 +267,32 @@ func (c *Claude) scanFile(path string, subagent bool) []model.Turn {
 		if !bytes.Contains(line, claudeUsageKey) {
 			continue
 		}
-		var r claudeRecord
-		if err := json.Unmarshal(line, &r); err != nil && !claudeContentOnly(err) {
-			continue // a truncated tail line is normal on a live session
+		if bytes.Contains(line, claudeToolUseKey) {
+			clear(contentBuf)
+			r = claudeRecord{}
+			r.Message.Content = contentBuf[:0]
+			if err := json.Unmarshal(line, &r); err != nil && !claudeContentOnly(err) {
+				contentBuf = r.Message.Content
+				continue // a truncated tail line is normal on a live session
+			}
+			contentBuf = r.Message.Content
+		} else {
+			m = claudeMetaRecord{}
+			if err := json.Unmarshal(line, &m); err != nil {
+				continue
+			}
+			r = claudeRecord{
+				Type:        m.Type,
+				Timestamp:   m.Timestamp,
+				RequestID:   m.RequestID,
+				SessionID:   m.SessionID,
+				CWD:         m.CWD,
+				GitBranch:   m.GitBranch,
+				IsSidechain: m.IsSidechain,
+			}
+			r.Message.ID = m.Message.ID
+			r.Message.Model = m.Message.Model
+			r.Message.Usage = m.Message.Usage
 		}
 		if r.Type != "assistant" {
 			continue
@@ -288,14 +343,21 @@ func (c *Claude) scanFile(path string, subagent bool) []model.Turn {
 			turns = append(turns, turn)
 		}
 		if turn.CommandDir != "" && turn.Key != "" {
+			if dirByCall == nil {
+				dirByCall = make(map[string]string)
+			}
 			dirByCall[turn.Key] = turn.CommandDir
 		}
-		turns = append(turns, claudeCompactions(turn, u.Iterations)...)
+		if len(u.Iterations) > 0 {
+			turns = append(turns, claudeCompactions(turn, u.Iterations)...)
+		}
 	}
-	for i := range turns {
-		call, _, _ := strings.Cut(turns[i].Key, "|compaction|")
-		if turns[i].CommandDir == "" && call != "" {
-			turns[i].CommandDir = dirByCall[call]
+	if len(dirByCall) > 0 {
+		for i := range turns {
+			call, _, _ := strings.Cut(turns[i].Key, "|compaction|")
+			if turns[i].CommandDir == "" && call != "" {
+				turns[i].CommandDir = dirByCall[call]
+			}
 		}
 	}
 	return turns
@@ -346,6 +408,9 @@ func parseTime(s string) time.Time {
 	if s == "" {
 		return time.Time{}
 	}
+	if t, ok := parseRFC3339UTC(s); ok {
+		return t
+	}
 	if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
 		return t
 	}
@@ -353,6 +418,61 @@ func parseTime(s string) time.Time {
 		return t
 	}
 	return time.Time{}
+}
+
+func parseRFC3339UTC(s string) (time.Time, bool) {
+	n := len(s)
+	if n < 20 || s[n-1] != 'Z' || s[4] != '-' || s[7] != '-' || s[10] != 'T' || s[13] != ':' || s[16] != ':' {
+		return time.Time{}, false
+	}
+	for _, i := range [...]int{0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18} {
+		if s[i] < '0' || s[i] > '9' {
+			return time.Time{}, false
+		}
+	}
+	year := int(s[0]-'0')*1000 + int(s[1]-'0')*100 + int(s[2]-'0')*10 + int(s[3]-'0')
+	month := int(s[5]-'0')*10 + int(s[6]-'0')
+	day := int(s[8]-'0')*10 + int(s[9]-'0')
+	hour := int(s[11]-'0')*10 + int(s[12]-'0')
+	min := int(s[14]-'0')*10 + int(s[15]-'0')
+	sec := int(s[17]-'0')*10 + int(s[18]-'0')
+	if month < 1 || month > 12 || day < 1 || day > ingestDaysInMonth(year, month) || hour > 23 || min > 59 || sec > 59 {
+		return time.Time{}, false
+	}
+	nsec := 0
+	if n > 20 {
+		if s[19] != '.' {
+			return time.Time{}, false
+		}
+		fracLen := n - 21
+		if fracLen < 1 || fracLen > 9 {
+			return time.Time{}, false
+		}
+		mult := 100_000_000
+		for i := 20; i < n-1; i++ {
+			c := s[i]
+			if c < '0' || c > '9' {
+				return time.Time{}, false
+			}
+			nsec += int(c-'0') * mult
+			mult /= 10
+		}
+	}
+	return time.Date(year, time.Month(month), day, hour, min, sec, nsec, time.UTC), true
+}
+
+func ingestDaysInMonth(y, m int) int {
+	switch m {
+	case 4, 6, 9, 11:
+		return 30
+	case 2:
+		if y%4 == 0 && (y%100 != 0 || y%400 == 0) {
+			return 29
+		}
+		return 28
+	default:
+		return 31
+	}
 }
 
 // gitBranch drops the HEAD an agent records for a detached checkout, which

@@ -2,6 +2,9 @@
 /engine/dist/
 /engine/dagda
 
+tools/bench/*.json
+tools/bench/results/
+
 .claude/settings.local.json
 .claude/worktrees/
 .claude/plans/

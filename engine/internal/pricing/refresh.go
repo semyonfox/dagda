@@ -1,12 +1,14 @@
 package pricing
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -61,12 +63,11 @@ func refresh(path, url string, client *http.Client) {
 		return
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
-	if err != nil || !validDataset(raw) {
+	if err != nil {
 		return
 	}
-	old, _ := datasetAt(dataJSON, path)
-	next, _ := parseDataset(raw)
-	if next.Updated.Before(old.Updated) {
+	next, ok := parseDataset(raw)
+	if !ok || staleDownload(next.Updated, dataJSON, path) {
 		return
 	}
 	f, err := os.CreateTemp(filepath.Dir(path), "prices-*")
@@ -85,73 +86,111 @@ func refresh(path, url string, client *http.Client) {
 	}
 }
 
-func validDataset(raw []byte) bool {
-	_, ok := parseDataset(raw)
-	return ok
-}
-
 // parseDataset decodes and checks a dataset in one pass. The file is several
 // megabytes, so decoding it more than once per run is most of a short report.
 func parseDataset(raw []byte) (fileFormat, bool) {
 	var f fileFormat
-	if json.Unmarshal(raw, &f) != nil || f.Schema != SchemaVersion || f.Updated.IsZero() || len(f.Models) == 0 {
+	if json.Unmarshal(raw, &f) != nil || !validFormat(f) {
 		return fileFormat{}, false
-	}
-	for _, models := range []map[string]*Model{f.Models, f.ByProvider} {
-		for _, m := range models {
-			if m == nil || len(m.Rates) == 0 {
-				return fileFormat{}, false
-			}
-			for _, r := range m.Rates {
-				if r.From.IsZero() {
-					return fileFormat{}, false
-				}
-			}
-			if hasNegativeRate(m) {
-				return fileFormat{}, false
-			}
-		}
 	}
 	return f, true
 }
 
-func hasNegativeRate(m *Model) bool {
-	for _, r := range m.Rates {
-		for _, v := range []float64{r.In, r.Out, r.CacheRead, r.CacheWrite, r.CacheWrite1h, r.TierIn, r.TierOut, r.TierCacheRead, r.TierCacheWrite} {
-			if v < 0 {
-				return true
+func validFormat(f fileFormat) bool {
+	if f.Schema != SchemaVersion || f.Updated.IsZero() || len(f.Models) == 0 {
+		return false
+	}
+	for _, models := range []map[string]*Model{f.Models, f.ByProvider} {
+		for _, m := range models {
+			if m == nil || len(m.Rates) == 0 {
+				return false
 			}
-		}
-		if o := r.OffPeak; o != nil {
-			for _, v := range []float64{o.In, o.Out, o.CacheRead, o.CacheWrite} {
-				if v < 0 {
-					return true
+			for _, r := range m.Rates {
+				if r.From.IsZero() {
+					return false
 				}
 			}
-		}
-		for _, s := range []*SpeedRate{r.Priority, r.Ultrafast} {
-			if s == nil {
-				continue
-			}
-			for _, v := range []float64{s.In, s.Out, s.CacheRead, s.CacheWrite, s.TierIn, s.TierOut, s.TierCacheRead, s.TierCacheWrite} {
-				if v < 0 {
-					return true
-				}
+			if hasNegativeRate(m) {
+				return false
 			}
 		}
 	}
+	return true
+}
+
+func datasetUpdated(raw []byte) (Date, bool) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if tok, err := dec.Token(); err != nil || tok != json.Delim('{') {
+		return Date{}, false
+	}
+	for dec.More() {
+		tok, err := dec.Token()
+		if err != nil {
+			return Date{}, false
+		}
+		if key, _ := tok.(string); strings.EqualFold(key, "updated") {
+			var d Date
+			return d, dec.Decode(&d) == nil
+		}
+		var skip json.RawMessage
+		if dec.Decode(&skip) != nil {
+			return Date{}, false
+		}
+	}
+	return Date{}, false
+}
+
+func staleDownload(next Date, bundled []byte, path string) bool {
+	bundledUpdated, _ := datasetUpdated(bundled)
+	if next.Before(bundledUpdated) {
+		return true
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	if d, ok := datasetUpdated(raw); !ok || !next.Before(d) {
+		return false
+	}
+	f, ok := parseDataset(raw)
+	return ok && !f.Updated.Before(bundledUpdated) && next.Before(f.Updated)
+}
+
+func hasNegativeRate(m *Model) bool {
+	for i := range m.Rates {
+		r := &m.Rates[i]
+		if r.In < 0 || r.Out < 0 || r.CacheRead < 0 || r.CacheWrite < 0 || r.CacheWrite1h < 0 ||
+			r.TierIn < 0 || r.TierOut < 0 || r.TierCacheRead < 0 || r.TierCacheWrite < 0 {
+			return true
+		}
+		if o := r.OffPeak; o != nil {
+			if o.In < 0 || o.Out < 0 || o.CacheRead < 0 || o.CacheWrite < 0 {
+				return true
+			}
+		}
+		if hasNegativeSpeedRate(r.Priority) || hasNegativeSpeedRate(r.Ultrafast) {
+			return true
+		}
+	}
 	return false
+}
+
+func hasNegativeSpeedRate(s *SpeedRate) bool {
+	if s == nil {
+		return false
+	}
+	return s.In < 0 || s.Out < 0 || s.CacheRead < 0 || s.CacheWrite < 0 ||
+		s.TierIn < 0 || s.TierOut < 0 || s.TierCacheRead < 0 || s.TierCacheWrite < 0
 }
 
 // decode the bundled copy in full only when it is the one selected
 func datasetAt(bundled []byte, path string) (fileFormat, error) {
 	if path != "" {
 		if raw, err := os.ReadFile(path); err == nil {
-			var header struct {
-				Updated Date `json:"updated"`
-			}
-			if f, ok := parseDataset(raw); ok && json.Unmarshal(bundled, &header) == nil && !f.Updated.Before(header.Updated) {
-				return f, nil
+			if f, ok := parseDataset(raw); ok {
+				if bundledUpdated, ok := datasetUpdated(bundled); ok && !f.Updated.Before(bundledUpdated) {
+					return f, nil
+				}
 			}
 		}
 	}

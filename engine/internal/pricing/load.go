@@ -1,11 +1,15 @@
 package pricing
 
 import (
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"fmt"
+	"hash/crc32"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 )
@@ -14,6 +18,9 @@ import (
 //
 //go:embed data/pricing.json
 var dataJSON []byte
+
+//go:embed codec.go date.go load.go refresh.go table.go
+var sourceFiles embed.FS
 
 const SchemaVersion = 2
 
@@ -44,7 +51,7 @@ func Load() (*Table, error) {
 }
 
 func load() (*Table, error) {
-	f, err := datasetAt(dataJSON, cachePath())
+	f, err := decodedDataset(dataJSON, cachePath())
 	if err != nil {
 		return nil, err
 	}
@@ -79,6 +86,104 @@ func load() (*Table, error) {
 	}
 	applyOverride(tbl)
 	return tbl, nil
+}
+
+func decodedDataset(bundled []byte, path string) (fileFormat, error) {
+	key, ok := datasetKey(bundled, path)
+	if !ok {
+		return datasetAt(bundled, path)
+	}
+	tablePath := strings.TrimSuffix(path, ".json") + ".table.bin"
+	if f, ok := readDecoded(tablePath, key); ok {
+		return f, nil
+	}
+	f, err := datasetAt(bundled, path)
+	if err == nil {
+		writeDecoded(tablePath, key, f)
+	}
+	return f, err
+}
+
+var (
+	castagnoliTable = crc32.MakeTable(crc32.Castagnoli)
+	sourceFilesCRC  = sync.OnceValue(func() uint32 {
+		h := crc32.New(castagnoliTable)
+		_ = fs.WalkDir(sourceFiles, ".", func(name string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() || strings.HasSuffix(name, "_test.go") {
+				return err
+			}
+			raw, err := sourceFiles.ReadFile(name)
+			h.Write([]byte(name + "\x00"))
+			h.Write(raw)
+			return err
+		})
+		return h.Sum32()
+	})
+	bundledDataCRC = sync.OnceValue(func() uint32 {
+		return crc32.Checksum(dataJSON, castagnoliTable)
+	})
+)
+
+func datasetKey(bundled []byte, path string) (string, bool) {
+	if path == "" {
+		return "", false
+	}
+	var bundleSum uint32
+	if len(bundled) == len(dataJSON) && (len(bundled) == 0 || &bundled[0] == &dataJSON[0]) {
+		bundleSum = bundledDataCRC()
+	} else {
+		bundleSum = crc32.Checksum(bundled, castagnoliTable)
+	}
+	key := fmt.Sprintf("%s:%08x:%d:%08x", runtime.Version(), sourceFilesCRC(), len(bundled), bundleSum)
+	info, err := os.Stat(path)
+	switch {
+	case err == nil:
+		key += fmt.Sprintf(":%d:%d", info.Size(), info.ModTime().UnixNano())
+	case os.IsNotExist(err):
+		key += ":none"
+	default:
+		return "", false
+	}
+	return key, true
+}
+
+const maxDecodedSize = 64 << 20
+
+func readDecoded(path, key string) (fileFormat, bool) {
+	f, err := os.Open(path)
+	if err != nil {
+		return fileFormat{}, false
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || info.Size() <= 0 || info.Size() > maxDecodedSize {
+		return fileFormat{}, false
+	}
+	raw := make([]byte, info.Size())
+	if _, err := io.ReadFull(f, raw); err != nil {
+		return fileFormat{}, false
+	}
+	dataset, ok := decodeDecodedRecord(raw, key)
+	if !ok || !validFormat(dataset) {
+		return fileFormat{}, false
+	}
+	return dataset, true
+}
+
+func writeDecoded(path, key string, data fileFormat) {
+	if os.MkdirAll(filepath.Dir(path), 0700) != nil {
+		return
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".table-*.tmp")
+	if err != nil {
+		return
+	}
+	defer os.Remove(tmp.Name())
+	raw := encodeDecodedRecord(key, data)
+	_, err = tmp.Write(raw)
+	if closeErr := tmp.Close(); err == nil && closeErr == nil {
+		_ = os.Rename(tmp.Name(), path)
+	}
 }
 
 func applyOverride(tbl *Table) {
