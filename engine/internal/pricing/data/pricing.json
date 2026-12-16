@@ -9179,6 +9179,14 @@
           "cache_read": 0.3,
           "cache_write": 0.55,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.66,
+          "out": 1.98,
+          "cache_read": 0.022,
+          "cache_write": 0.66,
+          "source": "kilo"
         }
       ]
     },
@@ -11647,6 +11655,19 @@
         }
       ]
     },
+    "deepseek-v4.1-flash-1214-fast": {
+      "id": "deepseek-v4.1-flash-1214-fast",
+      "rates": [
+        {
+          "from": "2026-12-16",
+          "in": 0.6,
+          "out": 2.4,
+          "cache_read": 0.014,
+          "cache_write": 0.6,
+          "source": "baseten"
+        }
+      ]
+    },
     "deepseek-v4.1-flash-1214-tee": {
       "id": "deepseek-v4.1-flash-1214-tee",
       "rates": [
@@ -12623,6 +12644,14 @@
           "cache_read": 0.046552,
           "cache_write": 0.46552,
           "source": "aimlapi"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.478,
+          "out": 2.392,
+          "cache_read": 0.045,
+          "cache_write": 0.478,
+          "source": "cortecs"
         }
       ]
     },
@@ -18687,6 +18716,14 @@
           "out": 0.2295,
           "cache_read": 0.03825,
           "cache_write": 0.0765,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.07,
+          "out": 0.24,
+          "cache_read": 0.046,
+          "cache_write": 0.07,
           "source": "nano-gpt"
         }
       ]
@@ -33019,6 +33056,14 @@
           "cache_read": 0.24,
           "cache_write": 2,
           "source": "concentrate"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.2,
+          "cache_write": 2,
+          "source": "concentrate"
         }
       ]
     },
@@ -37611,6 +37656,14 @@
           "cache_read": 0.0028,
           "cache_write": 0.14,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.3,
+          "out": 0.28,
+          "cache_read": 0.05,
+          "cache_write": 0.3,
+          "source": "huggingface"
         }
       ]
     },
@@ -39241,6 +39294,14 @@
           "cache_read": 0,
           "cache_write": 0.32262,
           "source": "edenai"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.32199,
+          "out": 0.42932,
+          "cache_read": 0,
+          "cache_write": 0.32199,
+          "source": "edenai"
         }
       ]
     },
@@ -39596,6 +39657,14 @@
           "cache_read": 0.2116,
           "cache_write": 2.116,
           "source": "aimlapi"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 2,
+          "out": 6,
+          "cache_read": 0.2,
+          "cache_write": 2,
+          "source": "edenai"
         }
       ]
     },
@@ -42238,6 +42307,14 @@
           "cache_read": 0.03,
           "cache_write": 0.05,
           "source": "concentrate"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.05,
+          "out": 0.2,
+          "cache_read": 0.025,
+          "cache_write": 0.05,
+          "source": "concentrate"
         }
       ]
     },
@@ -44118,10 +44195,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.03,
-          "out": 0.15,
-          "cache_read": 0.006,
-          "cache_write": 0.03,
+          "in": 0.025,
+          "out": 0.1,
+          "cache_read": 0.005,
+          "cache_write": 0.025,
           "source": "huggingface"
         }
       ]
@@ -44210,10 +44287,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.15,
-          "out": 0.45,
-          "cache_read": 0.02,
-          "cache_write": 0.15,
+          "in": 0.1,
+          "out": 0.4,
+          "cache_read": 0.08,
+          "cache_write": 0.1,
           "source": "huggingface"
         }
       ]
@@ -44589,6 +44666,14 @@
           "cache_read": 0,
           "cache_write": 21.16,
           "source": "aimlapi"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 20,
+          "out": 80,
+          "cache_read": 0,
+          "cache_write": 20,
+          "source": "helicone"
         }
       ]
     },
@@ -47027,7 +47112,7 @@
         {
           "from": "2026-12-16",
           "in": 0.107,
-          "out": 0.634,
+          "out": 0.635,
           "cache_read": 0.027,
           "cache_write": 0.107,
           "source": "cortecs"
@@ -47048,7 +47133,7 @@
         {
           "from": "2026-12-16",
           "in": 0.153,
-          "out": 1.585,
+          "out": 1.589,
           "cache_read": 0.038,
           "cache_write": 0.153,
           "source": "cortecs"
@@ -47374,6 +47459,14 @@
           "cache_read": 0.2645,
           "cache_write": 2.645,
           "source": "aimlapi"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.8,
+          "out": 3.2,
+          "cache_read": 0.03,
+          "cache_write": 0.8,
+          "source": "unbiased"
         }
       ]
     },
@@ -86202,6 +86295,19 @@
         }
       ]
     },
+    "baseten\u0000deepseek-v4.1-flash-1214-fast": {
+      "id": "deepseek-v4.1-flash-1214-fast",
+      "rates": [
+        {
+          "from": "2026-12-16",
+          "in": 0.6,
+          "out": 2.4,
+          "cache_read": 0.014,
+          "cache_write": 0.6,
+          "source": "baseten"
+        }
+      ]
+    },
     "baseten\u0000deepseek-v4.1-flash-fast": {
       "id": "deepseek-v4.1-flash-fast",
       "rates": [
@@ -94706,6 +94812,14 @@
           "cache_read": 0.24,
           "cache_write": 2,
           "source": "concentrate"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.2,
+          "cache_write": 2,
+          "source": "concentrate"
         }
       ]
     },
@@ -95078,6 +95192,14 @@
           "cache_read": 0,
           "cache_write": 0,
           "source": "concentrate"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.07,
+          "out": 0.35,
+          "cache_read": 0.002,
+          "cache_write": 0.07,
+          "source": "concentrate"
         }
       ]
     },
@@ -95167,6 +95289,14 @@
           "in": 0.05,
           "out": 0.2,
           "cache_read": 0.03,
+          "cache_write": 0.05,
+          "source": "concentrate"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.05,
+          "out": 0.2,
+          "cache_read": 0.025,
           "cache_write": 0.05,
           "source": "concentrate"
         }
@@ -95795,6 +95925,14 @@
           "out": 0.36,
           "cache_read": 0.003,
           "cache_write": 0.06,
+          "source": "concentrate"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.057,
+          "out": 0.339,
+          "cache_read": 0.003,
+          "cache_write": 0.057,
           "source": "concentrate"
         }
       ]
@@ -96612,10 +96750,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.334,
-          "out": 1.337,
-          "cache_read": 0.085,
-          "cache_write": 0.334,
+          "in": 0.306,
+          "out": 1.225,
+          "cache_read": 0.077,
+          "cache_write": 0.306,
           "source": "cortecs"
         }
       ]
@@ -97051,6 +97189,14 @@
           "cache_read": 0.162,
           "cache_write": 1.61,
           "source": "cortecs"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 1.429,
+          "out": 4.492,
+          "cache_read": 0.265,
+          "cache_write": 1.429,
+          "source": "cortecs"
         }
       ]
     },
@@ -97479,6 +97625,19 @@
         }
       ]
     },
+    "cortecs\u0000gpt-6.3-astra": {
+      "id": "gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-16",
+          "in": 9.3,
+          "out": 46.496,
+          "cache_read": 0.465,
+          "cache_write": 11.625,
+          "source": "cortecs"
+        }
+      ]
+    },
     "cortecs\u0000gpt-oss-120b": {
       "id": "gpt-oss-120b",
       "rates": [
@@ -97607,10 +97766,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.843,
-          "out": 3.698,
+          "in": 0.844,
+          "out": 3.705,
           "cache_read": 0.169,
-          "cache_write": 0.843,
+          "cache_write": 0.844,
           "source": "cortecs"
         }
       ]
@@ -97652,10 +97811,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.666,
-          "out": 3.698,
-          "cache_read": 0.158,
-          "cache_write": 0.666,
+          "in": 0.667,
+          "out": 3.705,
+          "cache_read": 0.159,
+          "cache_write": 0.667,
           "source": "cortecs"
         }
       ]
@@ -98248,7 +98407,7 @@
         {
           "from": "2026-12-16",
           "in": 0.107,
-          "out": 0.634,
+          "out": 0.635,
           "cache_read": 0.027,
           "cache_write": 0.107,
           "source": "cortecs"
@@ -98269,7 +98428,7 @@
         {
           "from": "2026-12-16",
           "in": 0.153,
-          "out": 1.585,
+          "out": 1.589,
           "cache_read": 0.038,
           "cache_write": 0.153,
           "source": "cortecs"
@@ -98544,7 +98703,7 @@
         {
           "from": "2026-12-16",
           "in": 0.107,
-          "out": 0.634,
+          "out": 0.635,
           "cache_read": 0.027,
           "cache_write": 0.107,
           "source": "cortecs"
@@ -98646,7 +98805,7 @@
         {
           "from": "2026-12-16",
           "in": 0.057,
-          "out": 0.344,
+          "out": 0.345,
           "cache_read": 0.003,
           "cache_write": 0.057,
           "source": "cortecs"
@@ -110338,6 +110497,14 @@
           "cache_read": 0,
           "cache_write": 0.64524,
           "source": "edenai"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.64398,
+          "out": 3.2199,
+          "cache_read": 0,
+          "cache_write": 0.64398,
+          "source": "edenai"
         }
       ]
     },
@@ -111228,6 +111395,14 @@
           "cache_read": 0.0075,
           "cache_write": 0.075,
           "source": "edenai"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.135,
+          "out": 0.54,
+          "cache_read": 0.015,
+          "cache_write": 0.135,
+          "source": "edenai"
         }
       ]
     },
@@ -111793,6 +111968,14 @@
           "out": 0.43016,
           "cache_read": 0,
           "cache_write": 0.32262,
+          "source": "edenai"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.32199,
+          "out": 0.42932,
+          "cache_read": 0,
+          "cache_write": 0.32199,
           "source": "edenai"
         }
       ]
@@ -113690,6 +113873,14 @@
           "out": 0.86032,
           "cache_read": 0,
           "cache_write": 0.16131,
+          "source": "edenai"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.160995,
+          "out": 0.85864,
+          "cache_read": 0,
+          "cache_write": 0.160995,
           "source": "edenai"
         }
       ]
@@ -127017,6 +127208,14 @@
           "cache_read": 0.05,
           "cache_write": 0.25,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.125,
+          "out": 0.4,
+          "cache_read": 0.015,
+          "cache_write": 0.125,
+          "source": "huggingface"
         }
       ]
     },
@@ -127473,10 +127672,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.62206,
-          "out": 1.5028,
-          "cache_read": 0.22,
-          "cache_write": 0.62206,
+          "in": 0.888188,
+          "out": 1.5082,
+          "cache_read": 0.2,
+          "cache_write": 0.888188,
           "source": "huggingface"
         }
       ]
@@ -127691,6 +127890,14 @@
           "out": 2.3,
           "cache_read": 0.025,
           "cache_write": 0.75,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.78,
+          "out": 2.34,
+          "cache_read": 0.02574,
+          "cache_write": 0.78,
           "source": "huggingface"
         }
       ]
@@ -128392,10 +128599,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.04,
-          "out": 0.16,
-          "cache_read": 0.0024,
-          "cache_write": 0.04,
+          "in": 0.035,
+          "out": 0.1405,
+          "cache_read": 0.0015,
+          "cache_write": 0.035,
           "source": "huggingface"
         }
       ]
@@ -128598,6 +128805,14 @@
           "out": 2.4,
           "cache_read": 0.114,
           "cache_write": 0.57,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.65,
+          "out": 3.41,
+          "cache_read": 0.15,
+          "cache_write": 0.65,
           "source": "huggingface"
         }
       ]
@@ -129100,6 +129315,14 @@
           "cache_read": 0.0028,
           "cache_write": 0.14,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.3,
+          "out": 0.28,
+          "cache_read": 0.05,
+          "cache_write": 0.3,
+          "source": "huggingface"
         }
       ]
     },
@@ -129500,10 +129723,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.03,
-          "out": 0.15,
-          "cache_read": 0.006,
-          "cache_write": 0.03,
+          "in": 0.025,
+          "out": 0.1,
+          "cache_read": 0.005,
+          "cache_write": 0.025,
           "source": "huggingface"
         }
       ]
@@ -129521,10 +129744,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.15,
-          "out": 0.45,
-          "cache_read": 0.02,
-          "cache_write": 0.15,
+          "in": 0.1,
+          "out": 0.4,
+          "cache_read": 0.08,
+          "cache_write": 0.1,
           "source": "huggingface"
         }
       ]
@@ -133600,7 +133823,7 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.798,
+          "in": 0.84,
           "out": 3.5,
           "cache_read": 0.16,
           "cache_write": 0,
@@ -138172,10 +138395,10 @@
       "rates": [
         {
           "from": "2026-12-16",
-          "in": 0.1806,
-          "out": 0.3333,
-          "cache_read": 0.0053,
-          "cache_write": 0.1806,
+          "in": 0.0903,
+          "out": 0.1667,
+          "cache_read": 0.0026,
+          "cache_write": 0.0903,
           "source": "kenari"
         }
       ]
@@ -140706,6 +140929,14 @@
           "cache_read": 0.05,
           "cache_write": 0.25,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.125,
+          "out": 0.4,
+          "cache_read": 0.015,
+          "cache_write": 0.125,
+          "source": "kilo"
         }
       ]
     },
@@ -141504,6 +141735,14 @@
           "out": 0.89,
           "cache_read": 0,
           "cache_write": 0.32,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.2574,
+          "out": 1.0287,
+          "cache_read": 0,
+          "cache_write": 0.2574,
           "source": "kilo"
         }
       ]
@@ -142329,6 +142568,14 @@
           "out": 2,
           "cache_read": 0.3,
           "cache_write": 0.55,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.66,
+          "out": 1.98,
+          "cache_read": 0.022,
+          "cache_write": 0.66,
           "source": "kilo"
         }
       ]
@@ -143230,10 +143477,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.77585,
-          "out": 1.5652,
+          "in": 0.888188,
+          "out": 1.5082,
           "cache_read": 0.2,
-          "cache_write": 0.77585,
+          "cache_write": 0.888188,
           "source": "kilo"
         }
       ]
@@ -143327,6 +143574,14 @@
           "out": 2,
           "cache_read": 0.3,
           "cache_write": 0.55,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.66,
+          "out": 1.98,
+          "cache_read": 0.022,
+          "cache_write": 0.66,
           "source": "kilo"
         }
       ]
@@ -147257,6 +147512,14 @@
           "cache_read": 0.8,
           "cache_write": 10,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 10,
+          "out": 60,
+          "cache_read": 1,
+          "cache_write": 12.5,
+          "source": "kilo"
         }
       ]
     },
@@ -150335,6 +150598,19 @@
         }
       ]
     },
+    "kilo\u0000lyria-4": {
+      "id": "lyria-4",
+      "rates": [
+        {
+          "from": "2026-12-16",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "kilo"
+        }
+      ]
+    },
     "kilo\u0000magnum-v4-72b": {
       "id": "magnum-v4-72b",
       "rates": [
@@ -151173,10 +151449,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.15,
-          "out": 0.6,
-          "cache_read": 0.015,
-          "cache_write": 0.15,
+          "in": 0.09,
+          "out": 0.45,
+          "cache_read": 0.0075,
+          "cache_write": 0.09,
           "source": "kilo"
         }
       ]
@@ -151695,6 +151971,14 @@
           "out": 0,
           "cache_read": 0,
           "cache_write": 0,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.07,
+          "out": 0.35,
+          "cache_read": 0.002,
+          "cache_write": 0.07,
           "source": "kilo"
         }
       ]
@@ -153760,6 +154044,14 @@
           "cache_read": 0.03825,
           "cache_write": 0.0425,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.04,
+          "out": 0.059,
+          "cache_read": 0.036,
+          "cache_write": 0.04,
+          "source": "kilo"
         }
       ]
     },
@@ -154241,6 +154533,19 @@
           "out": 0.47,
           "cache_read": 0.016,
           "cache_write": 0.2,
+          "source": "kilo"
+        }
+      ]
+    },
+    "kilo\u0000qwen3.8-flash-next": {
+      "id": "qwen3.8-flash-next",
+      "rates": [
+        {
+          "from": "2026-12-16",
+          "in": 0.15,
+          "out": 0.5,
+          "cache_read": 0.03,
+          "cache_write": 0.15,
           "source": "kilo"
         }
       ]
@@ -155041,6 +155346,19 @@
       "rates": [
         {
           "from": "2026-12-02",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "kilo"
+        }
+      ]
+    },
+    "kilo\u0000toolcall-fast:free": {
+      "id": "toolcall-fast:free",
+      "rates": [
+        {
+          "from": "2026-12-16",
           "in": 0,
           "out": 0,
           "cache_read": 0,
@@ -157336,6 +157654,14 @@
           "cache_read": 0.044,
           "cache_write": 1.32,
           "source": "llmgateway"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.53,
+          "out": 1.59,
+          "cache_read": 0.018,
+          "cache_write": 0.53,
+          "source": "llmgateway"
         }
       ]
     },
@@ -158316,6 +158642,14 @@
           "cache_read": 0.154,
           "cache_write": 0,
           "source": "llmgateway"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.55,
+          "out": 1.93,
+          "cache_read": 0.14,
+          "cache_write": 0,
+          "source": "llmgateway"
         }
       ]
     },
@@ -158495,6 +158829,14 @@
           "out": 0.2,
           "cache_read": 0.01,
           "cache_write": 0.08,
+          "source": "llmgateway"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.05,
+          "out": 0.2,
+          "cache_read": 0.03,
+          "cache_write": 0.05,
           "source": "llmgateway"
         }
       ]
@@ -159627,6 +159969,14 @@
           "cache_read": 0.143,
           "cache_write": 0.737,
           "source": "llmgateway"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.63,
+          "out": 2.6,
+          "cache_read": 0.13,
+          "cache_write": 0.63,
+          "source": "llmgateway"
         }
       ]
     },
@@ -159674,6 +160024,14 @@
           "cache_read": 0.27,
           "cache_write": 2.7,
           "source": "llmgateway"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 2.4,
+          "out": 12,
+          "cache_read": 0.24,
+          "cache_write": 2.4,
+          "source": "llmgateway"
         }
       ]
     },
@@ -159706,6 +160064,14 @@
           "in": 1.9,
           "out": 9.5,
           "cache_read": 0.19,
+          "cache_write": 2,
+          "source": "llmgateway"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 1.8,
+          "out": 9,
+          "cache_read": 0.18,
           "cache_write": 2,
           "source": "llmgateway"
         }
@@ -161264,6 +161630,14 @@
           "cache_read": 0.016,
           "cache_write": 0.2,
           "source": "llmgateway"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.12,
+          "out": 0.39,
+          "cache_read": 0.014,
+          "cache_write": 0.2,
+          "source": "llmgateway"
         }
       ]
     },
@@ -162076,6 +162450,14 @@
           "out": 3.96,
           "cache_read": 0.044,
           "cache_write": 1.32,
+          "source": "llmgateway-providers"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.53,
+          "out": 1.59,
+          "cache_read": 0.018,
+          "cache_write": 0.53,
           "source": "llmgateway-providers"
         }
       ]
@@ -177625,6 +178007,14 @@
           "cache_read": 0.0042,
           "cache_write": 0.1,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.003,
+          "cache_write": 0.15,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -180638,6 +181028,14 @@
           "out": 0.2295,
           "cache_read": 0.03825,
           "cache_write": 0.0765,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.07,
+          "out": 0.24,
+          "cache_read": 0.046,
+          "cache_write": 0.07,
           "source": "nano-gpt"
         }
       ]
@@ -195938,6 +196336,19 @@
         }
       ]
     },
+    "novita-ai\u0000glm-5.4": {
+      "id": "glm-5.4",
+      "rates": [
+        {
+          "from": "2026-12-16",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.26,
+          "cache_write": 1.4,
+          "source": "novita-ai"
+        }
+      ]
+    },
     "novita-ai\u0000gpt-6.1-terra": {
       "id": "gpt-6.1-terra",
       "rates": [
@@ -207688,6 +208099,19 @@
         }
       ]
     },
+    "opencode-go\u0000muse-ember-1.1": {
+      "id": "muse-ember-1.1",
+      "rates": [
+        {
+          "from": "2026-12-16",
+          "in": 0.07,
+          "out": 0.35,
+          "cache_read": 0.002,
+          "cache_write": 0.07,
+          "source": "opencode-go"
+        }
+      ]
+    },
     "opencode-go\u0000muse-ember-1.1-free": {
       "id": "muse-ember-1.1-free",
       "rates": [
@@ -210991,10 +211415,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.60178,
-          "out": 1.5028,
-          "cache_read": 0.22,
-          "cache_write": 0.60178,
+          "in": 0.888188,
+          "out": 1.5082,
+          "cache_read": 0.2,
+          "cache_write": 0.888188,
           "source": "openrouter"
         }
       ]
@@ -211634,6 +212058,14 @@
           "out": 0.5,
           "cache_read": 0.01,
           "cache_write": 0.036,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.045,
+          "out": 0.25,
+          "cache_read": 0.0025,
+          "cache_write": 0.045,
           "source": "openrouter"
         }
       ]
@@ -212759,10 +213191,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.0765,
-          "out": 0.2295,
-          "cache_read": 0.03825,
-          "cache_write": 0.0765,
+          "in": 0.09,
+          "out": 0.27,
+          "cache_read": 0.045,
+          "cache_write": 0.09,
           "source": "openrouter"
         }
       ]
@@ -213568,6 +214000,14 @@
           "out": 2.9524,
           "cache_read": 0.17446,
           "cache_write": 0.9394,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.26,
+          "cache_write": 1.4,
           "source": "openrouter"
         }
       ]
@@ -219782,6 +220222,19 @@
         }
       ]
     },
+    "openrouter\u0000muse-ember-1.1": {
+      "id": "muse-ember-1.1",
+      "rates": [
+        {
+          "from": "2026-12-16",
+          "in": 0.07,
+          "out": 0.35,
+          "cache_read": 0.002,
+          "cache_write": 0.07,
+          "source": "openrouter"
+        }
+      ]
+    },
     "openrouter\u0000muse-ember-1.1:free": {
       "id": "muse-ember-1.1:free",
       "rates": [
@@ -221748,10 +222201,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.15,
-          "out": 1,
-          "cache_read": 0.05,
-          "cache_write": 0.15,
+          "in": 0.065,
+          "out": 0.75,
+          "cache_read": 0.0325,
+          "cache_write": 0.065,
           "source": "openrouter"
         }
       ]
@@ -221918,10 +222371,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.074,
-          "out": 0.109,
-          "cache_read": 0.067,
-          "cache_write": 0.074,
+          "in": 0.078,
+          "out": 0.114,
+          "cache_read": 0.07,
+          "cache_write": 0.078,
           "source": "openrouter"
         }
       ]
@@ -222216,14 +222669,6 @@
           "out": 0.9,
           "cache_read": 0.108,
           "cache_write": 0.12,
-          "source": "openrouter"
-        },
-        {
-          "from": "2026-12-15",
-          "in": 0.117,
-          "out": 0.878,
-          "cache_read": 0.105,
-          "cache_write": 0.117,
           "source": "openrouter"
         }
       ]
@@ -240854,10 +241299,10 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.62206,
-          "out": 1.5028,
+          "in": 0.888188,
+          "out": 1.5082,
           "cache_read": 0,
-          "cache_write": 0.62206,
+          "cache_write": 0.888188,
           "source": "respan"
         }
       ]
@@ -243021,11 +243466,11 @@
         },
         {
           "from": "2026-12-16",
-          "in": 7.725,
-          "out": 38.625,
-          "cache_read": 0.7725,
-          "cache_write": 9.65625,
-          "cache_write_1h": 15.45,
+          "in": 9.27,
+          "out": 46.35,
+          "cache_read": 0.927,
+          "cache_write": 11.5875,
+          "cache_write_1h": 18.54,
           "source": "saygm"
         }
       ]
@@ -243080,11 +243525,11 @@
         },
         {
           "from": "2026-12-16",
-          "in": 7.725,
-          "out": 38.625,
-          "cache_read": 0.193125,
-          "cache_write": 9.65625,
-          "cache_write_1h": 15.45,
+          "in": 9.27,
+          "out": 46.35,
+          "cache_read": 0.23175,
+          "cache_write": 11.5875,
+          "cache_write_1h": 18.54,
           "source": "saygm"
         }
       ]
@@ -243135,6 +243580,15 @@
           "cache_read": 0.1751,
           "cache_write": 8.755,
           "cache_write_1h": 14.008,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 7.416,
+          "out": 37.08,
+          "cache_read": 0.1854,
+          "cache_write": 9.27,
+          "cache_write_1h": 14.832,
           "source": "saygm"
         }
       ]
@@ -243189,11 +243643,11 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.7725,
-          "out": 3.8625,
-          "cache_read": 0.07725,
-          "cache_write": 0.965625,
-          "cache_write_1h": 1.545,
+          "in": 0.824,
+          "out": 4.12,
+          "cache_read": 0.0824,
+          "cache_write": 1.03,
+          "cache_write_1h": 1.648,
           "source": "saygm"
         }
       ]
@@ -243245,16 +243699,16 @@
         },
         {
           "from": "2026-12-16",
-          "in": 0.07725,
-          "out": 0.38625,
-          "cache_read": 0.007725,
-          "cache_write": 0.0965625,
-          "cache_write_1h": 0.1545,
+          "in": 0.0824,
+          "out": 0.412,
+          "cache_read": 0.00824,
+          "cache_write": 0.103,
+          "cache_write_1h": 0.1648,
           "tier_threshold": 100000,
-          "tier_in": 0.38625,
-          "tier_out": 1.93125,
-          "tier_cache_read": 0.038625,
-          "tier_cache_write": 0.4828125,
+          "tier_in": 0.412,
+          "tier_out": 2.06,
+          "tier_cache_read": 0.0412,
+          "tier_cache_write": 0.515,
           "source": "saygm"
         }
       ]
@@ -243309,11 +243763,11 @@
         },
         {
           "from": "2026-12-16",
-          "in": 3.8625,
-          "out": 19.3125,
-          "cache_read": 0.38625,
-          "cache_write": 4.828125,
-          "cache_write_1h": 7.725,
+          "in": 4.3775,
+          "out": 21.8875,
+          "cache_read": 0.43775,
+          "cache_write": 5.471875,
+          "cache_write_1h": 8.755,
           "source": "saygm"
         }
       ]
@@ -243368,11 +243822,11 @@
         },
         {
           "from": "2026-12-16",
-          "in": 3.3475,
-          "out": 16.7375,
-          "cache_read": 0.33475,
-          "cache_write": 4.184375,
-          "cache_write_1h": 6.695,
+          "in": 4.3775,
+          "out": 21.8875,
+          "cache_read": 0.43775,
+          "cache_write": 5.471875,
+          "cache_write_1h": 8.755,
           "source": "saygm"
         }
       ]
@@ -243409,11 +243863,11 @@
         },
         {
           "from": "2026-12-16",
-          "in": 3.8625,
-          "out": 19.3125,
-          "cache_read": 0.38625,
-          "cache_write": 4.828125,
-          "cache_write_1h": 7.725,
+          "in": 4.3775,
+          "out": 21.8875,
+          "cache_read": 0.43775,
+          "cache_write": 5.471875,
+          "cache_write_1h": 8.755,
           "source": "saygm"
         }
       ]
@@ -243468,11 +243922,11 @@
         },
         {
           "from": "2026-12-16",
-          "in": 3.09,
-          "out": 15.45,
-          "cache_read": 0.1545,
-          "cache_write": 3.8625,
-          "cache_write_1h": 6.18,
+          "in": 3.502,
+          "out": 17.51,
+          "cache_read": 0.1751,
+          "cache_write": 4.3775,
+          "cache_write_1h": 7.004,
           "source": "saygm"
         }
       ]
@@ -243527,11 +243981,11 @@
         },
         {
           "from": "2026-12-16",
-          "in": 2.3175,
-          "out": 11.5875,
-          "cache_read": 0.23175,
-          "cache_write": 2.896875,
-          "cache_write_1h": 4.635,
+          "in": 2.472,
+          "out": 12.36,
+          "cache_read": 0.2472,
+          "cache_write": 3.09,
+          "cache_write_1h": 4.944,
           "source": "saygm"
         }
       ]
@@ -243568,11 +244022,11 @@
         },
         {
           "from": "2026-12-16",
-          "in": 1.545,
-          "out": 7.725,
-          "cache_read": 0.1545,
-          "cache_write": 1.93125,
-          "cache_write_1h": 3.09,
+          "in": 1.648,
+          "out": 8.24,
+          "cache_read": 0.1648,
+          "cache_write": 2.06,
+          "cache_write_1h": 3.296,
           "source": "saygm"
         }
       ]
@@ -243627,11 +244081,11 @@
         },
         {
           "from": "2026-12-16",
-          "in": 1.545,
-          "out": 7.725,
-          "cache_read": 0.07725,
-          "cache_write": 1.93125,
-          "cache_write_1h": 3.09,
+          "in": 1.751,
+          "out": 8.755,
+          "cache_read": 0.08755,
+          "cache_write": 2.18875,
+          "cache_write_1h": 3.502,
           "source": "saygm"
         }
       ]
@@ -254005,6 +254459,19 @@
         },
         {
           "from": "2026-11-04",
+          "in": 0.6,
+          "out": 1.45,
+          "cache_read": 0.01,
+          "cache_write": 0.6,
+          "source": "tinfoil"
+        }
+      ]
+    },
+    "tinfoil\u0000deepseek-v4-1-flash-1214": {
+      "id": "deepseek-v4-1-flash-1214",
+      "rates": [
+        {
+          "from": "2026-12-16",
           "in": 0.6,
           "out": 1.45,
           "cache_read": 0.01,
@@ -266029,6 +266496,14 @@
           "cache_read": 0,
           "cache_write": 0,
           "source": "vercel"
+        },
+        {
+          "from": "2026-12-16",
+          "in": 0.07,
+          "out": 0.35,
+          "cache_read": 0.002,
+          "cache_write": 0.07,
+          "source": "vercel"
         }
       ]
     },
@@ -277161,6 +277636,7 @@
     "deepseek-v4.1-flash-1017@eu-latest": "deepseek-v4.1-flash-1017@eu",
     "deepseek-v4.1-flash-1214-abliterated-latest": "deepseek-v4.1-flash-1214-abliterated",
     "deepseek-v4.1-flash-1214-abliterated:thinking-latest": "deepseek-v4.1-flash-1214-abliterated:thinking",
+    "deepseek-v4.1-flash-1214-fast-latest": "deepseek-v4.1-flash-1214-fast",
     "deepseek-v4.1-flash-1214-latest": "deepseek-v4.1-flash-1214",
     "deepseek-v4.1-flash-1214-tee-latest": "deepseek-v4.1-flash-1214-tee",
     "deepseek-v4.1-flash-1214-uncensored-latest": "deepseek-v4.1-flash-1214-uncensored",
@@ -277227,6 +277703,7 @@
     "deepseek-v4p1-flash-1017@eu": "deepseek-v4.1-flash-1017@eu",
     "deepseek-v4p1-flash-1214-abliterated": "deepseek-v4.1-flash-1214-abliterated",
     "deepseek-v4p1-flash-1214-abliterated:thinking": "deepseek-v4.1-flash-1214-abliterated:thinking",
+    "deepseek-v4p1-flash-1214-fast": "deepseek-v4.1-flash-1214-fast",
     "deepseek-v4p1-flash-1214-latest": "deepseek-v4p1-flash-1214",
     "deepseek-v4p1-flash-1214-spot-latest": "deepseek-v4p1-flash-1214-spot",
     "deepseek-v4p1-flash-1214-tee": "deepseek-v4.1-flash-1214-tee",
