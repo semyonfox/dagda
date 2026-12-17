@@ -2801,6 +2801,14 @@
           "cache_read": 0,
           "cache_write": 0,
           "source": "regolo-ai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.11,
+          "out": 0.22,
+          "cache_read": 0,
+          "cache_write": 0.11,
+          "source": "regolo-ai"
         }
       ]
     },
@@ -6887,6 +6895,14 @@
           "cache_read": 0.15,
           "cache_write": 0.3,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.543,
+          "out": 2.715,
+          "cache_read": 0.2715,
+          "cache_write": 0.543,
+          "source": "ezkielyna"
         }
       ]
     },
@@ -7263,6 +7279,14 @@
           "out": 1.875,
           "cache_read": 0.0375,
           "cache_write": 0.15,
+          "source": "deepinfra"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.2,
+          "out": 2.5,
+          "cache_read": 0.05,
+          "cache_write": 0.2,
           "source": "deepinfra"
         }
       ]
@@ -8678,6 +8702,27 @@
           "out": 0.6,
           "cache_read": 0.006,
           "cache_write": 0.15,
+          "source": "verda"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.012,
+          "cache_write": 0.3,
+          "source": "verda"
+        }
+      ]
+    },
+    "deepseek-4-1-flash-1214": {
+      "id": "deepseek-4-1-flash-1214",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.012,
+          "cache_write": 0.3,
           "source": "verda"
         }
       ]
@@ -11770,6 +11815,19 @@
         }
       ]
     },
+    "deepseek-v4.1-flash-1214-free": {
+      "id": "deepseek-v4.1-flash-1214-free",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "orcarouter"
+        }
+      ]
+    },
     "deepseek-v4.1-flash-1214-tee": {
       "id": "deepseek-v4.1-flash-1214-tee",
       "rates": [
@@ -11793,6 +11851,19 @@
           "cache_read": 0.01,
           "cache_write": 0.15,
           "source": "nano-gpt"
+        }
+      ]
+    },
+    "deepseek-v4.1-flash-1214-uncensored-tee": {
+      "id": "deepseek-v4.1-flash-1214-uncensored-tee",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.32,
+          "out": 1.28,
+          "cache_read": 0.0448,
+          "cache_write": 0.32,
+          "source": "chutes"
         }
       ]
     },
@@ -12466,6 +12537,19 @@
           "out": 0.6,
           "cache_read": 0.003,
           "cache_write": 0.15,
+          "source": "fireworks-ai"
+        }
+      ]
+    },
+    "deepseek-v4p1-flash-1214-flex": {
+      "id": "deepseek-v4p1-flash-1214-flex",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.075,
+          "out": 0.6,
+          "cache_read": 0,
+          "cache_write": 0.075,
           "source": "fireworks-ai"
         }
       ]
@@ -14568,6 +14652,14 @@
           "cache_read": 0.028475,
           "cache_write": 0.85,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.6375,
+          "out": 1.9875,
+          "cache_read": 0.021356,
+          "cache_write": 0.6375,
+          "source": "kilo"
         }
       ]
     },
@@ -15303,6 +15395,19 @@
           "cache_read": 0,
           "cache_write": 0,
           "source": "opencode"
+        }
+      ]
+    },
+    "flint-latest:free": {
+      "id": "flint-latest:free",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "kilo"
         }
       ]
     },
@@ -23408,6 +23513,14 @@
           "cache_read": 0,
           "cache_write": 2.31,
           "source": "regolo-ai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 2.49,
+          "out": 7.47,
+          "cache_read": 0,
+          "cache_write": 2.49,
+          "source": "regolo-ai"
         }
       ]
     },
@@ -30933,6 +31046,24 @@
         }
       ]
     },
+    "in.anthropic.claude-haiku-5-5": {
+      "id": "in.anthropic.claude-haiku-5-5",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.11,
+          "out": 0.55,
+          "cache_read": 0.011,
+          "cache_write": 0.1375,
+          "tier_threshold": 100000,
+          "tier_in": 0.55,
+          "tier_out": 2.75,
+          "tier_cache_read": 0.055,
+          "tier_cache_write": 0.6875,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
     "in.anthropic.claude-opus-5": {
       "id": "in.anthropic.claude-opus-5",
       "rates": [
@@ -37873,10 +38004,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.35,
+          "in": 0.14,
           "out": 0.28,
-          "cache_read": 0.06,
-          "cache_write": 0.35,
+          "cache_read": 0.0028,
+          "cache_write": 0.14,
           "source": "huggingface"
         }
       ]
@@ -39743,6 +39874,32 @@
         }
       ]
     },
+    "mistral-5-flash": {
+      "id": "mistral-5-flash",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.21,
+          "out": 0.6,
+          "cache_read": 0.025,
+          "cache_write": 0.21,
+          "source": "vercel"
+        }
+      ]
+    },
+    "mistral-5-nano": {
+      "id": "mistral-5-nano",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.105,
+          "out": 0.3,
+          "cache_read": 0.0125,
+          "cache_write": 0.105,
+          "source": "vercel"
+        }
+      ]
+    },
     "mistral-7b-instruct-v0.2": {
       "id": "mistral-7b-instruct-v0.2",
       "rates": [
@@ -41028,6 +41185,14 @@
           "cache_read": 0,
           "cache_write": 0.56075,
           "source": "regolo-ai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.22,
+          "out": 0.76,
+          "cache_read": 0,
+          "cache_write": 0.22,
+          "source": "regolo-ai"
         }
       ]
     },
@@ -41737,6 +41902,14 @@
           "cache_read": 0.2,
           "cache_write": 0.5,
           "source": "aiand"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.06,
+          "cache_write": 0.3,
+          "source": "kilo"
         }
       ]
     },
@@ -42110,8 +42283,7 @@
           "cache_write": 0.1,
           "source": "meta"
         }
-      ],
-      "first_party": true
+      ]
     },
     "muse-spark-1.2-contributor-free": {
       "id": "muse-spark-1.2-contributor-free",
@@ -42151,8 +42323,7 @@
           "cache_write": 0.1,
           "source": "meta"
         }
-      ],
-      "first_party": true
+      ]
     },
     "muse-spark-1.3-contributor-free": {
       "id": "muse-spark-1.3-contributor-free",
@@ -42992,9 +43163,16 @@
           "cache_read": 0,
           "cache_write": 0.2,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.05,
+          "out": 0.15,
+          "cache_read": 0.025,
+          "cache_write": 0.05,
+          "source": "nano-gpt"
         }
-      ],
-      "first_party": true
+      ]
     },
     "nemotron-3.5-content-safety-free": {
       "id": "nemotron-3.5-content-safety-free",
@@ -49956,6 +50134,14 @@
           "cache_read": 0,
           "cache_write": 0.36,
           "source": "clarifai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.10869565,
+          "out": 1.08695652,
+          "cache_read": 0,
+          "cache_write": 0.10869565,
+          "source": "qiniu-ai"
         }
       ]
     },
@@ -54321,6 +54507,14 @@
           "cache_read": 0.0372,
           "cache_write": 0.1833,
           "source": "kenari"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.1806,
+          "out": 0.3333,
+          "cache_read": 0.0181,
+          "cache_write": 0.1806,
+          "source": "kenari"
         }
       ]
     },
@@ -55649,6 +55843,19 @@
           "out": 0,
           "cache_read": 0,
           "cache_write": 0,
+          "source": "sensenova"
+        }
+      ]
+    },
+    "sensenova-6.9-flash": {
+      "id": "sensenova-6.9-flash",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.015,
+          "cache_write": 0.15,
           "source": "sensenova"
         }
       ]
@@ -59337,6 +59544,14 @@
           "cache_read": 0.14,
           "cache_write": 1.4,
           "source": "mistral"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.18,
+          "cache_write": 1.4,
+          "source": "mistral"
         }
       ],
       "first_party": true
@@ -62734,6 +62949,34 @@
         }
       ]
     },
+    "abacus\u0000claude-fable-5-1": {
+      "id": "claude-fable-5-1",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 10,
+          "out": 50,
+          "cache_read": 0.25,
+          "cache_write": 12.5,
+          "cache_write_1h": 20,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000claude-fable-5-2": {
+      "id": "claude-fable-5-2",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.2,
+          "cache_write": 10,
+          "cache_write_1h": 16,
+          "source": "abacus"
+        }
+      ]
+    },
     "abacus\u0000claude-haiku-4-5-20251001": {
       "id": "claude-haiku-4-5-20251001",
       "rates": [
@@ -62744,6 +62987,20 @@
           "cache_read": 0,
           "cache_write": 1.25,
           "cache_write_1h": 2,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000claude-haiku-5-5": {
+      "id": "claude-haiku-5-5",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.1,
+          "out": 0.5,
+          "cache_read": 0.01,
+          "cache_write": 0.125,
+          "cache_write_1h": 0.2,
           "source": "abacus"
         }
       ]
@@ -62846,6 +63103,34 @@
         }
       ]
     },
+    "abacus\u0000claude-opus-5-5": {
+      "id": "claude-opus-5-5",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000claude-opus-5-5-fast": {
+      "id": "claude-opus-5-5-fast",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 10,
+          "cache_write_1h": 16,
+          "source": "abacus"
+        }
+      ]
+    },
     "abacus\u0000claude-sonnet-4-20250514": {
       "id": "claude-sonnet-4-20250514",
       "rates": [
@@ -62905,6 +63190,20 @@
           "in": 2,
           "out": 10,
           "cache_read": 0,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000claude-sonnet-5-5": {
+      "id": "claude-sonnet-5-5",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
           "cache_write": 2.5,
           "cache_write_1h": 4,
           "source": "abacus"
@@ -62976,6 +63275,19 @@
         }
       ]
     },
+    "abacus\u0000deepseek-v4-flash-0731": {
+      "id": "deepseek-v4-flash-0731",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.44,
+          "out": 1.32,
+          "cache_read": 0.028,
+          "cache_write": 0.44,
+          "source": "abacus"
+        }
+      ]
+    },
     "abacus\u0000deepseek-v4-pro": {
       "id": "deepseek-v4-pro",
       "rates": [
@@ -62985,6 +63297,32 @@
           "out": 3.48,
           "cache_read": 0.15,
           "cache_write": 1.74,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000deepseek-v4-pro-0813": {
+      "id": "deepseek-v4-pro-0813",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 1.32,
+          "out": 3.96,
+          "cache_read": 0.044,
+          "cache_write": 1.32,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000deepseek-v4.1-flash-1017": {
+      "id": "deepseek-v4.1-flash-1017",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.006,
+          "cache_write": 0.3,
           "source": "abacus"
         }
       ]
@@ -63200,6 +63538,58 @@
         }
       ]
     },
+    "abacus\u0000gemini-3.8-flash": {
+      "id": "gemini-3.8-flash",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.75,
+          "out": 3.75,
+          "cache_read": 0.075,
+          "cache_write": 0.75,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000gemini-4-carbon": {
+      "id": "gemini-4-carbon",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 4,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000gemini-4-hydrogen": {
+      "id": "gemini-4-hydrogen",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 1.5,
+          "out": 7.5,
+          "cache_read": 0.075,
+          "cache_write": 1.5,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000gemini-4-neon": {
+      "id": "gemini-4-neon",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 3,
+          "out": 15,
+          "cache_read": 0.15,
+          "cache_write": 3,
+          "source": "abacus"
+        }
+      ]
+    },
     "abacus\u0000gemma-4-31b-it": {
       "id": "gemma-4-31b-it",
       "rates": [
@@ -63209,6 +63599,19 @@
           "out": 0.4,
           "cache_read": 0,
           "cache_write": 0.14,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000glimpse-1.0": {
+      "id": "glimpse-1.0",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.6,
+          "out": 3,
+          "cache_read": 0.06,
+          "cache_write": 0.6,
           "source": "abacus"
         }
       ]
@@ -63303,6 +63706,32 @@
           "out": 4.4,
           "cache_read": 0.26,
           "cache_write": 1.4,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000glm-5.3": {
+      "id": "glm-5.3",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.26,
+          "cache_write": 1.4,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000glm-5.3-flash": {
+      "id": "glm-5.3-flash",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.15,
+          "out": 0.5,
+          "cache_read": 0.03,
+          "cache_write": 0.15,
           "source": "abacus"
         }
       ]
@@ -63698,6 +64127,110 @@
         }
       ]
     },
+    "abacus\u0000gpt-6-astra": {
+      "id": "gpt-6-astra",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 10,
+          "out": 50,
+          "cache_read": 1,
+          "cache_write": 10,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000gpt-6-luna": {
+      "id": "gpt-6-luna",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.1,
+          "out": 0.5,
+          "cache_read": 0.01,
+          "cache_write": 0.1,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000gpt-6-sol": {
+      "id": "gpt-6-sol",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.2,
+          "cache_write": 2,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000gpt-6.1-sol": {
+      "id": "gpt-6.1-sol",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000gpt-6.1-terra": {
+      "id": "gpt-6.1-terra",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 1,
+          "out": 5,
+          "cache_read": 0.05,
+          "cache_write": 1,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000gpt-6.2-astra": {
+      "id": "gpt-6.2-astra",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 8,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000gpt-6.2-sol": {
+      "id": "gpt-6.2-sol",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000gpt-6.3-astra": {
+      "id": "gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 8,
+          "source": "abacus"
+        }
+      ]
+    },
     "abacus\u0000gpt-oss-120b": {
       "id": "gpt-oss-120b",
       "rates": [
@@ -63805,6 +64338,19 @@
         }
       ]
     },
+    "abacus\u0000grok-4.7": {
+      "id": "grok-4.7",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 2,
+          "out": 6,
+          "cache_read": 0.5,
+          "cache_write": 2,
+          "source": "abacus"
+        }
+      ]
+    },
     "abacus\u0000grok-code-fast-1": {
       "id": "grok-code-fast-1",
       "rates": [
@@ -63827,6 +64373,19 @@
           "out": 9.36,
           "cache_read": 0.748,
           "cache_write": 3.74,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000inkling-2-small": {
+      "id": "inkling-2-small",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.6,
+          "out": 2,
+          "cache_read": 0.06,
+          "cache_write": 0.6,
           "source": "abacus"
         }
       ]
@@ -63900,6 +64459,19 @@
           "out": 15,
           "cache_read": 0.3,
           "cache_write": 3,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000kimi-k3.1-pro": {
+      "id": "kimi-k3.1-pro",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.2,
+          "cache_write": 2,
           "source": "abacus"
         }
       ]
@@ -63982,6 +64554,19 @@
         }
       ]
     },
+    "abacus\u0000mimo-v2.6-pro": {
+      "id": "mimo-v2.6-pro",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.435,
+          "out": 0.87,
+          "cache_read": 0.0036,
+          "cache_write": 0.435,
+          "source": "abacus"
+        }
+      ]
+    },
     "abacus\u0000minimax-m2.7": {
       "id": "minimax-m2.7",
       "rates": [
@@ -64008,6 +64593,32 @@
         }
       ]
     },
+    "abacus\u0000minimax-m3.1-flash": {
+      "id": "minimax-m3.1-flash",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.015,
+          "cache_write": 0.15,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000muse-ember-1.0": {
+      "id": "muse-ember-1.0",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.1,
+          "out": 0.5,
+          "cache_read": 0.004,
+          "cache_write": 0.1,
+          "source": "abacus"
+        }
+      ]
+    },
     "abacus\u0000muse-spark-1.1": {
       "id": "muse-spark-1.1",
       "rates": [
@@ -64030,6 +64641,32 @@
           "out": 4.25,
           "cache_read": 0.15,
           "cache_write": 1.25,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000muse-spark-1.3": {
+      "id": "muse-spark-1.3",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 1.25,
+          "out": 4.25,
+          "cache_read": 0.15,
+          "cache_write": 1.25,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000muse-wonder-1.0": {
+      "id": "muse-wonder-1.0",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 4,
           "source": "abacus"
         }
       ]
@@ -64214,6 +64851,32 @@
         }
       ]
     },
+    "abacus\u0000qwen3.8-27b": {
+      "id": "qwen3.8-27b",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.45,
+          "out": 3.2,
+          "cache_read": 0,
+          "cache_write": 0.45,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000qwen3.8-flash-next": {
+      "id": "qwen3.8-flash-next",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.15,
+          "out": 0.47,
+          "cache_read": 0.016,
+          "cache_write": 0.15,
+          "source": "abacus"
+        }
+      ]
+    },
     "abacus\u0000qwen3.8-max": {
       "id": "qwen3.8-max",
       "rates": [
@@ -64231,6 +64894,19 @@
           "out": 6,
           "cache_read": 0.25,
           "cache_write": 2,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000qwen4-max": {
+      "id": "qwen4-max",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 1.5,
+          "out": 4.5,
+          "cache_read": 0.075,
+          "cache_write": 1.5,
           "source": "abacus"
         }
       ]
@@ -64265,6 +64941,19 @@
           "out": 10,
           "cache_read": 0.1,
           "cache_write": 2,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000us.amazon.ergo-1.0": {
+      "id": "us.amazon.ergo-1.0",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 1.1,
+          "out": 3.3,
+          "cache_read": 0.033,
+          "cache_write": 1.1,
           "source": "abacus"
         }
       ]
@@ -79448,6 +80137,24 @@
         }
       ]
     },
+    "amazon-bedrock\u0000in.anthropic.claude-haiku-5-5": {
+      "id": "in.anthropic.claude-haiku-5-5",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.11,
+          "out": 0.55,
+          "cache_read": 0.011,
+          "cache_write": 0.1375,
+          "tier_threshold": 100000,
+          "tier_in": 0.55,
+          "tier_out": 2.75,
+          "tier_cache_read": 0.055,
+          "tier_cache_write": 0.6875,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
     "amazon-bedrock\u0000in.anthropic.claude-opus-5": {
       "id": "in.anthropic.claude-opus-5",
       "rates": [
@@ -88876,6 +89583,19 @@
         }
       ]
     },
+    "chutes\u0000deepseek-v4.1-flash-1214-uncensored-tee": {
+      "id": "deepseek-v4.1-flash-1214-uncensored-tee",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.32,
+          "out": 1.28,
+          "cache_read": 0.0448,
+          "cache_write": 0.32,
+          "source": "chutes"
+        }
+      ]
+    },
     "chutes\u0000ergo-tee": {
       "id": "ergo-tee",
       "rates": [
@@ -97163,10 +97883,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.204,
-          "out": 0.613,
+          "in": 0.213,
+          "out": 0.637,
           "cache_read": 0.006,
-          "cache_write": 0.204,
+          "cache_write": 0.213,
           "source": "cortecs"
         }
       ]
@@ -97192,10 +97912,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.204,
-          "out": 0.613,
+          "in": 0.213,
+          "out": 0.637,
           "cache_read": 0.006,
-          "cache_write": 0.204,
+          "cache_write": 0.213,
           "source": "cortecs"
         }
       ]
@@ -97600,10 +98320,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.51,
-          "out": 2.042,
-          "cache_read": 0.153,
-          "cache_write": 0.51,
+          "in": 0.53,
+          "out": 2.123,
+          "cache_read": 0.159,
+          "cache_write": 0.53,
           "source": "cortecs"
         }
       ]
@@ -97629,10 +98349,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.102,
-          "out": 0.358,
-          "cache_read": 0.018,
-          "cache_write": 0.102,
+          "in": 0.106,
+          "out": 0.372,
+          "cache_read": 0.019,
+          "cache_write": 0.106,
           "source": "cortecs"
         }
       ]
@@ -99242,10 +99962,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.102,
-          "out": 0.409,
-          "cache_read": 0.041,
-          "cache_write": 0.102,
+          "in": 0.106,
+          "out": 0.424,
+          "cache_read": 0.042,
+          "cache_write": 0.106,
           "source": "cortecs"
         }
       ]
@@ -101126,6 +101846,19 @@
         }
       ]
     },
+    "crusoe\u0000deepseek-v4.1-flash-1214": {
+      "id": "deepseek-v4.1-flash-1214",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.29,
+          "out": 1.2,
+          "cache_read": 0.007,
+          "cache_write": 0.29,
+          "source": "crusoe"
+        }
+      ]
+    },
     "crusoe\u0000gemma-4-31b-it": {
       "id": "gemma-4-31b-it",
       "rates": [
@@ -102598,6 +103331,14 @@
           "cache_read": 0.0375,
           "cache_write": 0.15,
           "source": "deepinfra"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.2,
+          "out": 2.5,
+          "cache_read": 0.05,
+          "cache_write": 0.2,
+          "source": "deepinfra"
         }
       ]
     },
@@ -103265,10 +104006,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.27,
-          "out": 0.9,
-          "cache_read": 0.027,
-          "cache_write": 0.27,
+          "in": 0.3,
+          "out": 1,
+          "cache_read": 0.03,
+          "cache_write": 0.3,
           "source": "deepinfra"
         }
       ]
@@ -109202,10 +109943,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.17,
-          "out": 0.54,
-          "cache_read": 0,
-          "cache_write": 0.17,
+          "in": 0.5625,
+          "out": 1.8,
+          "cache_read": 0.105,
+          "cache_write": 0.5625,
           "source": "edenai"
         }
       ]
@@ -110871,10 +111612,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.27,
-          "out": 0.9,
-          "cache_read": 0.027,
-          "cache_write": 0.27,
+          "in": 0.3,
+          "out": 1,
+          "cache_read": 0.03,
+          "cache_write": 0.3,
           "source": "edenai"
         }
       ]
@@ -117719,6 +118460,19 @@
         }
       ]
     },
+    "ezkielyna\u0000command-a-plus": {
+      "id": "command-a-plus",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.543,
+          "out": 2.715,
+          "cache_read": 0.2715,
+          "cache_write": 0.543,
+          "source": "ezkielyna"
+        }
+      ]
+    },
     "ezkielyna\u0000deepseek-v4-pro": {
       "id": "deepseek-v4-pro",
       "rates": [
@@ -117728,6 +118482,14 @@
           "out": 1.976,
           "cache_read": 0.02186,
           "cache_write": 0.66,
+          "source": "ezkielyna"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 2.23429,
+          "out": 6.70286,
+          "cache_read": 0.0744755,
+          "cache_write": 2.23429,
           "source": "ezkielyna"
         }
       ]
@@ -117742,6 +118504,40 @@
           "cache_read": 0.0054,
           "cache_write": 0.04,
           "source": "ezkielyna"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.0233945,
+          "out": 0.20888,
+          "cache_read": 0.00315826,
+          "cache_write": 0.0233945,
+          "source": "ezkielyna"
+        }
+      ]
+    },
+    "ezkielyna\u0000gemini-4-carbon": {
+      "id": "gemini-4-carbon",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.6,
+          "out": 3,
+          "cache_read": 0.03,
+          "cache_write": 0.6,
+          "source": "ezkielyna"
+        }
+      ]
+    },
+    "ezkielyna\u0000gemini-4-hydrogen": {
+      "id": "gemini-4-hydrogen",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.45,
+          "out": 2.25,
+          "cache_read": 0.0225,
+          "cache_write": 0.45,
+          "source": "ezkielyna"
         }
       ]
     },
@@ -117754,6 +118550,14 @@
           "out": 0.7013,
           "cache_read": 0.04208,
           "cache_write": 0.2244,
+          "source": "ezkielyna"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.376539,
+          "out": 1.31789,
+          "cache_read": 0.0941349,
+          "cache_write": 0.376539,
           "source": "ezkielyna"
         }
       ]
@@ -117771,6 +118575,58 @@
         }
       ]
     },
+    "ezkielyna\u0000inkling-2-small": {
+      "id": "inkling-2-small",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.724,
+          "out": 2.41331,
+          "cache_read": 0.0724,
+          "cache_write": 0.724,
+          "source": "ezkielyna"
+        }
+      ]
+    },
+    "ezkielyna\u0000nvidia-nemotron-3-ultra-550b-a55b": {
+      "id": "nvidia-nemotron-3-ultra-550b-a55b",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 1.13125,
+          "out": 5.65625,
+          "cache_read": 0.339375,
+          "cache_write": 1.13125,
+          "source": "ezkielyna"
+        }
+      ]
+    },
+    "ezkielyna\u0000qwen3.7-plus": {
+      "id": "qwen3.7-plus",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.263752,
+          "out": 1.31111,
+          "cache_read": 0.0659379,
+          "cache_write": 0.263752,
+          "source": "ezkielyna"
+        }
+      ]
+    },
+    "ezkielyna\u0000qwen4-max": {
+      "id": "qwen4-max",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 3.62,
+          "out": 10.86,
+          "cache_read": 0.181,
+          "cache_write": 3.62,
+          "source": "ezkielyna"
+        }
+      ]
+    },
     "ezkielyna\u0000step-5-preview": {
       "id": "step-5-preview",
       "rates": [
@@ -117780,6 +118636,14 @@
           "out": 1.236,
           "cache_read": 0.04579,
           "cache_write": 0.4579,
+          "source": "ezkielyna"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.457857,
+          "out": 1.23621,
+          "cache_read": 0.0457857,
+          "cache_write": 0.457857,
           "source": "ezkielyna"
         }
       ]
@@ -119142,6 +120006,19 @@
           "out": 0.6,
           "cache_read": 0.003,
           "cache_write": 0.15,
+          "source": "fireworks-ai"
+        }
+      ]
+    },
+    "fireworks\u0000deepseek-v4p1-flash-1214-flex": {
+      "id": "deepseek-v4p1-flash-1214-flex",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.075,
+          "out": 0.6,
+          "cache_read": 0,
+          "cache_write": 0.075,
           "source": "fireworks-ai"
         }
       ]
@@ -127089,6 +127966,19 @@
         }
       ]
     },
+    "hetzner\u0000qwen4-35b-a3b": {
+      "id": "qwen4-35b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.065,
+          "out": 0.389,
+          "cache_read": 0.012,
+          "cache_write": 0.065,
+          "source": "hetzner"
+        }
+      ]
+    },
     "hopper\u0000deepseek-v4.1-flash-1017": {
       "id": "deepseek-v4.1-flash-1017",
       "rates": [
@@ -127921,6 +128811,14 @@
           "cache_read": 0.0375,
           "cache_write": 0.15,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.2,
+          "out": 2.5,
+          "cache_read": 0.05,
+          "cache_write": 0.2,
+          "source": "huggingface"
         }
       ]
     },
@@ -128009,6 +128907,14 @@
           "out": 2.625,
           "cache_read": 0.02,
           "cache_write": 1,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.67,
+          "out": 1.75875,
+          "cache_read": 0.0134,
+          "cache_write": 0.67,
           "source": "huggingface"
         }
       ]
@@ -128315,10 +129221,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.888188,
-          "out": 1.5082,
+          "in": 0.84347,
+          "out": 1.5381,
           "cache_read": 0.2,
-          "cache_write": 0.888188,
+          "cache_write": 0.84347,
           "source": "huggingface"
         }
       ]
@@ -128976,10 +129882,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.25,
-          "out": 0.9,
-          "cache_read": 0.05,
-          "cache_write": 0.25,
+          "in": 0.0698,
+          "out": 1.32,
+          "cache_read": 0,
+          "cache_write": 0.0698,
           "source": "huggingface"
         }
       ]
@@ -129985,10 +130891,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.35,
+          "in": 0.14,
           "out": 0.28,
-          "cache_read": 0.06,
-          "cache_write": 0.35,
+          "cache_read": 0.0028,
+          "cache_write": 0.14,
           "source": "huggingface"
         }
       ]
@@ -131024,6 +131930,14 @@
           "out": 0.125,
           "cache_read": 0.0765,
           "cache_write": 0.085,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.076,
+          "out": 0.112,
+          "cache_read": 0.069,
+          "cache_write": 0.076,
           "source": "huggingface"
         }
       ]
@@ -141289,6 +142203,14 @@
           "cache_read": 0.0372,
           "cache_write": 0.1833,
           "source": "kenari"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.1806,
+          "out": 0.3333,
+          "cache_read": 0.0181,
+          "cache_write": 0.1806,
+          "source": "kenari"
         }
       ]
     },
@@ -144237,10 +145159,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.888188,
-          "out": 1.5082,
+          "in": 0.84347,
+          "out": 1.5381,
           "cache_read": 0.2,
-          "cache_write": 0.888188,
+          "cache_write": 0.84347,
           "source": "kilo"
         }
       ]
@@ -144693,6 +145615,14 @@
           "cache_read": 0.028475,
           "cache_write": 0.85,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 1,
+          "out": 3,
+          "cache_read": 0.03,
+          "cache_write": 1.25,
+          "source": "kilo"
         }
       ]
     },
@@ -144705,6 +145635,14 @@
           "out": 2.65,
           "cache_read": 0.028475,
           "cache_write": 0.85,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.6375,
+          "out": 1.9875,
+          "cache_read": 0.021356,
+          "cache_write": 0.6375,
           "source": "kilo"
         }
       ]
@@ -144770,6 +145708,19 @@
           "out": 0,
           "cache_read": 0,
           "cache_write": 0.05,
+          "source": "kilo"
+        }
+      ]
+    },
+    "kilo\u0000flint-latest:free": {
+      "id": "flint-latest:free",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
           "source": "kilo"
         }
       ]
@@ -152222,6 +153173,14 @@
           "cache_read": 0.0075,
           "cache_write": 0.09,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.015,
+          "cache_write": 0.15,
+          "source": "kilo"
         }
       ]
     },
@@ -152333,6 +153292,32 @@
           "out": 0.15,
           "cache_read": 0.015,
           "cache_write": 0.15,
+          "source": "kilo"
+        }
+      ]
+    },
+    "kilo\u0000mistral-5-flash": {
+      "id": "mistral-5-flash",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.21,
+          "out": 0.6,
+          "cache_read": 0.025,
+          "cache_write": 0.21,
+          "source": "kilo"
+        }
+      ]
+    },
+    "kilo\u0000mistral-5-nano": {
+      "id": "mistral-5-nano",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.105,
+          "out": 0.3,
+          "cache_read": 0.0125,
+          "cache_write": 0.105,
           "source": "kilo"
         }
       ]
@@ -155042,6 +156027,14 @@
           "in": 0.05,
           "out": 0.7,
           "cache_read": 0.025,
+          "cache_write": 0.05,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.05,
+          "out": 0.375,
+          "cache_read": 0.045,
           "cache_write": 0.05,
           "source": "kilo"
         }
@@ -158539,6 +159532,14 @@
           "cache_read": 0.003,
           "cache_write": 0.15,
           "source": "llmgateway"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.1,
+          "out": 0.4,
+          "cache_read": 0.0025,
+          "cache_write": 0.1,
+          "source": "llmgateway"
         }
       ]
     },
@@ -158609,6 +159610,14 @@
           "out": 0.6,
           "cache_read": 0.003,
           "cache_write": 0.15,
+          "source": "llmgateway"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.1,
+          "out": 0.4,
+          "cache_read": 0.0025,
+          "cache_write": 0.1,
           "source": "llmgateway"
         }
       ]
@@ -174785,6 +175794,14 @@
           "cache_read": 0.14,
           "cache_write": 1.4,
           "source": "mistral"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.18,
+          "cache_write": 1.4,
+          "source": "mistral"
         }
       ]
     },
@@ -175249,6 +176266,45 @@
         }
       ]
     },
+    "modelscope\u0000deepseek-v4-pro-0813": {
+      "id": "deepseek-v4-pro-0813",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "modelscope"
+        }
+      ]
+    },
+    "modelscope\u0000deepseek-v4.1-flash-1017": {
+      "id": "deepseek-v4.1-flash-1017",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "modelscope"
+        }
+      ]
+    },
+    "modelscope\u0000deepseek-v4.1-flash-1214": {
+      "id": "deepseek-v4.1-flash-1214",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "modelscope"
+        }
+      ]
+    },
     "modelscope\u0000glm-4.5": {
       "id": "glm-4.5",
       "rates": [
@@ -175267,6 +176323,19 @@
       "rates": [
         {
           "from": "2026-08-27",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "modelscope"
+        }
+      ]
+    },
+    "modelscope\u0000glm-5.2": {
+      "id": "glm-5.2",
+      "rates": [
+        {
+          "from": "2026-12-17",
           "in": 0,
           "out": 0,
           "cache_read": 0,
@@ -175332,6 +176401,97 @@
       "rates": [
         {
           "from": "2026-08-27",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "modelscope"
+        }
+      ]
+    },
+    "modelscope\u0000qwen3.5-122b-a10b": {
+      "id": "qwen3.5-122b-a10b",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "modelscope"
+        }
+      ]
+    },
+    "modelscope\u0000qwen3.5-27b": {
+      "id": "qwen3.5-27b",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "modelscope"
+        }
+      ]
+    },
+    "modelscope\u0000qwen3.5-35b-a3b": {
+      "id": "qwen3.5-35b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "modelscope"
+        }
+      ]
+    },
+    "modelscope\u0000qwen3.5-397b-a17b": {
+      "id": "qwen3.5-397b-a17b",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "modelscope"
+        }
+      ]
+    },
+    "modelscope\u0000qwen3.8-27b": {
+      "id": "qwen3.8-27b",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "modelscope"
+        }
+      ]
+    },
+    "modelscope\u0000qwen3.8-flash-next": {
+      "id": "qwen3.8-flash-next",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "modelscope"
+        }
+      ]
+    },
+    "modelscope\u0000qwen4-35b-a3b": {
+      "id": "qwen4-35b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-17",
           "in": 0,
           "out": 0,
           "cache_read": 0,
@@ -210255,6 +211415,14 @@
           "cache_read": 0.0375,
           "cache_write": 0.15,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.2,
+          "out": 2.5,
+          "cache_read": 0.05,
+          "cache_write": 0.2,
+          "source": "openrouter"
         }
       ]
     },
@@ -212535,10 +213703,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.888188,
-          "out": 1.5082,
+          "in": 0.84347,
+          "out": 1.5381,
           "cache_read": 0.2,
-          "cache_write": 0.888188,
+          "cache_write": 0.84347,
           "source": "openrouter"
         }
       ]
@@ -213186,6 +214354,14 @@
           "out": 0.25,
           "cache_read": 0.0025,
           "cache_write": 0.045,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.1,
+          "out": 0.4,
+          "cache_read": 0.002,
+          "cache_write": 0.1,
           "source": "openrouter"
         }
       ]
@@ -215842,6 +217018,14 @@
           "cache_read": 0.02,
           "cache_write": 0.074,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.042,
+          "out": 0.184,
+          "cache_read": 0.041,
+          "cache_write": 0.042,
+          "source": "openrouter"
         }
       ]
     },
@@ -216289,14 +217473,6 @@
           "out": 0.184,
           "cache_read": 0.041,
           "cache_write": 0.042,
-          "source": "openrouter"
-        },
-        {
-          "from": "2026-12-16",
-          "in": 0.074,
-          "out": 0.24,
-          "cache_read": 0.02,
-          "cache_write": 0.074,
           "source": "openrouter"
         }
       ]
@@ -221015,6 +222191,32 @@
         }
       ]
     },
+    "openrouter\u0000mistral-5-flash": {
+      "id": "mistral-5-flash",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.105,
+          "out": 0.3,
+          "cache_read": 0.0125,
+          "cache_write": 0.105,
+          "source": "openrouter"
+        }
+      ]
+    },
+    "openrouter\u0000mistral-5-nano": {
+      "id": "mistral-5-nano",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.0525,
+          "out": 0.15,
+          "cache_read": 0.00625,
+          "cache_write": 0.0525,
+          "source": "openrouter"
+        }
+      ]
+    },
     "openrouter\u0000mistral-large": {
       "id": "mistral-large",
       "rates": [
@@ -224091,6 +225293,14 @@
           "cache_read": 0.0175,
           "cache_write": 0.035,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.04,
+          "out": 1.35,
+          "cache_read": 0.018,
+          "cache_write": 0.04,
+          "source": "openrouter"
         }
       ]
     },
@@ -226533,6 +227743,19 @@
           "out": 0.6,
           "cache_read": 0.003,
           "cache_write": 0.15,
+          "source": "orcarouter"
+        }
+      ]
+    },
+    "orcarouter\u0000deepseek-v4.1-flash-1214-free": {
+      "id": "deepseek-v4.1-flash-1214-free",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
           "source": "orcarouter"
         }
       ]
@@ -236878,6 +238101,14 @@
           "cache_read": 0,
           "cache_write": 0.46,
           "source": "regolo-ai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 1.08,
+          "out": 3.68,
+          "cache_read": 0,
+          "cache_write": 1.08,
+          "source": "regolo-ai"
         }
       ]
     },
@@ -236904,6 +238135,14 @@
           "cache_read": 0,
           "cache_write": 0,
           "source": "regolo-ai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.11,
+          "out": 0.22,
+          "cache_read": 0,
+          "cache_write": 0.11,
+          "source": "regolo-ai"
         }
       ]
     },
@@ -236916,6 +238155,19 @@
           "out": 0,
           "cache_read": 0,
           "cache_write": 0,
+          "source": "regolo-ai"
+        }
+      ]
+    },
+    "regolo-ai\u0000deepseek-v4.1-flash": {
+      "id": "deepseek-v4.1-flash",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.49,
+          "out": 1.95,
+          "cache_read": 0,
+          "cache_write": 0.49,
           "source": "regolo-ai"
         }
       ]
@@ -236943,6 +238195,14 @@
           "cache_read": 0,
           "cache_write": 0.46,
           "source": "regolo-ai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.43,
+          "out": 0.65,
+          "cache_read": 0,
+          "cache_write": 0.43,
+          "source": "regolo-ai"
         }
       ]
     },
@@ -236955,6 +238215,27 @@
           "out": 6,
           "cache_read": 0,
           "cache_write": 2.31,
+          "source": "regolo-ai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 2.49,
+          "out": 7.47,
+          "cache_read": 0,
+          "cache_write": 2.49,
+          "source": "regolo-ai"
+        }
+      ]
+    },
+    "regolo-ai\u0000glm5.3": {
+      "id": "glm5.3",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 2.49,
+          "out": 7.47,
+          "cache_read": 0,
+          "cache_write": 2.49,
           "source": "regolo-ai"
         }
       ]
@@ -236977,6 +238258,14 @@
           "cache_read": 0,
           "cache_write": 1.1215,
           "source": "regolo-ai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.22,
+          "out": 0.76,
+          "cache_read": 0,
+          "cache_write": 0.22,
+          "source": "regolo-ai"
         }
       ]
     },
@@ -236997,6 +238286,14 @@
           "out": 0.47103,
           "cache_read": 0,
           "cache_write": 0.11215,
+          "source": "regolo-ai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.11,
+          "out": 0.22,
+          "cache_read": 0,
+          "cache_write": 0.11,
           "source": "regolo-ai"
         }
       ]
@@ -237031,6 +238328,14 @@
           "out": 2.35515,
           "cache_read": 0,
           "cache_write": 0.56075,
+          "source": "regolo-ai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.22,
+          "out": 0.76,
+          "cache_read": 0,
+          "cache_write": 0.22,
           "source": "regolo-ai"
         }
       ]
@@ -237105,6 +238410,14 @@
           "cache_read": 0,
           "cache_write": 1.1215,
           "source": "regolo-ai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.65,
+          "out": 3.68,
+          "cache_read": 0,
+          "cache_write": 0.65,
+          "source": "regolo-ai"
         }
       ]
     },
@@ -237125,6 +238438,14 @@
           "out": 0.392525,
           "cache_read": 0,
           "cache_write": 0.078505,
+          "source": "regolo-ai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.11,
+          "out": 0.22,
+          "cache_read": 0,
+          "cache_write": 0.11,
           "source": "regolo-ai"
         }
       ]
@@ -237151,6 +238472,14 @@
           "out": 2.42,
           "cache_read": 0,
           "cache_write": 0.58,
+          "source": "regolo-ai"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.54,
+          "out": 3.68,
+          "cache_read": 0,
+          "cache_write": 0.54,
           "source": "regolo-ai"
         }
       ]
@@ -242503,10 +243832,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.888188,
-          "out": 1.5082,
+          "in": 0.84347,
+          "out": 1.5381,
           "cache_read": 0,
-          "cache_write": 0.888188,
+          "cache_write": 0.84347,
           "source": "respan"
         }
       ]
@@ -244713,11 +246042,11 @@
         },
         {
           "from": "2026-12-17",
-          "in": 9.785,
-          "out": 48.925,
-          "cache_read": 0.9785,
-          "cache_write": 12.23125,
-          "cache_write_1h": 19.57,
+          "in": 5.15,
+          "out": 25.75,
+          "cache_read": 0.515,
+          "cache_write": 6.4375,
+          "cache_write_1h": 10.3,
           "source": "saygm"
         }
       ]
@@ -244917,11 +246246,11 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.9785,
-          "out": 4.8925,
-          "cache_read": 0.09785,
-          "cache_write": 1.223125,
-          "cache_write_1h": 1.957,
+          "in": 0.6695,
+          "out": 3.3475,
+          "cache_read": 0.06695,
+          "cache_write": 0.836875,
+          "cache_write_1h": 1.339,
           "source": "saygm"
         }
       ]
@@ -245060,11 +246389,11 @@
         },
         {
           "from": "2026-12-17",
-          "in": 4.8925,
-          "out": 24.4625,
-          "cache_read": 0.48925,
-          "cache_write": 6.115625,
-          "cache_write_1h": 9.785,
+          "in": 3.3475,
+          "out": 16.7375,
+          "cache_read": 0.33475,
+          "cache_write": 4.184375,
+          "cache_write_1h": 6.695,
           "source": "saygm"
         }
       ]
@@ -245128,11 +246457,11 @@
         },
         {
           "from": "2026-12-17",
-          "in": 4.8925,
-          "out": 24.4625,
-          "cache_read": 0.48925,
-          "cache_write": 6.115625,
-          "cache_write_1h": 9.785,
+          "in": 3.3475,
+          "out": 16.7375,
+          "cache_read": 0.33475,
+          "cache_write": 4.184375,
+          "cache_write_1h": 6.695,
           "source": "saygm"
         }
       ]
@@ -245178,11 +246507,11 @@
         },
         {
           "from": "2026-12-17",
-          "in": 4.8925,
-          "out": 24.4625,
-          "cache_read": 0.48925,
-          "cache_write": 6.115625,
-          "cache_write_1h": 9.785,
+          "in": 3.3475,
+          "out": 16.7375,
+          "cache_read": 0.33475,
+          "cache_write": 4.184375,
+          "cache_write_1h": 6.695,
           "source": "saygm"
         }
       ]
@@ -245246,11 +246575,11 @@
         },
         {
           "from": "2026-12-17",
-          "in": 3.914,
-          "out": 19.57,
-          "cache_read": 0.1957,
-          "cache_write": 4.8925,
-          "cache_write_1h": 7.828,
+          "in": 2.678,
+          "out": 13.39,
+          "cache_read": 0.1339,
+          "cache_write": 3.3475,
+          "cache_write_1h": 5.356,
           "source": "saygm"
         }
       ]
@@ -245364,11 +246693,11 @@
         },
         {
           "from": "2026-12-17",
-          "in": 1.957,
-          "out": 9.785,
-          "cache_read": 0.1957,
-          "cache_write": 2.44625,
-          "cache_write_1h": 3.914,
+          "in": 1.339,
+          "out": 6.695,
+          "cache_read": 0.1339,
+          "cache_write": 1.67375,
+          "cache_write_1h": 2.678,
           "source": "saygm"
         }
       ]
@@ -245809,6 +247138,14 @@
           "cache_read": 0.20085,
           "cache_write": 1.0815,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 1.26896,
+          "out": 3.98816,
+          "cache_read": 0.235664,
+          "cache_write": 1.26896,
+          "source": "saygm"
         }
       ]
     },
@@ -245942,6 +247279,19 @@
           "tier_cache_read": 0.412,
           "tier_cache_write": 4.12,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 2.266,
+          "out": 13.596,
+          "cache_read": 0.2266,
+          "cache_write": 2.266,
+          "tier_threshold": 272000,
+          "tier_in": 4.532,
+          "tier_out": 20.394,
+          "tier_cache_read": 0.4532,
+          "tier_cache_write": 4.532,
+          "source": "saygm"
         }
       ]
     },
@@ -245974,10 +247324,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.54075,
-          "out": 3.2445,
-          "cache_read": 0.054075,
-          "cache_write": 0.54075,
+          "in": 0.6798,
+          "out": 4.0788,
+          "cache_read": 0.06798,
+          "cache_write": 0.6798,
           "source": "saygm"
         }
       ]
@@ -246011,10 +247361,10 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.1442,
-          "out": 0.90125,
-          "cache_read": 0.01442,
-          "cache_write": 0.1442,
+          "in": 0.18128,
+          "out": 1.133,
+          "cache_read": 0.018128,
+          "cache_write": 0.18128,
           "source": "saygm"
         }
       ]
@@ -246073,6 +247423,19 @@
           "tier_cache_read": 0.824,
           "tier_cache_write": 8.24,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 4.532,
+          "out": 27.192,
+          "cache_read": 0.4532,
+          "cache_write": 4.532,
+          "tier_threshold": 272000,
+          "tier_in": 9.064,
+          "tier_out": 40.788,
+          "tier_cache_read": 0.9064,
+          "tier_cache_write": 9.064,
+          "source": "saygm"
         }
       ]
     },
@@ -246113,6 +247476,18 @@
           "tier_in": 51.912,
           "tier_out": 233.604,
           "tier_cache_write": 51.912,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 27.192,
+          "out": 163.152,
+          "cache_read": 0,
+          "cache_write": 27.192,
+          "tier_threshold": 272000,
+          "tier_in": 54.384,
+          "tier_out": 244.728,
+          "tier_cache_write": 54.384,
           "source": "saygm"
         }
       ]
@@ -246161,15 +247536,15 @@
         },
         {
           "from": "2026-12-17",
-          "in": 0.1442,
-          "out": 0.8652,
-          "cache_read": 0.01442,
-          "cache_write": 0.18025,
+          "in": 0.18128,
+          "out": 1.08768,
+          "cache_read": 0.018128,
+          "cache_write": 0.2266,
           "tier_threshold": 272000,
-          "tier_in": 0.2884,
-          "tier_out": 1.2978,
-          "tier_cache_read": 0.02884,
-          "tier_cache_write": 0.3605,
+          "tier_in": 0.36256,
+          "tier_out": 1.63152,
+          "tier_cache_read": 0.036256,
+          "tier_cache_write": 0.4532,
           "source": "saygm"
         }
       ]
@@ -246215,6 +247590,19 @@
           "tier_cache_read": 0.8652,
           "tier_cache_write": 10.815,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 4.532,
+          "out": 27.192,
+          "cache_read": 0.4532,
+          "cache_write": 5.665,
+          "tier_threshold": 272000,
+          "tier_in": 9.064,
+          "tier_out": 40.788,
+          "tier_cache_read": 0.9064,
+          "tier_cache_write": 11.33,
+          "source": "saygm"
         }
       ]
     },
@@ -246258,6 +247646,19 @@
           "tier_out": 15.5736,
           "tier_cache_read": 0.34608,
           "tier_cache_write": 4.326,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 1.8128,
+          "out": 10.8768,
+          "cache_read": 0.18128,
+          "cache_write": 2.266,
+          "tier_threshold": 272000,
+          "tier_in": 3.6256,
+          "tier_out": 16.3152,
+          "tier_cache_read": 0.36256,
+          "tier_cache_write": 4.532,
           "source": "saygm"
         }
       ]
@@ -246303,6 +247704,19 @@
           "tier_cache_read": 1.7304,
           "tier_cache_write": 21.63,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 9.064,
+          "out": 45.32,
+          "cache_read": 0.9064,
+          "cache_write": 11.33,
+          "tier_threshold": 272000,
+          "tier_in": 18.128,
+          "tier_out": 67.98,
+          "tier_cache_read": 1.8128,
+          "tier_cache_write": 22.66,
+          "source": "saygm"
         }
       ]
     },
@@ -246346,6 +247760,19 @@
           "tier_out": 0.6489,
           "tier_cache_read": 0.017304,
           "tier_cache_write": 0.2163,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.09064,
+          "out": 0.4532,
+          "cache_read": 0.009064,
+          "cache_write": 0.1133,
+          "tier_threshold": 272000,
+          "tier_in": 0.18128,
+          "tier_out": 0.6798,
+          "tier_cache_read": 0.018128,
+          "tier_cache_write": 0.2266,
           "source": "saygm"
         }
       ]
@@ -246391,6 +247818,19 @@
           "tier_cache_read": 0.34608,
           "tier_cache_write": 4.326,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 1.8128,
+          "out": 9.064,
+          "cache_read": 0.18128,
+          "cache_write": 2.266,
+          "tier_threshold": 272000,
+          "tier_in": 3.6256,
+          "tier_out": 13.596,
+          "tier_cache_read": 0.36256,
+          "tier_cache_write": 4.532,
+          "source": "saygm"
         }
       ]
     },
@@ -246434,6 +247874,19 @@
           "tier_out": 12.978,
           "tier_cache_read": 0.17304,
           "tier_cache_write": 4.326,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 1.8128,
+          "out": 9.064,
+          "cache_read": 0.09064,
+          "cache_write": 2.266,
+          "tier_threshold": 272000,
+          "tier_in": 3.6256,
+          "tier_out": 13.596,
+          "tier_cache_read": 0.18128,
+          "tier_cache_write": 4.532,
           "source": "saygm"
         }
       ]
@@ -246492,6 +247945,19 @@
           "tier_cache_read": 0.0824,
           "tier_cache_write": 2.06,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.9064,
+          "out": 4.532,
+          "cache_read": 0.04532,
+          "cache_write": 1.133,
+          "tier_threshold": 272000,
+          "tier_in": 1.8128,
+          "tier_out": 6.798,
+          "tier_cache_read": 0.09064,
+          "tier_cache_write": 2.266,
+          "source": "saygm"
         }
       ]
     },
@@ -246535,6 +248001,19 @@
           "tier_out": 49.44,
           "tier_cache_read": 0.6592,
           "tier_cache_write": 16.48,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 7.2512,
+          "out": 36.256,
+          "cache_read": 0.36256,
+          "cache_write": 9.064,
+          "tier_threshold": 272000,
+          "tier_in": 14.5024,
+          "tier_out": 54.384,
+          "tier_cache_read": 0.72512,
+          "tier_cache_write": 18.128,
           "source": "saygm"
         }
       ]
@@ -246580,6 +248059,19 @@
           "tier_cache_read": 0.1648,
           "tier_cache_write": 4.12,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 1.8128,
+          "out": 9.064,
+          "cache_read": 0.09064,
+          "cache_write": 2.266,
+          "tier_threshold": 272000,
+          "tier_in": 3.6256,
+          "tier_out": 13.596,
+          "tier_cache_read": 0.18128,
+          "tier_cache_write": 4.532,
+          "source": "saygm"
         }
       ]
     },
@@ -246597,6 +248089,19 @@
           "tier_out": 49.44,
           "tier_cache_read": 0.6592,
           "tier_cache_write": 16.48,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 7.2512,
+          "out": 36.256,
+          "cache_read": 0.36256,
+          "cache_write": 9.064,
+          "tier_threshold": 272000,
+          "tier_in": 14.5024,
+          "tier_out": 54.384,
+          "tier_cache_read": 0.72512,
+          "tier_cache_write": 18.128,
           "source": "saygm"
         }
       ]
@@ -247698,6 +249203,19 @@
           "out": 0,
           "cache_read": 0,
           "cache_write": 0,
+          "source": "sensenova"
+        }
+      ]
+    },
+    "sensenova\u0000sensenova-6.9-flash": {
+      "id": "sensenova-6.9-flash",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.015,
+          "cache_write": 0.15,
           "source": "sensenova"
         }
       ]
@@ -267738,6 +269256,32 @@
         }
       ]
     },
+    "vercel\u0000mistral-5-flash": {
+      "id": "mistral-5-flash",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.21,
+          "out": 0.6,
+          "cache_read": 0.025,
+          "cache_write": 0.21,
+          "source": "vercel"
+        }
+      ]
+    },
+    "vercel\u0000mistral-5-nano": {
+      "id": "mistral-5-nano",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.105,
+          "out": 0.3,
+          "cache_read": 0.0125,
+          "cache_write": 0.105,
+          "source": "vercel"
+        }
+      ]
+    },
     "vercel\u0000mistral-large-3": {
       "id": "mistral-large-3",
       "rates": [
@@ -269500,6 +271044,27 @@
           "out": 0.6,
           "cache_read": 0.006,
           "cache_write": 0.15,
+          "source": "verda"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.012,
+          "cache_write": 0.3,
+          "source": "verda"
+        }
+      ]
+    },
+    "verda\u0000deepseek-4-1-flash-1214": {
+      "id": "deepseek-4-1-flash-1214",
+      "rates": [
+        {
+          "from": "2026-12-17",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.012,
+          "cache_write": 0.3,
           "source": "verda"
         }
       ]
@@ -272479,6 +274044,14 @@
           "cache_read": 0.006,
           "cache_write": 0.3,
           "source": "wandb"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.3,
+          "out": 0.6,
+          "cache_read": 0.006,
+          "cache_write": 0.3,
+          "source": "wandb"
         }
       ]
     },
@@ -272949,6 +274522,14 @@
           "out": 2.5,
           "cache_read": 0.15,
           "cache_write": 0.35,
+          "source": "wandb"
+        },
+        {
+          "from": "2026-12-17",
+          "in": 0.2,
+          "out": 1.25,
+          "cache_read": 0.15,
+          "cache_write": 0.2,
           "source": "wandb"
         }
       ]
@@ -278885,6 +280466,7 @@
     "deepseek-3.2-latest": "deepseek-3.2",
     "deepseek-3p2": "deepseek-3.2",
     "deepseek-4-1-flash-1017-latest": "deepseek-4-1-flash-1017",
+    "deepseek-4-1-flash-1214-latest": "deepseek-4-1-flash-1214",
     "deepseek-4-flash-latest": "deepseek-4-flash",
     "deepseek-chat-cheaper-latest": "deepseek-chat-cheaper",
     "deepseek-chat-latest": "deepseek-chat",
@@ -279005,9 +280587,11 @@
     "deepseek-v4-1-flash-1214-abliterated:thinking": "deepseek-v4.1-flash-1214-abliterated:thinking",
     "deepseek-v4-1-flash-1214-economy-261214-latest": "deepseek-v4-1-flash-1214-economy-261214",
     "deepseek-v4-1-flash-1214-fast-latest": "deepseek-v4-1-flash-1214-fast",
+    "deepseek-v4-1-flash-1214-free": "deepseek-v4.1-flash-1214-free",
     "deepseek-v4-1-flash-1214-latest": "deepseek-v4-1-flash-1214",
     "deepseek-v4-1-flash-1214-tee": "deepseek-v4.1-flash-1214-tee",
     "deepseek-v4-1-flash-1214-uncensored": "deepseek-v4.1-flash-1214-uncensored",
+    "deepseek-v4-1-flash-1214-uncensored-tee": "deepseek-v4.1-flash-1214-uncensored-tee",
     "deepseek-v4-1-flash-1214-uncensored:thinking": "deepseek-v4.1-flash-1214-uncensored:thinking",
     "deepseek-v4-1-flash-1214:peft:262144": "deepseek-v4.1-flash-1214:peft:262144",
     "deepseek-v4-1-flash-1214:thinking": "deepseek-v4.1-flash-1214:thinking",
@@ -279110,9 +280694,11 @@
     "deepseek-v4.1-flash-1214-abliterated-latest": "deepseek-v4.1-flash-1214-abliterated",
     "deepseek-v4.1-flash-1214-abliterated:thinking-latest": "deepseek-v4.1-flash-1214-abliterated:thinking",
     "deepseek-v4.1-flash-1214-fast-latest": "deepseek-v4.1-flash-1214-fast",
+    "deepseek-v4.1-flash-1214-free-latest": "deepseek-v4.1-flash-1214-free",
     "deepseek-v4.1-flash-1214-latest": "deepseek-v4.1-flash-1214",
     "deepseek-v4.1-flash-1214-tee-latest": "deepseek-v4.1-flash-1214-tee",
     "deepseek-v4.1-flash-1214-uncensored-latest": "deepseek-v4.1-flash-1214-uncensored",
+    "deepseek-v4.1-flash-1214-uncensored-tee-latest": "deepseek-v4.1-flash-1214-uncensored-tee",
     "deepseek-v4.1-flash-1214-uncensored:thinking-latest": "deepseek-v4.1-flash-1214-uncensored:thinking",
     "deepseek-v4.1-flash-1214:peft:262144-latest": "deepseek-v4.1-flash-1214:peft:262144",
     "deepseek-v4.1-flash-1214:thinking-latest": "deepseek-v4.1-flash-1214:thinking",
@@ -279177,11 +280763,14 @@
     "deepseek-v4p1-flash-1214-abliterated": "deepseek-v4.1-flash-1214-abliterated",
     "deepseek-v4p1-flash-1214-abliterated:thinking": "deepseek-v4.1-flash-1214-abliterated:thinking",
     "deepseek-v4p1-flash-1214-fast": "deepseek-v4.1-flash-1214-fast",
+    "deepseek-v4p1-flash-1214-flex-latest": "deepseek-v4p1-flash-1214-flex",
+    "deepseek-v4p1-flash-1214-free": "deepseek-v4.1-flash-1214-free",
     "deepseek-v4p1-flash-1214-latest": "deepseek-v4p1-flash-1214",
     "deepseek-v4p1-flash-1214-spot-latest": "deepseek-v4p1-flash-1214-spot",
     "deepseek-v4p1-flash-1214-tee": "deepseek-v4.1-flash-1214-tee",
     "deepseek-v4p1-flash-1214-ultrafast-latest": "deepseek-v4p1-flash-1214-ultrafast",
     "deepseek-v4p1-flash-1214-uncensored": "deepseek-v4.1-flash-1214-uncensored",
+    "deepseek-v4p1-flash-1214-uncensored-tee": "deepseek-v4.1-flash-1214-uncensored-tee",
     "deepseek-v4p1-flash-1214-uncensored:thinking": "deepseek-v4.1-flash-1214-uncensored:thinking",
     "deepseek-v4p1-flash-1214-us-latest": "deepseek-v4p1-flash-1214-us",
     "deepseek-v4p1-flash-1214-us-spot-latest": "deepseek-v4p1-flash-1214-us-spot",
@@ -279529,6 +281118,7 @@
     "fastgpt-latest": "fastgpt",
     "fledge-alpha-free-latest": "fledge-alpha-free",
     "flint-40b-free-latest": "flint-40b-free",
+    "flint-latest:free-latest": "flint-latest:free",
     "flint-v1-0": "flint-v1.0",
     "flint-v1-0:free": "flint-v1.0:free",
     "flint-v1-1": "flint-v1.1",
@@ -281142,6 +282732,7 @@
     "iceman-contributor-free-latest": "iceman-contributor-free",
     "iceman-free-latest": "iceman-free",
     "in-anthropic-claude-haiku-4-5-20251001-v1": "in.anthropic.claude-haiku-4-5-20251001-v1",
+    "in-anthropic-claude-haiku-5-5": "in.anthropic.claude-haiku-5-5",
     "in-anthropic-claude-opus-5": "in.anthropic.claude-opus-5",
     "in-anthropic-claude-sonnet-5": "in.anthropic.claude-sonnet-5",
     "in-moonshotai-kimi-k3": "in.moonshotai.kimi-k3",
@@ -281149,6 +282740,7 @@
     "in-openai-gpt-5-6-luna": "in.openai.gpt-5.6-luna",
     "in-openai-gpt-5-6-terra": "in.openai.gpt-5.6-terra",
     "in.anthropic.claude-haiku-4-5-20251001-v1-latest": "in.anthropic.claude-haiku-4-5-20251001-v1",
+    "in.anthropic.claude-haiku-5-5-latest": "in.anthropic.claude-haiku-5-5",
     "in.anthropic.claude-opus-5-latest": "in.anthropic.claude-opus-5",
     "in.anthropic.claude-sonnet-5-latest": "in.anthropic.claude-sonnet-5",
     "in.moonshotai.kimi-k3-latest": "in.moonshotai.kimi-k3",
@@ -281184,6 +282776,7 @@
     "inkling:peft:262144:sampling-nvfp4-latest": "inkling:peft:262144:sampling-nvfp4",
     "inkling:thinking-latest": "inkling:thinking",
     "inpanthropicpclaude-haiku-4-5-20251001-v1": "in.anthropic.claude-haiku-4-5-20251001-v1",
+    "inpanthropicpclaude-haiku-5-5": "in.anthropic.claude-haiku-5-5",
     "inpanthropicpclaude-opus-5": "in.anthropic.claude-opus-5",
     "inpanthropicpclaude-sonnet-5": "in.anthropic.claude-sonnet-5",
     "inpmoonshotaipkimi-k3": "in.moonshotai.kimi-k3",
@@ -282085,6 +283678,8 @@
     "ministral-8b-instruct-2410-latest": "ministral-8b-instruct-2410",
     "ministral-8b-latest": "ministral-8b",
     "mistral-3-14b-latest": "mistral-3-14b",
+    "mistral-5-flash-latest": "mistral-5-flash",
+    "mistral-5-nano-latest": "mistral-5-nano",
     "mistral-7b-instruct-v0-2": "mistral-7b-instruct-v0.2",
     "mistral-7b-instruct-v0-3": "mistral-7b-instruct-v0.3",
     "mistral-7b-instruct-v0.2-latest": "mistral-7b-instruct-v0.2",
@@ -283545,8 +285140,11 @@
     "seed-2p1-turbo": "seed-2.1-turbo",
     "seed-oss-36b-instruct-latest": "seed-oss-36b-instruct",
     "sensenova-6-8-flash-lite": "sensenova-6.8-flash-lite",
+    "sensenova-6-9-flash": "sensenova-6.9-flash",
     "sensenova-6.8-flash-lite-latest": "sensenova-6.8-flash-lite",
+    "sensenova-6.9-flash-latest": "sensenova-6.9-flash",
     "sensenova-6p8-flash-lite": "sensenova-6.8-flash-lite",
+    "sensenova-6p9-flash": "sensenova-6.9-flash",
     "shisa-v2-1-llama3-3-70b": "shisa-v2.1-llama3.3-70b",
     "shisa-v2-llama3-3-70b": "shisa-v2-llama3.3-70b",
     "shisa-v2-llama3.3-70b-latest": "shisa-v2-llama3.3-70b",
