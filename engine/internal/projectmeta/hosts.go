@@ -91,13 +91,21 @@ func readParadevWorktrees(ctx context.Context, home string, candidates rootCandi
 		}
 	}
 	orgs, err := os.ReadDir(filepath.Join(base, "host"))
-	if err != nil {
+	if errors.Is(err, os.ErrNotExist) {
 		return nil
+	}
+	if err != nil {
+		return err
 	}
 	var errs []error
 	for _, org := range orgs {
 		dbPath := filepath.Join(base, "host", org.Name(), "host.db")
-		if !isFile(dbPath) {
+		ok, err := regularFile(dbPath)
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		if !ok {
 			continue
 		}
 		errs = append(errs, queryWorktreeRoots(ctx, dbPath, []string{"workspaces", "projects"}, paradevWorktreesQuery, candidates))
@@ -124,8 +132,9 @@ func readEmdashWorktrees(ctx context.Context, home string, candidates rootCandid
 		return nil
 	}
 	dbPath := filepath.Join(config, "emdash", "emdash4.db")
-	if !isFile(dbPath) {
-		return nil
+	ok, err := regularFile(dbPath)
+	if err != nil || !ok {
+		return err
 	}
 	return queryWorktreeRoots(ctx, dbPath, []string{"workspaces"}, emdashWorktreesQuery, candidates)
 }
@@ -142,8 +151,9 @@ WHERE workspaces.container_ref IS NOT NULL
 
 func readVibeKanbanWorktrees(ctx context.Context, home string, candidates rootCandidates) error {
 	dbPath := filepath.Join(vibeKanbanDataDir(home), "db.v2.sqlite")
-	if !isFile(dbPath) {
-		return nil
+	ok, err := regularFile(dbPath)
+	if err != nil || !ok {
+		return err
 	}
 	db, err := openReadOnly(dbPath)
 	if err != nil {
@@ -199,8 +209,11 @@ func vibeKanbanDataDir(home string) string {
 // Claude Squad keeps paused instance records after it removes their worktrees
 func readClaudeSquadWorktrees(_ context.Context, home string, candidates rootCandidates) error {
 	data, err := os.ReadFile(filepath.Join(home, ".claude-squad", "state.json"))
-	if err != nil {
+	if errors.Is(err, os.ErrNotExist) {
 		return nil
+	}
+	if err != nil {
+		return err
 	}
 	var state struct {
 		Instances []struct {
@@ -245,9 +258,15 @@ func queryWorktreeRoots(ctx context.Context, dbPath string, tables []string, que
 	return rows.Err()
 }
 
-func isFile(path string) bool {
+func regularFile(path string) (bool, error) {
 	info, err := os.Stat(path)
-	return err == nil && info.Mode().IsRegular()
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return info.Mode().IsRegular(), nil
 }
 
 func isDir(path string) bool {

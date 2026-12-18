@@ -38,6 +38,10 @@ func cmdReport(cmd string, args []string) int {
 		fmt.Fprintf(os.Stderr, "dagda: billing configuration: %v\n", err)
 		return 1
 	}
+	if err := unknownSubscriptionAgent(cfg); err != nil {
+		fmt.Fprintf(os.Stderr, "dagda: billing configuration: %v\n", err)
+		return 1
+	}
 	payments, err := recordedPayments(cfg, f)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "dagda: billing configuration: %v\n", err)
@@ -100,7 +104,11 @@ func cmdReport(cmd string, args []string) int {
 		}
 		return 0
 	}
-	charges := planCharges(cfg, rep, agents)
+	charges, err := planCharges(cfg, rep, agents)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "dagda: billing configuration: %v\n", err)
+		return 1
+	}
 	if cmd == "summary" {
 		renderOverview(os.Stdout, rep, opts.limit, colorEnabled(opts.noColor), opts.verbose, !opts.plainOutput, charges)
 		if opts.defaultWindow {
@@ -111,6 +119,19 @@ func cmdReport(cmd string, args []string) int {
 	}
 	render(os.Stdout, cmd, rep, opts.limit, colorEnabled(opts.noColor), opts.verbose, opts.compact, charges, opts.noCost)
 	return 0
+}
+
+func unknownSubscriptionAgent(cfg plans.Config) error {
+	for _, s := range cfg.Subscriptions {
+		if s.Agent != "" && !ingest.KnownAgent(s.Agent) {
+			name := s.Name
+			if name == "" {
+				name = s.Agent
+			}
+			return fmt.Errorf("subscription %q: unknown agent %q", name, s.Agent)
+		}
+	}
+	return nil
 }
 
 func printFilterMatches(matches []report.FilterMatch) {

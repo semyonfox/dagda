@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -56,6 +57,11 @@ func Load() (Config, error) {
 	// Drop entries that carry no usable figure rather than treating them as free.
 	out := c.Subscriptions[:0]
 	for _, s := range c.Subscriptions {
+		if s.MonthlyUSD < 0 || (s.MonthlyUSD > 0 && s.Agent != "") {
+			if err := s.validate(); err != nil {
+				return Config{}, err
+			}
+		}
 		if s.MonthlyUSD > 0 && s.Agent != "" {
 			out = append(out, s)
 		}
@@ -64,25 +70,68 @@ func Load() (Config, error) {
 	return c, nil
 }
 
+func (s Subscription) validate() error {
+	if s.MonthlyUSD < 0 {
+		return fmt.Errorf("subscription %s: monthly_usd must not be negative", subLabel(s))
+	}
+	if s.From != "" {
+		if err := validatePaymentDate(s.From); err != nil {
+			return fmt.Errorf("subscription %s: %w", subLabel(s), err)
+		}
+	}
+	if s.Until != "" {
+		if err := validatePaymentDate(s.Until); err != nil {
+			return fmt.Errorf("subscription %s: %w", subLabel(s), err)
+		}
+	}
+	if s.From != "" && s.Until != "" && s.From > s.Until {
+		return fmt.Errorf("subscription %s: from date must not be after until date", subLabel(s))
+	}
+	return nil
+}
+
+func subLabel(s Subscription) string {
+	if s.Name != "" {
+		return strconv.Quote(s.Name)
+	}
+	if s.Agent != "" {
+		return strconv.Quote(s.Agent)
+	}
+	return "entry"
+}
+
 func (c Config) Empty() bool { return len(c.Subscriptions) == 0 }
 
-func (c Config) ChargesFor(from, to time.Time, agents []string) []Charge {
+func (c Config) ChargesFor(from, to time.Time, agents []string) ([]Charge, error) {
 	if c.Empty() || from.IsZero() || to.IsZero() || to.Before(from) {
-		return nil
+		return nil, nil
 	}
 	var out []Charge
 	for _, s := range c.Subscriptions {
+		if s.MonthlyUSD != 0 {
+			if err := s.validate(); err != nil {
+				return nil, err
+			}
+		}
 		if len(agents) > 0 && !containsFold(agents, s.Agent) {
 			continue
 		}
 		start, end := from, to
 		if s.From != "" {
-			if d, err := time.ParseInLocation("2006-01-02", s.From, time.Local); err == nil && d.After(start) {
+			d, err := time.ParseInLocation("2006-01-02", s.From, time.Local)
+			if err != nil {
+				return nil, fmt.Errorf("subscription %s: %w", subLabel(s), err)
+			}
+			if d.After(start) {
 				start = d
 			}
 		}
 		if s.Until != "" {
-			if d, err := time.ParseInLocation("2006-01-02", s.Until, time.Local); err == nil && d.Before(end) {
+			d, err := time.ParseInLocation("2006-01-02", s.Until, time.Local)
+			if err != nil {
+				return nil, fmt.Errorf("subscription %s: %w", subLabel(s), err)
+			}
+			if d.Before(end) {
 				end = d
 			}
 		}
@@ -99,7 +148,7 @@ func (c Config) ChargesFor(from, to time.Time, agents []string) []Charge {
 		}
 		out = append(out, Charge{Agent: s.Agent, Name: name, USD: usd, Days: days})
 	}
-	return out
+	return out, nil
 }
 
 func prorate(monthly float64, from, to time.Time) (float64, int) {

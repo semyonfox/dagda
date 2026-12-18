@@ -17,16 +17,25 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/report"
 )
 
-func planCharges(cfg plans.Config, rep *report.Report, agents []string) []plans.Charge {
+func planCharges(cfg plans.Config, rep *report.Report, agents []string) ([]plans.Charge, error) {
 	if cfg.Empty() || rep.WindowFrom == "" {
-		return nil
+		return nil, nil
 	}
 	from, err1 := time.ParseInLocation("2006-01-02", rep.WindowFrom, time.Local)
 	to, err2 := time.ParseInLocation("2006-01-02", rep.WindowTo, time.Local)
 	if err1 != nil || err2 != nil {
-		return nil
+		return nil, nil
 	}
 	return cfg.ChargesFor(from, to, agents)
+}
+
+func timeline(cmd string) bool {
+	switch cmd {
+	case "hourly", "daily", "weekly", "monthly":
+		return true
+	default:
+		return false
+	}
 }
 
 func chargeNote(charges []plans.Charge) string {
@@ -69,7 +78,11 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 	truncated := 0
 	if limit > 0 && len(rows) > limit {
 		truncated = len(rows) - limit
-		rows = rows[:limit]
+		if timeline(cmd) {
+			rows = rows[len(rows)-limit:]
+		} else {
+			rows = rows[:limit]
+		}
 	}
 
 	section(w, th, title(cmd, rep))
