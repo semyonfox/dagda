@@ -384,23 +384,9 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 		if r.covered {
 			continue
 		}
-		// subtract cache reads and writes from gross input to keep the billed buckets disjoint
-		net := lu.Input - lu.Cached - lu.CacheWrite
-		if net < 0 {
-			net = 0
-		}
-		usage := model.Usage{
-			Input:      net,
-			Output:     lu.Output,
-			CacheRead:  lu.Cached,
-			CacheWrite: lu.CacheWrite,
-			Reasoning:  lu.Reasoning,
-			// Gross input is the best available proxy for prompt size, which
-			// is what drives long-context tier pricing.
-			ContextTokens: lu.Input,
-		}
-		usage, ok := usage.Sanitize()
-		if !ok || usage.IsZero() {
+		// Skip a snapshot whose cache is negative or larger than gross input.
+		usage, ok := structuredCodexUsage(lu)
+		if !ok {
 			continue
 		}
 

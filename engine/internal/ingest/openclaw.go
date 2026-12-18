@@ -205,11 +205,11 @@ func parseOpenClawEvent(raw []byte, state *openClawState) (model.Turn, bool) {
 	}
 	u0 := r.Message.Usage
 	u := model.Usage{Input: firstPositive(u0.Input, u0.InputTokens), Output: firstPositive(u0.Output, u0.OutputTokens), CacheRead: firstPositive(u0.CacheRead, u0.CacheReadTokens), CacheWrite: firstPositive(u0.CacheWrite, u0.CacheWriteTokens)}
-	u.ContextTokens = u.Input + u.CacheRead + u.CacheWrite
 	u, ok := u.Sanitize()
 	if !ok || u.IsZero() {
 		return model.Turn{}, false
 	}
+	u.ContextTokens = u.Input + u.CacheRead + u.CacheWrite
 	state.index++
 	modelID := cmp.Or(r.Message.Model, state.modelID)
 	provider := cmp.Or(r.Message.Provider, state.provider)
@@ -233,10 +233,13 @@ func parseOpenClawEvent(raw []byte, state *openClawState) (model.Turn, bool) {
 }
 
 func firstPositive(primary, legacy int64) int64 {
-	if primary != 0 {
+	if primary > 0 {
 		return primary
 	}
-	return legacy
+	if legacy > 0 {
+		return legacy
+	}
+	return 0
 }
 
 func scanOpenClawDB(ctx context.Context, path string, codexBindings map[string]string, emit func(model.Turn)) error {

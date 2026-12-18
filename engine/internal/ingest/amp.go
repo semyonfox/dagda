@@ -142,15 +142,17 @@ func scanAmpThread(path string) []model.Turn {
 		}
 		u := m.Usage
 		usage := model.Usage{Input: u.Input, Output: u.Output, CacheRead: u.CacheRead, CacheWrite: u.CacheWrite}
-		if usage.IsZero() {
+		bare := usage.IsZero()
+		if bare {
 			// a bare total cannot be split, so it is kept but left unpriced
 			usage.Unclassified = u.TotalTokens
-		} else {
-			usage.ContextTokens = usage.Input + usage.CacheRead + usage.CacheWrite
 		}
 		usage, ok := usage.Sanitize()
 		if !ok || usage.IsZero() {
 			continue
+		}
+		if !bare {
+			usage.ContextTokens = usage.Input + usage.CacheRead + usage.CacheWrite
 		}
 		messageID := ampID(m.MessageID)
 		key := identityKey("amp-message", threadID, cmp.Or(messageID, "index:"+strconv.Itoa(i)))

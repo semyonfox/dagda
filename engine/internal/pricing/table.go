@@ -315,8 +315,11 @@ func Normalize(model string) string {
 			m = m[:i]
 		}
 	}
-	m = strings.TrimSuffix(m, "-latest")
-	return m
+	for strings.HasSuffix(m, "-latest") {
+		m = strings.TrimSuffix(m, "-latest")
+	}
+	// Trim the cut so a space before ":" is not a different id on the next pass.
+	return strings.TrimSpace(m)
 }
 
 func hasLocalSizeTag(s string) bool {
