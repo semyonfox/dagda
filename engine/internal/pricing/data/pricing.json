@@ -21,7 +21,7 @@
     }
   },
   "schema": 2,
-  "updated": "2026-12-17",
+  "updated": "2026-12-18",
   "sources": [
     "https://models.dev/api.json",
     "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
@@ -11778,6 +11778,14 @@
           "cache_read": 0.055,
           "cache_write": 0.3,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-18",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.03,
+          "cache_write": 0.3,
+          "source": "llmgateway"
         }
       ]
     },
@@ -11825,6 +11833,19 @@
           "cache_read": 0,
           "cache_write": 0,
           "source": "orcarouter"
+        }
+      ]
+    },
+    "deepseek-v4.1-flash-1214-spot": {
+      "id": "deepseek-v4.1-flash-1214-spot",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 0.06,
+          "out": 0.24,
+          "cache_read": 0.0012,
+          "cache_write": 0.06,
+          "source": "togetherai"
         }
       ]
     },
@@ -11885,6 +11906,19 @@
       "rates": [
         {
           "from": "2026-12-16",
+          "in": 0.35,
+          "out": 1.4,
+          "cache_read": 0.035,
+          "cache_write": 0.35,
+          "source": "thinkingmachines"
+        }
+      ]
+    },
+    "deepseek-v4.1-flash-1214:peft:262144:serving": {
+      "id": "deepseek-v4.1-flash-1214:peft:262144:serving",
+      "rates": [
+        {
+          "from": "2026-12-18",
           "in": 0.35,
           "out": 1.4,
           "cache_read": 0.035,
@@ -12550,6 +12584,19 @@
           "out": 0.6,
           "cache_read": 0,
           "cache_write": 0.075,
+          "source": "fireworks-ai"
+        }
+      ]
+    },
+    "deepseek-v4p1-flash-1214-flex-spot": {
+      "id": "deepseek-v4p1-flash-1214-flex-spot",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 0.0375,
+          "out": 0.3,
+          "cache_read": 0,
+          "cache_write": 0.0375,
           "source": "fireworks-ai"
         }
       ]
@@ -14639,6 +14686,19 @@
           "cache_read": 0.06,
           "cache_write": 2,
           "source": "llmgateway"
+        }
+      ]
+    },
+    "ergo-1.0-tee": {
+      "id": "ergo-1.0-tee",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 1,
+          "out": 3,
+          "cache_read": 0.03,
+          "cache_write": 1,
+          "source": "saygm"
         }
       ]
     },
@@ -18949,14 +19009,6 @@
           "out": 0.2295,
           "cache_read": 0.03825,
           "cache_write": 0.0765,
-          "source": "nano-gpt"
-        },
-        {
-          "from": "2026-12-17",
-          "in": 0.07,
-          "out": 0.24,
-          "cache_read": 0.046,
-          "cache_write": 0.07,
           "source": "nano-gpt"
         }
       ]
@@ -39885,7 +39937,8 @@
           "cache_write": 0.21,
           "source": "vercel"
         }
-      ]
+      ],
+      "first_party": true
     },
     "mistral-5-nano": {
       "id": "mistral-5-nano",
@@ -39898,7 +39951,8 @@
           "cache_write": 0.105,
           "source": "vercel"
         }
-      ]
+      ],
+      "first_party": true
     },
     "mistral-7b-instruct-v0.2": {
       "id": "mistral-7b-instruct-v0.2",
@@ -120023,6 +120077,19 @@
         }
       ]
     },
+    "fireworks\u0000deepseek-v4p1-flash-1214-flex-spot": {
+      "id": "deepseek-v4p1-flash-1214-flex-spot",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 0.0375,
+          "out": 0.3,
+          "cache_read": 0,
+          "cache_write": 0.0375,
+          "source": "fireworks-ai"
+        }
+      ]
+    },
     "fireworks\u0000deepseek-v4p1-flash-1214-spot": {
       "id": "deepseek-v4p1-flash-1214-spot",
       "rates": [
@@ -130691,6 +130758,14 @@
           "cache_read": 0,
           "cache_write": 0.1,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-18",
+          "in": 0.22,
+          "out": 0.5,
+          "cache_read": 0.11,
+          "cache_write": 0.22,
+          "source": "huggingface"
         }
       ]
     },
@@ -131937,6 +132012,14 @@
           "in": 0.076,
           "out": 0.112,
           "cache_read": 0.069,
+          "cache_write": 0.076,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-18",
+          "in": 0.076,
+          "out": 0.112,
+          "cache_read": 0.068,
           "cache_write": 0.076,
           "source": "huggingface"
         }
@@ -134640,6 +134723,19 @@
         }
       ]
     },
+    "inceptron\u0000deepseek-v4.1-flash-1214": {
+      "id": "deepseek-v4.1-flash-1214",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.003,
+          "cache_write": 0,
+          "source": "inceptron"
+        }
+      ]
+    },
     "inceptron\u0000glm-5.2": {
       "id": "glm-5.2",
       "rates": [
@@ -134951,6 +135047,14 @@
           "cache_read": 0.082,
           "cache_write": 0,
           "source": "inceptron"
+        },
+        {
+          "from": "2026-12-18",
+          "in": 0.6,
+          "out": 3.08,
+          "cache_read": 0.0004,
+          "cache_write": 0,
+          "source": "inceptron"
         }
       ]
     },
@@ -135176,6 +135280,14 @@
         {
           "from": "2026-12-15",
           "in": 0.13,
+          "out": 0.5,
+          "cache_read": 0.03,
+          "cache_write": 0,
+          "source": "inceptron"
+        },
+        {
+          "from": "2026-12-18",
+          "in": 0.15,
           "out": 0.5,
           "cache_read": 0.03,
           "cache_write": 0,
@@ -143386,14 +143498,6 @@
           "cache_read": 0,
           "cache_write": 0.32,
           "source": "kilo"
-        },
-        {
-          "from": "2026-12-16",
-          "in": 0.2574,
-          "out": 1.0287,
-          "cache_read": 0,
-          "cache_write": 0.2574,
-          "source": "kilo"
         }
       ]
     },
@@ -147580,6 +147684,14 @@
           "out": 1.75,
           "cache_read": 0.08,
           "cache_write": 0.4,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-18",
+          "in": 0.6,
+          "out": 2.2,
+          "cache_read": 0.11,
+          "cache_write": 0.6,
           "source": "kilo"
         }
       ]
@@ -155805,6 +155917,14 @@
           "cache_read": 0.03825,
           "cache_write": 0.0425,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-18",
+          "in": 0.042,
+          "out": 0.062,
+          "cache_read": 0.038,
+          "cache_write": 0.042,
+          "source": "kilo"
         }
       ]
     },
@@ -156027,14 +156147,6 @@
           "in": 0.05,
           "out": 0.7,
           "cache_read": 0.025,
-          "cache_write": 0.05,
-          "source": "kilo"
-        },
-        {
-          "from": "2026-12-17",
-          "in": 0.05,
-          "out": 0.375,
-          "cache_read": 0.045,
           "cache_write": 0.05,
           "source": "kilo"
         }
@@ -159618,6 +159730,19 @@
           "out": 0.4,
           "cache_read": 0.0025,
           "cache_write": 0.1,
+          "source": "llmgateway"
+        }
+      ]
+    },
+    "llmgateway\u0000deepseek-v4.1-flash-1214-abliterated": {
+      "id": "deepseek-v4.1-flash-1214-abliterated",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.03,
+          "cache_write": 0.3,
           "source": "llmgateway"
         }
       ]
@@ -164340,6 +164465,19 @@
           "out": 0.96,
           "cache_read": 0.0048,
           "cache_write": 0.24,
+          "source": "llmgateway-providers"
+        }
+      ]
+    },
+    "llmgateway-providers\u0000deepseek-v4.1-flash-1214-abliterated": {
+      "id": "deepseek-v4.1-flash-1214-abliterated",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.03,
+          "cache_write": 0.3,
           "source": "llmgateway-providers"
         }
       ]
@@ -175363,6 +175501,32 @@
         }
       ]
     },
+    "mistral\u0000mistral-5-flash": {
+      "id": "mistral-5-flash",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 0.21,
+          "out": 0.6,
+          "cache_read": 0.025,
+          "cache_write": 0.21,
+          "source": "mistral"
+        }
+      ]
+    },
+    "mistral\u0000mistral-5-nano": {
+      "id": "mistral-5-nano",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 0.105,
+          "out": 0.3,
+          "cache_read": 0.0125,
+          "cache_write": 0.105,
+          "source": "mistral"
+        }
+      ]
+    },
     "mistral\u0000mistral-embed": {
       "id": "mistral-embed",
       "rates": [
@@ -179507,6 +179671,14 @@
           "cache_read": 0.0375,
           "cache_write": 0.15,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-18",
+          "in": 0.2,
+          "out": 2.5,
+          "cache_read": 0.05,
+          "cache_write": 0.2,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -183126,14 +183298,6 @@
           "out": 0.2295,
           "cache_read": 0.03825,
           "cache_write": 0.0765,
-          "source": "nano-gpt"
-        },
-        {
-          "from": "2026-12-17",
-          "in": 0.07,
-          "out": 0.24,
-          "cache_read": 0.046,
-          "cache_write": 0.07,
           "source": "nano-gpt"
         }
       ]
@@ -211500,14 +211664,6 @@
           "cache_read": 0,
           "cache_write": 0.32,
           "source": "openrouter"
-        },
-        {
-          "from": "2026-12-16",
-          "in": 0.2574,
-          "out": 1.0287,
-          "cache_read": 0,
-          "cache_write": 0.2574,
-          "source": "openrouter"
         }
       ]
     },
@@ -213700,14 +213856,6 @@
           "cache_read": 0.2,
           "cache_write": 0.888188,
           "source": "openrouter"
-        },
-        {
-          "from": "2026-12-17",
-          "in": 0.84347,
-          "out": 1.5381,
-          "cache_read": 0.2,
-          "cache_write": 0.84347,
-          "source": "openrouter"
         }
       ]
     },
@@ -215492,6 +215640,14 @@
           "cache_read": 0.045,
           "cache_write": 0.09,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-18",
+          "in": 0.0765,
+          "out": 0.2295,
+          "cache_read": 0.03825,
+          "cache_write": 0.0765,
+          "source": "openrouter"
         }
       ]
     },
@@ -216172,6 +216328,14 @@
           "out": 1.75,
           "cache_read": 0.08,
           "cache_write": 0.4,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-18",
+          "in": 0.6,
+          "out": 2.2,
+          "cache_read": 0.11,
+          "cache_write": 0.6,
           "source": "openrouter"
         }
       ]
@@ -219489,6 +219653,14 @@
           "out": 0.3,
           "cache_read": 0.015,
           "cache_write": 0.075,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-18",
+          "in": 0.06,
+          "out": 0.24,
+          "cache_read": 0.012,
+          "cache_write": 0.06,
           "source": "openrouter"
         }
       ]
@@ -225300,6 +225472,14 @@
           "out": 1.35,
           "cache_read": 0.018,
           "cache_write": 0.04,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-18",
+          "in": 0.45,
+          "out": 3,
+          "cache_read": 0.1,
+          "cache_write": 0.45,
           "source": "openrouter"
         }
       ]
@@ -244146,6 +244326,14 @@
           "cache_read": 0,
           "cache_write": 1.26,
           "source": "respan"
+        },
+        {
+          "from": "2026-12-18",
+          "in": 1.26,
+          "out": 6.65,
+          "cache_read": 0,
+          "cache_write": 1.26,
+          "source": "respan"
         }
       ]
     },
@@ -246851,6 +247039,19 @@
         }
       ]
     },
+    "saygm\u0000deepseek-v4.1-flash-1214-tee": {
+      "id": "deepseek-v4.1-flash-1214-tee",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 0.35,
+          "out": 1.4,
+          "cache_read": 0.049,
+          "cache_write": 0.35,
+          "source": "saygm"
+        }
+      ]
+    },
     "saygm\u0000ergo-1.0": {
       "id": "ergo-1.0",
       "rates": [
@@ -246892,6 +247093,19 @@
           "out": 2.874009,
           "cache_read": 0.02874009,
           "cache_write": 0.958003,
+          "source": "saygm"
+        }
+      ]
+    },
+    "saygm\u0000ergo-1.0-tee": {
+      "id": "ergo-1.0-tee",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 1,
+          "out": 3,
+          "cache_read": 0.03,
+          "cache_write": 1,
           "source": "saygm"
         }
       ]
@@ -247082,6 +247296,19 @@
           "out": 6.18,
           "cache_read": 0,
           "cache_write": 1.236,
+          "source": "saygm"
+        }
+      ]
+    },
+    "saygm\u0000gemma-4-26b-a4b-it-tee": {
+      "id": "gemma-4-26b-a4b-it-tee",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 0.032,
+          "out": 0.117,
+          "cache_read": 0.00864,
+          "cache_write": 0.032,
           "source": "saygm"
         }
       ]
@@ -248188,6 +248415,19 @@
           "out": 7.9928,
           "cache_read": 0.49955,
           "cache_write": 1.9982,
+          "source": "saygm"
+        }
+      ]
+    },
+    "saygm\u0000qwen3.5-27b-tee": {
+      "id": "qwen3.5-27b-tee",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 0.3,
+          "out": 2.4,
+          "cache_read": 0.3,
+          "cache_write": 0.3,
           "source": "saygm"
         }
       ]
@@ -256644,6 +256884,19 @@
         }
       ]
     },
+    "thinkingmachines\u0000deepseek-v4.1-flash-1214:peft:262144:serving": {
+      "id": "deepseek-v4.1-flash-1214:peft:262144:serving",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 0.35,
+          "out": 1.4,
+          "cache_read": 0.035,
+          "cache_write": 0.35,
+          "source": "thinkingmachines"
+        }
+      ]
+    },
     "thinkingmachines\u0000deepseek-v4.1-flash:peft:262144": {
       "id": "deepseek-v4.1-flash:peft:262144",
       "rates": [
@@ -257742,6 +257995,19 @@
           "out": 0.96,
           "cache_read": 0.0048,
           "cache_write": 0.24,
+          "source": "togetherai"
+        }
+      ]
+    },
+    "togetherai\u0000deepseek-v4.1-flash-1214-spot": {
+      "id": "deepseek-v4.1-flash-1214-spot",
+      "rates": [
+        {
+          "from": "2026-12-18",
+          "in": 0.06,
+          "out": 0.24,
+          "cache_read": 0.0012,
+          "cache_write": 0.06,
           "source": "togetherai"
         }
       ]
@@ -280589,11 +280855,13 @@
     "deepseek-v4-1-flash-1214-fast-latest": "deepseek-v4-1-flash-1214-fast",
     "deepseek-v4-1-flash-1214-free": "deepseek-v4.1-flash-1214-free",
     "deepseek-v4-1-flash-1214-latest": "deepseek-v4-1-flash-1214",
+    "deepseek-v4-1-flash-1214-spot": "deepseek-v4.1-flash-1214-spot",
     "deepseek-v4-1-flash-1214-tee": "deepseek-v4.1-flash-1214-tee",
     "deepseek-v4-1-flash-1214-uncensored": "deepseek-v4.1-flash-1214-uncensored",
     "deepseek-v4-1-flash-1214-uncensored-tee": "deepseek-v4.1-flash-1214-uncensored-tee",
     "deepseek-v4-1-flash-1214-uncensored:thinking": "deepseek-v4.1-flash-1214-uncensored:thinking",
     "deepseek-v4-1-flash-1214:peft:262144": "deepseek-v4.1-flash-1214:peft:262144",
+    "deepseek-v4-1-flash-1214:peft:262144:serving": "deepseek-v4.1-flash-1214:peft:262144:serving",
     "deepseek-v4-1-flash-1214:thinking": "deepseek-v4.1-flash-1214:thinking",
     "deepseek-v4-1-flash-1214@eu": "deepseek-v4.1-flash-1214@eu",
     "deepseek-v4-1-flash-260910-latest": "deepseek-v4-1-flash-260910",
@@ -280696,11 +280964,13 @@
     "deepseek-v4.1-flash-1214-fast-latest": "deepseek-v4.1-flash-1214-fast",
     "deepseek-v4.1-flash-1214-free-latest": "deepseek-v4.1-flash-1214-free",
     "deepseek-v4.1-flash-1214-latest": "deepseek-v4.1-flash-1214",
+    "deepseek-v4.1-flash-1214-spot-latest": "deepseek-v4.1-flash-1214-spot",
     "deepseek-v4.1-flash-1214-tee-latest": "deepseek-v4.1-flash-1214-tee",
     "deepseek-v4.1-flash-1214-uncensored-latest": "deepseek-v4.1-flash-1214-uncensored",
     "deepseek-v4.1-flash-1214-uncensored-tee-latest": "deepseek-v4.1-flash-1214-uncensored-tee",
     "deepseek-v4.1-flash-1214-uncensored:thinking-latest": "deepseek-v4.1-flash-1214-uncensored:thinking",
     "deepseek-v4.1-flash-1214:peft:262144-latest": "deepseek-v4.1-flash-1214:peft:262144",
+    "deepseek-v4.1-flash-1214:peft:262144:serving-latest": "deepseek-v4.1-flash-1214:peft:262144:serving",
     "deepseek-v4.1-flash-1214:thinking-latest": "deepseek-v4.1-flash-1214:thinking",
     "deepseek-v4.1-flash-1214@eu-latest": "deepseek-v4.1-flash-1214@eu",
     "deepseek-v4.1-flash-552b-latest": "deepseek-v4.1-flash-552b",
@@ -280764,6 +281034,7 @@
     "deepseek-v4p1-flash-1214-abliterated:thinking": "deepseek-v4.1-flash-1214-abliterated:thinking",
     "deepseek-v4p1-flash-1214-fast": "deepseek-v4.1-flash-1214-fast",
     "deepseek-v4p1-flash-1214-flex-latest": "deepseek-v4p1-flash-1214-flex",
+    "deepseek-v4p1-flash-1214-flex-spot-latest": "deepseek-v4p1-flash-1214-flex-spot",
     "deepseek-v4p1-flash-1214-free": "deepseek-v4.1-flash-1214-free",
     "deepseek-v4p1-flash-1214-latest": "deepseek-v4p1-flash-1214",
     "deepseek-v4p1-flash-1214-spot-latest": "deepseek-v4p1-flash-1214-spot",
@@ -280775,6 +281046,7 @@
     "deepseek-v4p1-flash-1214-us-latest": "deepseek-v4p1-flash-1214-us",
     "deepseek-v4p1-flash-1214-us-spot-latest": "deepseek-v4p1-flash-1214-us-spot",
     "deepseek-v4p1-flash-1214:peft:262144": "deepseek-v4.1-flash-1214:peft:262144",
+    "deepseek-v4p1-flash-1214:peft:262144:serving": "deepseek-v4.1-flash-1214:peft:262144:serving",
     "deepseek-v4p1-flash-1214:thinking": "deepseek-v4.1-flash-1214:thinking",
     "deepseek-v4p1-flash-1214@eu": "deepseek-v4.1-flash-1214@eu",
     "deepseek-v4p1-flash-552b": "deepseek-v4.1-flash-552b",
@@ -280980,14 +281252,17 @@
     "ember-1-spot-latest": "ember-1-spot",
     "ergo-1-0": "ergo-1.0",
     "ergo-1-0-abliterated": "ergo-1.0-abliterated",
+    "ergo-1-0-tee": "ergo-1.0-tee",
     "ergo-1-0:tee": "ergo-1.0:tee",
     "ergo-1-0@us": "ergo-1.0@us",
     "ergo-1.0-abliterated-latest": "ergo-1.0-abliterated",
     "ergo-1.0-latest": "ergo-1.0",
+    "ergo-1.0-tee-latest": "ergo-1.0-tee",
     "ergo-1.0:tee-latest": "ergo-1.0:tee",
     "ergo-1.0@us-latest": "ergo-1.0@us",
     "ergo-1p0": "ergo-1.0",
     "ergo-1p0-abliterated": "ergo-1.0-abliterated",
+    "ergo-1p0-tee": "ergo-1.0-tee",
     "ergo-1p0:tee": "ergo-1.0:tee",
     "ergo-1p0@us": "ergo-1.0@us",
     "ergo-abliterated-latest": "ergo-abliterated",
