@@ -451,8 +451,7 @@ func bucketKey(ts time.Time, g Granularity) string {
 }
 
 func laterRepeatedHour(t time.Time) bool {
-	parsed, err := time.ParseInLocation("2006-01-02 15:04:05", t.Format("2006-01-02 15:04:05"), t.Location())
-	return err == nil && parsed.Before(t)
+	return t.Add(-time.Hour).Format("2006-01-02 15") == t.Format("2006-01-02 15")
 }
 
 func formatYMD(y, m, d int) string {
