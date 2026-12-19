@@ -37,6 +37,14 @@
           "cache_read": 0.3,
           "cache_write": 3,
           "source": "abliteration-ai"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 1,
+          "out": 3,
+          "cache_read": 0.1,
+          "cache_write": 1,
+          "source": "abliteration-ai"
         }
       ]
     },
@@ -49,6 +57,14 @@
           "out": 5,
           "cache_read": 0.5,
           "cache_write": 5,
+          "source": "abliteration-ai"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 3,
+          "out": 5,
+          "cache_read": 0.3,
+          "cache_write": 3,
           "source": "abliteration-ai"
         }
       ]
@@ -66,6 +82,19 @@
         }
       ]
     },
+    "abliterated-model-large-flash-v2": {
+      "id": "abliterated-model-large-flash-v2",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 1,
+          "out": 2,
+          "cache_read": 0.1,
+          "cache_write": 1,
+          "source": "abliteration-ai"
+        }
+      ]
+    },
     "abliterated-model-large-v2": {
       "id": "abliterated-model-large-v2",
       "rates": [
@@ -75,6 +104,14 @@
           "out": 5,
           "cache_read": 0.5,
           "cache_write": 5,
+          "source": "abliteration-ai"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 3,
+          "out": 5,
+          "cache_read": 0.3,
+          "cache_write": 3,
           "source": "abliteration-ai"
         }
       ]
@@ -3477,6 +3514,34 @@
       ],
       "first_party": true
     },
+    "claude-fable-5-2-fast": {
+      "id": "claude-fable-5-2-fast",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 16,
+          "out": 80,
+          "cache_read": 0.4,
+          "cache_write": 20,
+          "cache_write_1h": 32,
+          "source": "azure"
+        }
+      ]
+    },
+    "claude-fable-5-2:low-cost": {
+      "id": "claude-fable-5-2:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 3.93,
+          "out": 19.62,
+          "cache_read": 0.1,
+          "cache_write": 4.91,
+          "cache_write_1h": 7.86,
+          "source": "infer"
+        }
+      ]
+    },
     "claude-fable-5-2@default": {
       "id": "claude-fable-5-2@default",
       "rates": [
@@ -3545,6 +3610,20 @@
           "cache_write": 20,
           "cache_write_1h": 32,
           "source": "vercel"
+        }
+      ]
+    },
+    "claude-fable-5:low-cost": {
+      "id": "claude-fable-5:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 4.91,
+          "out": 24.53,
+          "cache_read": 0.5,
+          "cache_write": 6.14,
+          "cache_write_1h": 9.82,
+          "source": "infer"
         }
       ]
     },
@@ -5812,6 +5891,15 @@
           "tier_out": 22.5,
           "tier_cache_read": 0.6,
           "tier_cache_write": 7.5,
+          "source": "vercel"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 3,
+          "out": 15,
+          "cache_read": 0.3,
+          "cache_write": 3.75,
+          "cache_write_1h": 6,
           "source": "vercel"
         }
       ]
@@ -8939,6 +9027,14 @@
           "cache_read": 0.0078,
           "cache_write": 0.39,
           "source": "aimlapi"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.003,
+          "cache_write": 0.15,
+          "source": "aimlapi"
         }
       ]
     },
@@ -11764,11 +11860,11 @@
         },
         {
           "from": "2026-12-19",
-          "in": 0.33,
-          "out": 1.32,
-          "cache_read": 0.011,
-          "cache_write": 0.33,
-          "source": "nano-gpt"
+          "in": 0.3,
+          "out": 1,
+          "cache_read": 0.01,
+          "cache_write": 0.3,
+          "source": "entrim"
         }
       ]
     },
@@ -12072,11 +12168,11 @@
         },
         {
           "from": "2026-12-19",
-          "in": 0.55,
-          "out": 1.4,
-          "cache_read": 0.077,
-          "cache_write": 0.55,
-          "source": "nano-gpt"
+          "in": 0.3,
+          "out": 1,
+          "cache_read": 0.01,
+          "cache_write": 0.3,
+          "source": "entrim"
         }
       ]
     },
@@ -17497,6 +17593,19 @@
       ],
       "first_party": true
     },
+    "gemini-3.5-flash-lite:low-cost": {
+      "id": "gemini-3.5-flash-lite:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.09,
+          "out": 0.74,
+          "cache_read": 0.01,
+          "cache_write": 0.3,
+          "source": "infer"
+        }
+      ]
+    },
     "gemini-3.5-flash-lite@eu": {
       "id": "gemini-3.5-flash-lite@eu",
       "rates": [
@@ -18118,6 +18227,19 @@
       ],
       "first_party": true
     },
+    "gemini-4-carbon:low-cost": {
+      "id": "gemini-4-carbon:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 1.18,
+          "out": 5.89,
+          "cache_read": 0.06,
+          "cache_write": 1.18,
+          "source": "infer"
+        }
+      ]
+    },
     "gemini-4-carbon@eu": {
       "id": "gemini-4-carbon@eu",
       "rates": [
@@ -18203,6 +18325,19 @@
       ],
       "first_party": true
     },
+    "gemini-4-hydrogen:low-cost": {
+      "id": "gemini-4-hydrogen:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.45,
+          "out": 2.21,
+          "cache_read": 0.03,
+          "cache_write": 0.45,
+          "source": "infer"
+        }
+      ]
+    },
     "gemini-4-hydrogen@eu": {
       "id": "gemini-4-hydrogen@eu",
       "rates": [
@@ -18269,6 +18404,19 @@
           "cache_read": 0.27,
           "cache_write": 5.4,
           "source": "vercel"
+        }
+      ]
+    },
+    "gemini-4-neon:low-cost": {
+      "id": "gemini-4-neon:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.89,
+          "out": 4.42,
+          "cache_read": 0.05,
+          "cache_write": 0.89,
+          "source": "infer"
         }
       ]
     },
@@ -23025,6 +23173,14 @@
           "cache_read": 0.07,
           "cache_write": 0.2,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 0.2,
+          "out": 0.5,
+          "cache_read": 0.02,
+          "cache_write": 0.2,
+          "source": "entrim"
         }
       ]
     },
@@ -23342,6 +23498,14 @@
           "cache_read": 0.26,
           "cache_write": 1.4,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 1,
+          "out": 2,
+          "cache_read": 0.25,
+          "cache_write": 1,
+          "source": "entrim"
         }
       ]
     },
@@ -26664,6 +26828,19 @@
         }
       ]
     },
+    "gpt-5.5:low-cost": {
+      "id": "gpt-5.5:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.3,
+          "out": 1.77,
+          "cache_read": 0.03,
+          "cache_write": 0.3,
+          "source": "infer"
+        }
+      ]
+    },
     "gpt-5.5@eu": {
       "id": "gpt-5.5@eu",
       "rates": [
@@ -27079,6 +27256,19 @@
         }
       ]
     },
+    "gpt-5.6-sol:low-cost": {
+      "id": "gpt-5.6-sol:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.59,
+          "out": 2.65,
+          "cache_read": 0.06,
+          "cache_write": 0.74,
+          "source": "infer"
+        }
+      ]
+    },
     "gpt-5.6-sol:official": {
       "id": "gpt-5.6-sol:official",
       "rates": [
@@ -27096,6 +27286,14 @@
           "out": 25,
           "cache_read": 0.5,
           "cache_write": 6.25,
+          "source": "infer"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 6.25,
+          "out": 37.5,
+          "cache_read": 0.625,
+          "cache_write": 7.8125,
           "source": "infer"
         }
       ]
@@ -27267,6 +27465,19 @@
           "cache_read": 0.2,
           "cache_write": 2,
           "source": "302ai"
+        }
+      ]
+    },
+    "gpt-5.6-terra:low-cost": {
+      "id": "gpt-5.6-terra:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.24,
+          "out": 1.06,
+          "cache_read": 0.03,
+          "cache_write": 0.3,
+          "source": "infer"
         }
       ]
     },
@@ -27688,6 +27899,19 @@
         }
       ]
     },
+    "gpt-6-luna:low-cost": {
+      "id": "gpt-6-luna:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.03,
+          "out": 0.12,
+          "cache_read": 0.01,
+          "cache_write": 0.04,
+          "source": "infer"
+        }
+      ]
+    },
     "gpt-6-luna@eu": {
       "id": "gpt-6-luna@eu",
       "rates": [
@@ -27794,6 +28018,19 @@
           "cache_read": 0.2,
           "cache_write": 2.5,
           "source": "kilo"
+        }
+      ]
+    },
+    "gpt-6-sol:low-cost": {
+      "id": "gpt-6-sol:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.24,
+          "out": 0.89,
+          "cache_read": 0.03,
+          "cache_write": 0.3,
+          "source": "infer"
         }
       ]
     },
@@ -28094,6 +28331,19 @@
         }
       ]
     },
+    "gpt-6.1-terra:low-cost": {
+      "id": "gpt-6.1-terra:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.12,
+          "out": 0.45,
+          "cache_read": 0.01,
+          "cache_write": 0.15,
+          "source": "infer"
+        }
+      ]
+    },
     "gpt-6.1-terra@eu": {
       "id": "gpt-6.1-terra@eu",
       "rates": [
@@ -28243,6 +28493,19 @@
         }
       ]
     },
+    "gpt-6.2-astra:low-cost": {
+      "id": "gpt-6.2-astra:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.95,
+          "out": 3.54,
+          "cache_read": 0.05,
+          "cache_write": 1.18,
+          "source": "infer"
+        }
+      ]
+    },
     "gpt-6.2-astra@eu": {
       "id": "gpt-6.2-astra@eu",
       "rates": [
@@ -28384,6 +28647,19 @@
         }
       ]
     },
+    "gpt-6.2-sol:low-cost": {
+      "id": "gpt-6.2-sol:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.24,
+          "out": 0.89,
+          "cache_read": 0.02,
+          "cache_write": 0.3,
+          "source": "infer"
+        }
+      ]
+    },
     "gpt-6.2-sol@eu": {
       "id": "gpt-6.2-sol@eu",
       "rates": [
@@ -28493,6 +28769,19 @@
         }
       ],
       "first_party": true
+    },
+    "gpt-6.3-astra:low-cost": {
+      "id": "gpt-6.3-astra:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.95,
+          "out": 3.54,
+          "cache_read": 0.05,
+          "cache_write": 1.18,
+          "source": "infer"
+        }
+      ]
     },
     "gpt-6.3-astra@eu": {
       "id": "gpt-6.3-astra@eu",
@@ -30284,6 +30573,19 @@
           "tier_cache_read": 0.4,
           "tier_cache_write": 2.5,
           "source": "vercel"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 1.25,
+          "out": 2.5,
+          "cache_read": 0.2,
+          "cache_write": 1.25,
+          "tier_threshold": 200001,
+          "tier_in": 2.5,
+          "tier_out": 5,
+          "tier_cache_read": 0.4,
+          "tier_cache_write": 2.5,
+          "source": "vercel"
         }
       ]
     },
@@ -30386,6 +30688,19 @@
       ],
       "first_party": true
     },
+    "grok-4.5:low-cost": {
+      "id": "grok-4.5:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.44,
+          "out": 1.3,
+          "cache_read": 0.11,
+          "cache_write": 0.44,
+          "source": "infer"
+        }
+      ]
+    },
     "grok-4.6": {
       "id": "grok-4.6",
       "rates": [
@@ -30404,6 +30719,19 @@
         }
       ],
       "first_party": true
+    },
+    "grok-4.6:low-cost": {
+      "id": "grok-4.6:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.44,
+          "out": 1.3,
+          "cache_read": 0.11,
+          "cache_write": 0.44,
+          "source": "infer"
+        }
+      ]
     },
     "grok-4.7": {
       "id": "grok-4.7",
@@ -31692,6 +32020,14 @@
           "cache_read": 0.17,
           "cache_write": 1,
           "source": "vercel"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 1.058,
+          "out": 4.2849,
+          "cache_read": 0.17986,
+          "cache_write": 1.058,
+          "source": "aimlapi"
         }
       ]
     },
@@ -32894,9 +33230,9 @@
           "from": "2026-08-27",
           "in": 0.57,
           "out": 2.3,
-          "cache_read": 0,
+          "cache_read": 0.5,
           "cache_write": 0.57,
-          "source": "vercel"
+          "source": "llmgateway"
         }
       ]
     },
@@ -38617,22 +38953,6 @@
           "out": 0.28,
           "cache_read": 0.0028,
           "cache_write": 0.14,
-          "source": "huggingface"
-        },
-        {
-          "from": "2026-12-17",
-          "in": 0.14,
-          "out": 0.28,
-          "cache_read": 0.0028,
-          "cache_write": 0.14,
-          "source": "huggingface"
-        },
-        {
-          "from": "2026-12-19",
-          "in": 0.35,
-          "out": 0.28,
-          "cache_read": 0.06,
-          "cache_write": 0.35,
           "source": "huggingface"
         }
       ]
@@ -66408,6 +66728,14 @@
           "cache_read": 0.3,
           "cache_write": 3,
           "source": "abliteration-ai"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 1,
+          "out": 3,
+          "cache_read": 0.1,
+          "cache_write": 1,
+          "source": "abliteration-ai"
         }
       ]
     },
@@ -66420,6 +66748,14 @@
           "out": 5,
           "cache_read": 0.5,
           "cache_write": 5,
+          "source": "abliteration-ai"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 3,
+          "out": 5,
+          "cache_read": 0.3,
+          "cache_write": 3,
           "source": "abliteration-ai"
         }
       ]
@@ -66437,6 +66773,19 @@
         }
       ]
     },
+    "abliteration-ai\u0000abliterated-model-large-flash-v2": {
+      "id": "abliterated-model-large-flash-v2",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 1,
+          "out": 2,
+          "cache_read": 0.1,
+          "cache_write": 1,
+          "source": "abliteration-ai"
+        }
+      ]
+    },
     "abliteration-ai\u0000abliterated-model-large-v2": {
       "id": "abliterated-model-large-v2",
       "rates": [
@@ -66446,6 +66795,14 @@
           "out": 5,
           "cache_read": 0.5,
           "cache_write": 5,
+          "source": "abliteration-ai"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 3,
+          "out": 5,
+          "cache_read": 0.3,
+          "cache_write": 3,
           "source": "abliteration-ai"
         }
       ]
@@ -70899,6 +71256,14 @@
           "out": 1.56,
           "cache_read": 0.0078,
           "cache_write": 0.39,
+          "source": "aimlapi"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.003,
+          "cache_write": 0.15,
           "source": "aimlapi"
         }
       ]
@@ -84002,6 +84367,19 @@
         }
       ]
     },
+    "amd-tokenlab\u0000qwen4-35b-a3b": {
+      "id": "qwen4-35b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "amd-tokenlab"
+        }
+      ]
+    },
     "anonrouter\u0000deepseek-v3": {
       "id": "deepseek-v3",
       "rates": [
@@ -84952,6 +85330,20 @@
         }
       ]
     },
+    "azure\u0000claude-fable-5-2-fast": {
+      "id": "claude-fable-5-2-fast",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 16,
+          "out": 80,
+          "cache_read": 0.4,
+          "cache_write": 20,
+          "cache_write_1h": 32,
+          "source": "azure"
+        }
+      ]
+    },
     "azure\u0000claude-haiku-4-5": {
       "id": "claude-haiku-4-5",
       "rates": [
@@ -85043,6 +85435,15 @@
           "tier_cache_read": 1,
           "tier_cache_write": 12.5,
           "source": "azure"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 5,
+          "out": 25,
+          "cache_read": 0.5,
+          "cache_write": 6.25,
+          "cache_write_1h": 10,
+          "source": "azure"
         }
       ]
     },
@@ -85076,6 +85477,15 @@
           "tier_cache_read": 1,
           "tier_cache_write": 12.5,
           "source": "azure"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 5,
+          "out": 25,
+          "cache_read": 0.5,
+          "cache_write": 6.25,
+          "cache_write_1h": 10,
+          "source": "azure"
         }
       ]
     },
@@ -85103,6 +85513,20 @@
           "cache_read": 0.2,
           "cache_write": 5,
           "cache_write_1h": 8,
+          "source": "azure"
+        }
+      ]
+    },
+    "azure\u0000claude-opus-5-5-fast": {
+      "id": "claude-opus-5-5-fast",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 10,
+          "cache_write_1h": 16,
           "source": "azure"
         }
       ]
@@ -85157,6 +85581,15 @@
           "in": 2,
           "out": 10,
           "cache_read": 0.2,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "azure"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
           "cache_write": 2.5,
           "cache_write_1h": 4,
           "source": "azure"
@@ -86734,6 +87167,20 @@
         }
       ]
     },
+    "azure-cognitive-services\u0000claude-fable-5-2-fast": {
+      "id": "claude-fable-5-2-fast",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 16,
+          "out": 80,
+          "cache_read": 0.4,
+          "cache_write": 20,
+          "cache_write_1h": 32,
+          "source": "azure-cognitive-services"
+        }
+      ]
+    },
     "azure-cognitive-services\u0000claude-haiku-4-5": {
       "id": "claude-haiku-4-5",
       "rates": [
@@ -86825,6 +87272,15 @@
           "tier_cache_read": 1,
           "tier_cache_write": 12.5,
           "source": "azure-cognitive-services"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 5,
+          "out": 25,
+          "cache_read": 0.5,
+          "cache_write": 6.25,
+          "cache_write_1h": 10,
+          "source": "azure-cognitive-services"
         }
       ]
     },
@@ -86858,6 +87314,15 @@
           "tier_cache_read": 1,
           "tier_cache_write": 12.5,
           "source": "azure-cognitive-services"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 5,
+          "out": 25,
+          "cache_read": 0.5,
+          "cache_write": 6.25,
+          "cache_write_1h": 10,
+          "source": "azure-cognitive-services"
         }
       ]
     },
@@ -86885,6 +87350,20 @@
           "cache_read": 0.2,
           "cache_write": 5,
           "cache_write_1h": 8,
+          "source": "azure-cognitive-services"
+        }
+      ]
+    },
+    "azure-cognitive-services\u0000claude-opus-5-5-fast": {
+      "id": "claude-opus-5-5-fast",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0.4,
+          "cache_write": 10,
+          "cache_write_1h": 16,
           "source": "azure-cognitive-services"
         }
       ]
@@ -86939,6 +87418,15 @@
           "in": 2,
           "out": 10,
           "cache_read": 0.2,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "azure-cognitive-services"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
           "cache_write": 2.5,
           "cache_write_1h": 4,
           "source": "azure-cognitive-services"
@@ -95730,6 +96218,19 @@
           "cache_read": 0.006,
           "cache_write": 0.03,
           "source": "commandcode"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 0.03,
+          "out": 0.13,
+          "cache_read": 0.006,
+          "cache_write": 0.038,
+          "tier_threshold": 32000,
+          "tier_in": 0.1,
+          "tier_out": 0.4,
+          "tier_cache_read": 0.02,
+          "tier_cache_write": 0.125,
+          "source": "commandcode"
         }
       ]
     },
@@ -95743,6 +96244,14 @@
           "cache_read": 0.5,
           "cache_write": 2.5,
           "source": "commandcode"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 2.5,
+          "out": 7.5,
+          "cache_read": 0.5,
+          "cache_write": 3.13,
+          "source": "commandcode"
         }
       ]
     },
@@ -95755,6 +96264,19 @@
           "out": 1.6,
           "cache_read": 0.08,
           "cache_write": 0.4,
+          "source": "commandcode"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 0.4,
+          "out": 1.6,
+          "cache_read": 0.08,
+          "cache_write": 0.5,
+          "tier_threshold": 256000,
+          "tier_in": 1.2,
+          "tier_out": 4.8,
+          "tier_cache_read": 0.24,
+          "tier_cache_write": 1.5,
           "source": "commandcode"
         }
       ]
@@ -95820,6 +96342,14 @@
           "out": 12,
           "cache_read": 0.5,
           "cache_write": 4,
+          "source": "commandcode"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 4,
+          "out": 12,
+          "cache_read": 0.5,
+          "cache_write": 5,
           "source": "commandcode"
         }
       ]
@@ -115238,10 +115768,10 @@
         },
         {
           "from": "2026-12-19",
-          "in": 0.135,
-          "out": 0.54,
-          "cache_read": 0.015,
-          "cache_write": 0.135,
+          "in": 0.075,
+          "out": 0.3,
+          "cache_read": 0.0075,
+          "cache_write": 0.075,
           "source": "edenai"
         }
       ]
@@ -120840,6 +121370,45 @@
         }
       ]
     },
+    "entrim\u0000deepseek-v4.1-flash-1017-uncensored": {
+      "id": "deepseek-v4.1-flash-1017-uncensored",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.3,
+          "out": 1,
+          "cache_read": 0.01,
+          "cache_write": 0.3,
+          "source": "entrim"
+        }
+      ]
+    },
+    "entrim\u0000deepseek-v4.1-flash-1214": {
+      "id": "deepseek-v4.1-flash-1214",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.2,
+          "out": 0.6,
+          "cache_read": 0.005,
+          "cache_write": 0.2,
+          "source": "entrim"
+        }
+      ]
+    },
+    "entrim\u0000deepseek-v4.1-flash-1214-uncensored": {
+      "id": "deepseek-v4.1-flash-1214-uncensored",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.3,
+          "out": 1,
+          "cache_read": 0.01,
+          "cache_write": 0.3,
+          "source": "entrim"
+        }
+      ]
+    },
     "entrim\u0000glm-5.3": {
       "id": "glm-5.3",
       "rates": [
@@ -120862,6 +121431,32 @@
           "out": 0.35,
           "cache_read": 0.0175,
           "cache_write": 0.1,
+          "source": "entrim"
+        }
+      ]
+    },
+    "entrim\u0000glm-5.3-flash-uncensored": {
+      "id": "glm-5.3-flash-uncensored",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.2,
+          "out": 0.5,
+          "cache_read": 0.02,
+          "cache_write": 0.2,
+          "source": "entrim"
+        }
+      ]
+    },
+    "entrim\u0000glm-5.3-uncensored": {
+      "id": "glm-5.3-uncensored",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 1,
+          "out": 2,
+          "cache_read": 0.25,
+          "cache_write": 1,
           "source": "entrim"
         }
       ]
@@ -127783,6 +128378,14 @@
           "cache_read": 0.075,
           "cache_write": 0.75,
           "source": "google-vertex"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 1.5,
+          "out": 7.5,
+          "cache_read": 0.15,
+          "cache_write": 1.5,
+          "source": "google-vertex"
         }
       ]
     },
@@ -127796,6 +128399,14 @@
           "cache_read": 0.075,
           "cache_write": 0.75,
           "source": "google-vertex"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 1.5,
+          "out": 7.5,
+          "cache_read": 0.15,
+          "cache_write": 1.5,
+          "source": "google-vertex"
         }
       ]
     },
@@ -127808,6 +128419,14 @@
           "out": 3.75,
           "cache_read": 0.075,
           "cache_write": 0.75,
+          "source": "google-vertex"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 1.5,
+          "out": 7.5,
+          "cache_read": 0.15,
+          "cache_write": 1.5,
           "source": "google-vertex"
         }
       ]
@@ -132109,6 +132728,14 @@
           "cache_read": 0.0021,
           "cache_write": 0.051,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 0.045,
+          "out": 0.27,
+          "cache_read": 0.0025,
+          "cache_write": 0.045,
+          "source": "huggingface"
         }
       ]
     },
@@ -132129,6 +132756,14 @@
           "out": 0.22,
           "cache_read": 0.001,
           "cache_write": 0.035,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 0.019,
+          "out": 0.095,
+          "cache_read": 0.0006,
+          "cache_write": 0.019,
           "source": "huggingface"
         }
       ]
@@ -132263,6 +132898,14 @@
           "out": 0.05,
           "cache_read": 0.02,
           "cache_write": 0.04,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 0.05,
+          "out": 0.1,
+          "cache_read": 0,
+          "cache_write": 0.05,
           "source": "huggingface"
         }
       ]
@@ -133249,10 +133892,10 @@
         },
         {
           "from": "2026-12-19",
-          "in": 1,
-          "out": 5.05,
-          "cache_read": 0.09,
-          "cache_write": 1,
+          "in": 0.93,
+          "out": 4.99,
+          "cache_read": 0.08,
+          "cache_write": 0.93,
           "source": "huggingface"
         }
       ]
@@ -133651,22 +134294,6 @@
           "out": 0.28,
           "cache_read": 0.0028,
           "cache_write": 0.14,
-          "source": "huggingface"
-        },
-        {
-          "from": "2026-12-17",
-          "in": 0.14,
-          "out": 0.28,
-          "cache_read": 0.0028,
-          "cache_write": 0.14,
-          "source": "huggingface"
-        },
-        {
-          "from": "2026-12-19",
-          "in": 0.35,
-          "out": 0.28,
-          "cache_read": 0.06,
-          "cache_write": 0.35,
           "source": "huggingface"
         }
       ]
@@ -134756,10 +135383,10 @@
         },
         {
           "from": "2026-12-19",
-          "in": 0.085,
-          "out": 0.125,
-          "cache_read": 0.0765,
-          "cache_write": 0.085,
+          "in": 0.052,
+          "out": 0.076,
+          "cache_read": 0.047,
+          "cache_write": 0.052,
           "source": "huggingface"
         }
       ]
@@ -134785,10 +135412,10 @@
         },
         {
           "from": "2026-12-19",
-          "in": 0.45,
+          "in": 0.32,
           "out": 3.2,
-          "cache_read": 0.1,
-          "cache_write": 0.45,
+          "cache_read": 0,
+          "cache_write": 0.32,
           "source": "huggingface"
         }
       ]
@@ -138644,6 +139271,34 @@
         }
       ]
     },
+    "infer\u0000claude-fable-5-2:low-cost": {
+      "id": "claude-fable-5-2:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 3.93,
+          "out": 19.62,
+          "cache_read": 0.1,
+          "cache_write": 4.91,
+          "cache_write_1h": 7.86,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000claude-fable-5:low-cost": {
+      "id": "claude-fable-5:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 4.91,
+          "out": 24.53,
+          "cache_read": 0.5,
+          "cache_write": 6.14,
+          "cache_write_1h": 9.82,
+          "source": "infer"
+        }
+      ]
+    },
     "infer\u0000claude-opus-5-5:low-cost": {
       "id": "claude-opus-5-5:low-cost",
       "rates": [
@@ -138698,6 +139353,19 @@
         }
       ]
     },
+    "infer\u0000gemini-3.5-flash-lite:low-cost": {
+      "id": "gemini-3.5-flash-lite:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.09,
+          "out": 0.74,
+          "cache_read": 0.01,
+          "cache_write": 0.3,
+          "source": "infer"
+        }
+      ]
+    },
     "infer\u0000gemini-3.8-flash:low-cost": {
       "id": "gemini-3.8-flash:low-cost",
       "rates": [
@@ -138706,6 +139374,58 @@
           "in": 0.45,
           "out": 2.21,
           "cache_read": 0.05,
+          "cache_write": 0.3,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000gemini-4-carbon:low-cost": {
+      "id": "gemini-4-carbon:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 1.18,
+          "out": 5.89,
+          "cache_read": 0.06,
+          "cache_write": 1.18,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000gemini-4-hydrogen:low-cost": {
+      "id": "gemini-4-hydrogen:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.45,
+          "out": 2.21,
+          "cache_read": 0.03,
+          "cache_write": 0.45,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000gemini-4-neon:low-cost": {
+      "id": "gemini-4-neon:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.89,
+          "out": 4.42,
+          "cache_read": 0.05,
+          "cache_write": 0.89,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000gpt-5.5:low-cost": {
+      "id": "gpt-5.5:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.3,
+          "out": 1.77,
+          "cache_read": 0.03,
           "cache_write": 0.3,
           "source": "infer"
         }
@@ -138720,6 +139440,19 @@
           "out": 12.5,
           "cache_read": 0.25,
           "cache_write": 3.125,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000gpt-5.6-sol:low-cost": {
+      "id": "gpt-5.6-sol:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.59,
+          "out": 2.65,
+          "cache_read": 0.06,
+          "cache_write": 0.74,
           "source": "infer"
         }
       ]
@@ -138741,6 +139474,27 @@
           "out": 25,
           "cache_read": 0.5,
           "cache_write": 6.25,
+          "source": "infer"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 6.25,
+          "out": 37.5,
+          "cache_read": 0.625,
+          "cache_write": 7.8125,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000gpt-5.6-terra:low-cost": {
+      "id": "gpt-5.6-terra:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.24,
+          "out": 1.06,
+          "cache_read": 0.03,
+          "cache_write": 0.3,
           "source": "infer"
         }
       ]
@@ -138784,6 +139538,32 @@
         }
       ]
     },
+    "infer\u0000gpt-6-luna:low-cost": {
+      "id": "gpt-6-luna:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.03,
+          "out": 0.12,
+          "cache_read": 0.01,
+          "cache_write": 0.04,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000gpt-6-sol:low-cost": {
+      "id": "gpt-6-sol:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.24,
+          "out": 0.89,
+          "cache_read": 0.03,
+          "cache_write": 0.3,
+          "source": "infer"
+        }
+      ]
+    },
     "infer\u0000gpt-6.1-sol:low-cost": {
       "id": "gpt-6.1-sol:low-cost",
       "rates": [
@@ -138793,6 +139573,84 @@
           "out": 0.89,
           "cache_read": 0.02,
           "cache_write": 0.3,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000gpt-6.1-terra:low-cost": {
+      "id": "gpt-6.1-terra:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.12,
+          "out": 0.45,
+          "cache_read": 0.01,
+          "cache_write": 0.15,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000gpt-6.2-astra:low-cost": {
+      "id": "gpt-6.2-astra:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.95,
+          "out": 3.54,
+          "cache_read": 0.05,
+          "cache_write": 1.18,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000gpt-6.2-sol:low-cost": {
+      "id": "gpt-6.2-sol:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.24,
+          "out": 0.89,
+          "cache_read": 0.02,
+          "cache_write": 0.3,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000gpt-6.3-astra:low-cost": {
+      "id": "gpt-6.3-astra:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.95,
+          "out": 3.54,
+          "cache_read": 0.05,
+          "cache_write": 1.18,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000grok-4.5:low-cost": {
+      "id": "grok-4.5:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.44,
+          "out": 1.3,
+          "cache_read": 0.11,
+          "cache_write": 0.44,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000grok-4.6:low-cost": {
+      "id": "grok-4.6:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.44,
+          "out": 1.3,
+          "cache_read": 0.11,
+          "cache_write": 0.44,
           "source": "infer"
         }
       ]
@@ -142945,6 +143803,14 @@
           "out": 0.1667,
           "cache_read": 0.0026,
           "cache_write": 0.0903,
+          "source": "kenari"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 0.1806,
+          "out": 0.3333,
+          "cache_read": 0.0053,
+          "cache_write": 0.1806,
           "source": "kenari"
         }
       ]
@@ -154011,14 +154877,6 @@
           "cache_read": 0.27,
           "cache_write": 1.2,
           "source": "kilo"
-        },
-        {
-          "from": "2026-12-18",
-          "in": 1,
-          "out": 4.05,
-          "cache_read": 0.17,
-          "cache_write": 1,
-          "source": "kilo"
         }
       ]
     },
@@ -156565,14 +157423,6 @@
           "out": 1.8,
           "cache_read": 0,
           "cache_write": 0.6,
-          "source": "kilo"
-        },
-        {
-          "from": "2026-12-18",
-          "in": 0.3,
-          "out": 1.2,
-          "cache_read": 0.06,
-          "cache_write": 0.3,
           "source": "kilo"
         }
       ]
@@ -159594,10 +160444,10 @@
         },
         {
           "from": "2026-12-19",
-          "in": 0.052,
-          "out": 0.076,
-          "cache_read": 0.047,
-          "cache_write": 0.052,
+          "in": 0.085,
+          "out": 0.125,
+          "cache_read": 0.0765,
+          "cache_write": 0.085,
           "source": "kilo"
         }
       ]
@@ -166426,6 +167276,19 @@
         }
       ]
     },
+    "llmgateway\u0000minimax-m4": {
+      "id": "minimax-m4",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.8,
+          "out": 3.1,
+          "cache_read": 0.05,
+          "cache_write": 0.8,
+          "source": "llmgateway"
+        }
+      ]
+    },
     "llmgateway\u0000minimax-text-01": {
       "id": "minimax-text-01",
       "rates": [
@@ -170929,6 +171792,19 @@
           "out": 0.6,
           "cache_read": 0.015,
           "cache_write": 0.15,
+          "source": "llmgateway-providers"
+        }
+      ]
+    },
+    "llmgateway-providers\u0000minimax-m4": {
+      "id": "minimax-m4",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.8,
+          "out": 3.1,
+          "cache_read": 0.05,
+          "cache_write": 0.8,
           "source": "llmgateway-providers"
         }
       ]
@@ -196450,6 +197326,14 @@
           "cache_read": 0.05,
           "cache_write": 0.1,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 0.052,
+          "out": 0.076,
+          "cache_read": 0.047,
+          "cache_write": 0.052,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -206345,10 +207229,10 @@
         },
         {
           "from": "2026-12-19",
-          "in": 2.34,
-          "out": 7.02,
-          "cache_read": 0.585,
-          "cache_write": 2.34,
+          "in": 2.6,
+          "out": 7.8,
+          "cache_read": 0.65,
+          "cache_write": 2.6,
           "source": "obscurify"
         }
       ]
@@ -216421,10 +217305,10 @@
         },
         {
           "from": "2026-12-19",
-          "in": 0.15,
+          "in": 0.034,
           "out": 0.6,
-          "cache_read": 0.003,
-          "cache_write": 0.15,
+          "cache_read": 0.0165,
+          "cache_write": 0.034,
           "source": "openrouter"
         }
       ]
@@ -218927,10 +219811,10 @@
         },
         {
           "from": "2026-12-19",
-          "in": 0.15,
+          "in": 0.034,
           "out": 0.6,
-          "cache_read": 0.003,
-          "cache_write": 0.15,
+          "cache_read": 0.0165,
+          "cache_write": 0.034,
           "source": "openrouter"
         }
       ]
@@ -229585,10 +230469,10 @@
         },
         {
           "from": "2026-12-19",
-          "in": 0.075,
-          "out": 0.111,
-          "cache_read": 0.068,
-          "cache_write": 0.075,
+          "in": 0.085,
+          "out": 0.125,
+          "cache_read": 0.0765,
+          "cache_write": 0.085,
           "source": "openrouter"
         }
       ]
@@ -242071,6 +242955,95 @@
         }
       ]
     },
+    "proxystacks\u0000claude-fable-5": {
+      "id": "claude-fable-5",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 5,
+          "out": 25,
+          "cache_read": 0.5,
+          "cache_write": 6.25,
+          "cache_write_1h": 10,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000claude-fable-5-1": {
+      "id": "claude-fable-5-1",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 5,
+          "out": 25,
+          "cache_read": 0.125,
+          "cache_write": 6.25,
+          "cache_write_1h": 10,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000claude-haiku-5-5": {
+      "id": "claude-haiku-5-5",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.05,
+          "out": 0.25,
+          "cache_read": 0.005,
+          "cache_write": 0.0625,
+          "cache_write_1h": 0.1,
+          "tier_threshold": 100000,
+          "tier_in": 0.25,
+          "tier_out": 1.25,
+          "tier_cache_read": 0.025,
+          "tier_cache_write": 0.3125,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000claude-opus-5-5": {
+      "id": "claude-opus-5-5",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000claude-sonnet-5": {
+      "id": "claude-sonnet-5",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 1,
+          "out": 5,
+          "cache_read": 0.1,
+          "cache_write": 1.25,
+          "cache_write_1h": 2,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000claude-sonnet-5-5": {
+      "id": "claude-sonnet-5-5",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 1,
+          "out": 5,
+          "cache_read": 0.05,
+          "cache_write": 1.25,
+          "cache_write_1h": 2,
+          "source": "proxystacks"
+        }
+      ]
+    },
     "proxystacks\u0000deepseek-v4.1-flash": {
       "id": "deepseek-v4.1-flash",
       "rates": [
@@ -242079,6 +243052,14 @@
           "in": 0.18,
           "out": 0.74,
           "cache_read": 0.0039,
+          "cache_write": 0.18,
+          "source": "proxystacks"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 0.18,
+          "out": 0.72,
+          "cache_read": 0.0036,
           "cache_write": 0.18,
           "source": "proxystacks"
         }
@@ -242094,6 +243075,14 @@
           "cache_read": 0.17,
           "cache_write": 0.78,
           "source": "proxystacks"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 0.98,
+          "out": 3.08,
+          "cache_read": 0.182,
+          "cache_write": 0.98,
+          "source": "proxystacks"
         }
       ]
     },
@@ -242107,6 +243096,189 @@
           "cache_read": 0.0195,
           "cache_write": 0.0975,
           "source": "proxystacks"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 0.105,
+          "out": 0.35,
+          "cache_read": 0.021,
+          "cache_write": 0.105,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000gpt-5.4": {
+      "id": "gpt-5.4",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 1.75,
+          "out": 10.5,
+          "cache_read": 0.175,
+          "cache_write": 1.75,
+          "tier_threshold": 272000,
+          "tier_in": 3.5,
+          "tier_out": 15.75,
+          "tier_cache_read": 0.35,
+          "tier_cache_write": 3.5,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000gpt-5.5": {
+      "id": "gpt-5.5",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 3.5,
+          "out": 21,
+          "cache_read": 0.35,
+          "cache_write": 3.5,
+          "tier_threshold": 272000,
+          "tier_in": 7,
+          "tier_out": 31.5,
+          "tier_cache_read": 0.7,
+          "tier_cache_write": 7,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000gpt-5.6-luna": {
+      "id": "gpt-5.6-luna",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.14,
+          "out": 0.84,
+          "cache_read": 0.014,
+          "cache_write": 0.175,
+          "tier_threshold": 272000,
+          "tier_in": 0.28,
+          "tier_out": 1.26,
+          "tier_cache_read": 0.028,
+          "tier_cache_write": 0.35,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000gpt-5.6-sol": {
+      "id": "gpt-5.6-sol",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 2.8,
+          "out": 14,
+          "cache_read": 0.28,
+          "cache_write": 3.5,
+          "tier_threshold": 272000,
+          "tier_in": 5.6,
+          "tier_out": 21,
+          "tier_cache_read": 0.56,
+          "tier_cache_write": 7,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000gpt-5.6-terra": {
+      "id": "gpt-5.6-terra",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 1.4,
+          "out": 8.4,
+          "cache_read": 0.14,
+          "cache_write": 1.75,
+          "tier_threshold": 272000,
+          "tier_in": 2.8,
+          "tier_out": 12.6,
+          "tier_cache_read": 0.28,
+          "tier_cache_write": 3.5,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000gpt-6-astra": {
+      "id": "gpt-6-astra",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 7,
+          "out": 35,
+          "cache_read": 0.7,
+          "cache_write": 8.75,
+          "tier_threshold": 272000,
+          "tier_in": 14,
+          "tier_out": 52.5,
+          "tier_cache_read": 1.4,
+          "tier_cache_write": 17.5,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000gpt-6-luna": {
+      "id": "gpt-6-luna",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.07,
+          "out": 0.35,
+          "cache_read": 0.007,
+          "cache_write": 0.0875,
+          "tier_threshold": 272000,
+          "tier_in": 0.14,
+          "tier_out": 0.525,
+          "tier_cache_read": 0.014,
+          "tier_cache_write": 0.175,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000gpt-6-sol": {
+      "id": "gpt-6-sol",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 1.4,
+          "out": 7,
+          "cache_read": 0.14,
+          "cache_write": 1.75,
+          "tier_threshold": 272000,
+          "tier_in": 2.8,
+          "tier_out": 10.5,
+          "tier_cache_read": 0.28,
+          "tier_cache_write": 3.5,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000gpt-6.1-sol": {
+      "id": "gpt-6.1-sol",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 1.4,
+          "out": 7,
+          "cache_read": 0.07,
+          "cache_write": 1.75,
+          "tier_threshold": 272000,
+          "tier_in": 2.8,
+          "tier_out": 10.5,
+          "tier_cache_read": 0.14,
+          "tier_cache_write": 3.5,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000kimi-k3": {
+      "id": "kimi-k3",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 2.1,
+          "out": 10.5,
+          "cache_read": 0.21,
+          "cache_write": 2.1,
+          "source": "proxystacks"
         }
       ]
     },
@@ -242119,6 +243291,27 @@
           "out": 8,
           "cache_read": 0.16,
           "cache_write": 1.6,
+          "source": "proxystacks"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 1.4,
+          "out": 7,
+          "cache_read": 0.14,
+          "cache_write": 1.4,
+          "source": "proxystacks"
+        }
+      ]
+    },
+    "proxystacks\u0000qwen4-max": {
+      "id": "qwen4-max",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 1.2,
+          "out": 3.6,
+          "cache_read": 0.06,
+          "cache_write": 1.5,
           "source": "proxystacks"
         }
       ]
@@ -252465,10 +253658,10 @@
         },
         {
           "from": "2026-12-19",
-          "in": 0.149865,
-          "out": 0.49955,
-          "cache_read": 0.029973,
-          "cache_write": 0.149865,
+          "in": 0.15,
+          "out": 0.5,
+          "cache_read": 0.03,
+          "cache_write": 0.15,
           "source": "saygm"
         }
       ]
@@ -270266,6 +271459,15 @@
           "tier_cache_read": 0.6,
           "tier_cache_write": 7.5,
           "source": "vercel"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 3,
+          "out": 15,
+          "cache_read": 0.3,
+          "cache_write": 3.75,
+          "cache_write_1h": 6,
+          "source": "vercel"
         }
       ]
     },
@@ -273229,6 +274431,19 @@
           "tier_cache_read": 0.4,
           "tier_cache_write": 2.5,
           "source": "vercel"
+        },
+        {
+          "from": "2026-12-19",
+          "in": 1.25,
+          "out": 2.5,
+          "cache_read": 0.2,
+          "cache_write": 1.25,
+          "tier_threshold": 200001,
+          "tier_in": 2.5,
+          "tier_out": 5,
+          "tier_cache_read": 0.4,
+          "tier_cache_write": 2.5,
+          "source": "vercel"
         }
       ]
     },
@@ -274900,6 +276115,19 @@
           "out": 0.35,
           "cache_read": 0.002,
           "cache_write": 0.07,
+          "source": "vercel"
+        }
+      ]
+    },
+    "vercel\u0000muse-glimmer-1.5": {
+      "id": "muse-glimmer-1.5",
+      "rates": [
+        {
+          "from": "2026-12-19",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.04,
+          "cache_write": 0.3,
           "source": "vercel"
         }
       ]
@@ -285140,6 +286368,7 @@
   },
   "aliases": {
     "abliterated-model-large-flash-latest": "abliterated-model-large-flash",
+    "abliterated-model-large-flash-v2-latest": "abliterated-model-large-flash-v2",
     "abliterated-model-large-latest": "abliterated-model-large",
     "abliterated-model-large-v2-latest": "abliterated-model-large-v2",
     "abliterated-model-latest": "abliterated-model",
@@ -285554,13 +286783,16 @@
     "claude-fable-5-1@default-latest": "claude-fable-5-1@default",
     "claude-fable-5-1@eu": "claude-fable-5.1@eu",
     "claude-fable-5-2-fast": "claude-fable-5.2-fast",
+    "claude-fable-5-2-fast-latest": "claude-fable-5-2-fast",
     "claude-fable-5-2-latest": "claude-fable-5-2",
+    "claude-fable-5-2:low-cost-latest": "claude-fable-5-2:low-cost",
     "claude-fable-5-2@default-latest": "claude-fable-5-2@default",
     "claude-fable-5-latest": "claude-fable-5",
     "claude-fable-5.1-latest": "claude-fable-5.1",
     "claude-fable-5.1@eu-latest": "claude-fable-5.1@eu",
     "claude-fable-5.2-fast-latest": "claude-fable-5.2-fast",
     "claude-fable-5.2-latest": "claude-fable-5.2",
+    "claude-fable-5:low-cost-latest": "claude-fable-5:low-cost",
     "claude-fable-5@default-latest": "claude-fable-5@default",
     "claude-fable-5@eu-latest": "claude-fable-5@eu",
     "claude-fable-5p1": "claude-fable-5.1",
@@ -286780,6 +288012,7 @@
     "gemini-3-1-pro-preview:official": "gemini-3.1-pro-preview:official",
     "gemini-3-5-flash-latest": "gemini-3-5-flash",
     "gemini-3-5-flash-lite-latest": "gemini-3-5-flash-lite",
+    "gemini-3-5-flash-lite:low-cost": "gemini-3.5-flash-lite:low-cost",
     "gemini-3-5-flash-lite@eu": "gemini-3.5-flash-lite@eu",
     "gemini-3-5-flash-lite@us": "gemini-3.5-flash-lite@us",
     "gemini-3-5-flash-thinking": "gemini-3.5-flash-thinking",
@@ -286827,6 +288060,7 @@
     "gemini-3.1-pro-preview:official-latest": "gemini-3.1-pro-preview:official",
     "gemini-3.5-flash-latest": "gemini-3.5-flash",
     "gemini-3.5-flash-lite-latest": "gemini-3.5-flash-lite",
+    "gemini-3.5-flash-lite:low-cost-latest": "gemini-3.5-flash-lite:low-cost",
     "gemini-3.5-flash-lite@eu-latest": "gemini-3.5-flash-lite@eu",
     "gemini-3.5-flash-lite@us-latest": "gemini-3.5-flash-lite@us",
     "gemini-3.5-flash-thinking-latest": "gemini-3.5-flash-thinking",
@@ -286867,6 +288101,7 @@
     "gemini-3p1-pro-preview:official": "gemini-3.1-pro-preview:official",
     "gemini-3p5-flash": "gemini-3.5-flash",
     "gemini-3p5-flash-lite": "gemini-3.5-flash-lite",
+    "gemini-3p5-flash-lite:low-cost": "gemini-3.5-flash-lite:low-cost",
     "gemini-3p5-flash-lite@eu": "gemini-3.5-flash-lite@eu",
     "gemini-3p5-flash-lite@us": "gemini-3.5-flash-lite@us",
     "gemini-3p5-flash-thinking": "gemini-3.5-flash-thinking",
@@ -286894,14 +288129,17 @@
     "gemini-4-argon@eu-latest": "gemini-4-argon@eu",
     "gemini-4-argon@us-latest": "gemini-4-argon@us",
     "gemini-4-carbon-latest": "gemini-4-carbon",
+    "gemini-4-carbon:low-cost-latest": "gemini-4-carbon:low-cost",
     "gemini-4-carbon@eu-latest": "gemini-4-carbon@eu",
     "gemini-4-carbon@us-latest": "gemini-4-carbon@us",
     "gemini-4-helium-latest": "gemini-4-helium",
     "gemini-4-hydrogen-latest": "gemini-4-hydrogen",
+    "gemini-4-hydrogen:low-cost-latest": "gemini-4-hydrogen:low-cost",
     "gemini-4-hydrogen@eu-latest": "gemini-4-hydrogen@eu",
     "gemini-4-hydrogen@us-latest": "gemini-4-hydrogen@us",
     "gemini-4-neon-fast-latest": "gemini-4-neon-fast",
     "gemini-4-neon-latest": "gemini-4-neon",
+    "gemini-4-neon:low-cost-latest": "gemini-4-neon:low-cost",
     "gemini-4-neon@eu-latest": "gemini-4-neon@eu",
     "gemini-4-neon@us-latest": "gemini-4-neon@us",
     "gemini-carbon-latest": "gemini-carbon",
@@ -287718,6 +288956,7 @@
     "gpt-5-5-latest": "gpt-5-5",
     "gpt-5-5-pro-latest": "gpt-5-5-pro",
     "gpt-5-5:free": "gpt-5.5:free",
+    "gpt-5-5:low-cost": "gpt-5.5:low-cost",
     "gpt-5-5@eu": "gpt-5.5@eu",
     "gpt-5-5@us": "gpt-5.5@us",
     "gpt-5-6": "gpt-5.6",
@@ -287730,6 +288969,7 @@
     "gpt-5-6-sol-fast": "gpt-5.6-sol-fast",
     "gpt-5-6-sol-latest": "gpt-5-6-sol",
     "gpt-5-6-sol-pro": "gpt-5.6-sol-pro",
+    "gpt-5-6-sol:low-cost": "gpt-5.6-sol:low-cost",
     "gpt-5-6-sol:official": "gpt-5.6-sol:official",
     "gpt-5-6-sol@apac": "gpt-5.6-sol@apac",
     "gpt-5-6-sol@eu": "gpt-5.6-sol@eu",
@@ -287737,6 +288977,7 @@
     "gpt-5-6-terra-fast": "gpt-5.6-terra-fast",
     "gpt-5-6-terra-latest": "gpt-5-6-terra",
     "gpt-5-6-terra-pro": "gpt-5.6-terra-pro",
+    "gpt-5-6-terra:low-cost": "gpt-5.6-terra:low-cost",
     "gpt-5-6-terra@eu": "gpt-5.6-terra@eu",
     "gpt-5-6-terra@us": "gpt-5.6-terra@us",
     "gpt-5-chat-latest": "gpt-5-chat",
@@ -287792,6 +289033,7 @@
     "gpt-5.5-latest": "gpt-5.5",
     "gpt-5.5-pro-latest": "gpt-5.5-pro",
     "gpt-5.5:free-latest": "gpt-5.5:free",
+    "gpt-5.5:low-cost-latest": "gpt-5.5:low-cost",
     "gpt-5.5@eu-latest": "gpt-5.5@eu",
     "gpt-5.5@us-latest": "gpt-5.5@us",
     "gpt-5.6-latest": "gpt-5.6",
@@ -287804,6 +289046,7 @@
     "gpt-5.6-sol-fast-latest": "gpt-5.6-sol-fast",
     "gpt-5.6-sol-latest": "gpt-5.6-sol",
     "gpt-5.6-sol-pro-latest": "gpt-5.6-sol-pro",
+    "gpt-5.6-sol:low-cost-latest": "gpt-5.6-sol:low-cost",
     "gpt-5.6-sol:official-latest": "gpt-5.6-sol:official",
     "gpt-5.6-sol@apac-latest": "gpt-5.6-sol@apac",
     "gpt-5.6-sol@eu-latest": "gpt-5.6-sol@eu",
@@ -287811,6 +289054,7 @@
     "gpt-5.6-terra-fast-latest": "gpt-5.6-terra-fast",
     "gpt-5.6-terra-latest": "gpt-5.6-terra",
     "gpt-5.6-terra-pro-latest": "gpt-5.6-terra-pro",
+    "gpt-5.6-terra:low-cost-latest": "gpt-5.6-terra:low-cost",
     "gpt-5.6-terra@eu-latest": "gpt-5.6-terra@eu",
     "gpt-5.6-terra@us-latest": "gpt-5.6-terra@us",
     "gpt-5@eu-latest": "gpt-5@eu",
@@ -287853,6 +289097,7 @@
     "gpt-5p5-instant": "gpt-5.5-instant",
     "gpt-5p5-pro": "gpt-5.5-pro",
     "gpt-5p5:free": "gpt-5.5:free",
+    "gpt-5p5:low-cost": "gpt-5.5:low-cost",
     "gpt-5p5@eu": "gpt-5.5@eu",
     "gpt-5p5@us": "gpt-5.5@us",
     "gpt-5p6": "gpt-5.6",
@@ -287865,6 +289110,7 @@
     "gpt-5p6-sol-discounted": "gpt-5.6-sol-discounted",
     "gpt-5p6-sol-fast": "gpt-5.6-sol-fast",
     "gpt-5p6-sol-pro": "gpt-5.6-sol-pro",
+    "gpt-5p6-sol:low-cost": "gpt-5.6-sol:low-cost",
     "gpt-5p6-sol:official": "gpt-5.6-sol:official",
     "gpt-5p6-sol@apac": "gpt-5.6-sol@apac",
     "gpt-5p6-sol@eu": "gpt-5.6-sol@eu",
@@ -287872,6 +289118,7 @@
     "gpt-5p6-terra": "gpt-5.6-terra",
     "gpt-5p6-terra-fast": "gpt-5.6-terra-fast",
     "gpt-5p6-terra-pro": "gpt-5.6-terra-pro",
+    "gpt-5p6-terra:low-cost": "gpt-5.6-terra:low-cost",
     "gpt-5p6-terra@eu": "gpt-5.6-terra@eu",
     "gpt-5p6-terra@us": "gpt-5.6-terra@us",
     "gpt-6-1-sol": "gpt-6.1-sol",
@@ -287887,6 +289134,7 @@
     "gpt-6-1-terra-healthcare": "gpt-6.1-terra-healthcare",
     "gpt-6-1-terra-latest": "gpt-6-1-terra",
     "gpt-6-1-terra-pro": "gpt-6.1-terra-pro",
+    "gpt-6-1-terra:low-cost": "gpt-6.1-terra:low-cost",
     "gpt-6-1-terra@eu": "gpt-6.1-terra@eu",
     "gpt-6-1-terra@us": "gpt-6.1-terra@us",
     "gpt-6-2-astra": "gpt-6.2-astra",
@@ -287894,6 +289142,7 @@
     "gpt-6-2-astra-healthcare": "gpt-6.2-astra-healthcare",
     "gpt-6-2-astra-latest": "gpt-6-2-astra",
     "gpt-6-2-astra-pro": "gpt-6.2-astra-pro",
+    "gpt-6-2-astra:low-cost": "gpt-6.2-astra:low-cost",
     "gpt-6-2-astra@eu": "gpt-6.2-astra@eu",
     "gpt-6-2-astra@us": "gpt-6.2-astra@us",
     "gpt-6-2-sol": "gpt-6.2-sol",
@@ -287901,12 +289150,14 @@
     "gpt-6-2-sol-healthcare": "gpt-6.2-sol-healthcare",
     "gpt-6-2-sol-latest": "gpt-6-2-sol",
     "gpt-6-2-sol-pro": "gpt-6.2-sol-pro",
+    "gpt-6-2-sol:low-cost": "gpt-6.2-sol:low-cost",
     "gpt-6-2-sol@eu": "gpt-6.2-sol@eu",
     "gpt-6-2-sol@us": "gpt-6.2-sol@us",
     "gpt-6-3-astra": "gpt-6.3-astra",
     "gpt-6-3-astra-fast": "gpt-6.3-astra-fast",
     "gpt-6-3-astra-healthcare": "gpt-6.3-astra-healthcare",
     "gpt-6-3-astra-latest": "gpt-6-3-astra",
+    "gpt-6-3-astra:low-cost": "gpt-6.3-astra:low-cost",
     "gpt-6-3-astra@eu": "gpt-6.3-astra@eu",
     "gpt-6-astra-fast-latest": "gpt-6-astra-fast",
     "gpt-6-astra-healthcare-latest": "gpt-6-astra-healthcare",
@@ -287919,11 +289170,13 @@
     "gpt-6-luna-healthcare-latest": "gpt-6-luna-healthcare",
     "gpt-6-luna-latest": "gpt-6-luna",
     "gpt-6-luna-pro-latest": "gpt-6-luna-pro",
+    "gpt-6-luna:low-cost-latest": "gpt-6-luna:low-cost",
     "gpt-6-luna@eu-latest": "gpt-6-luna@eu",
     "gpt-6-luna@us-latest": "gpt-6-luna@us",
     "gpt-6-sol-fast-latest": "gpt-6-sol-fast",
     "gpt-6-sol-latest": "gpt-6-sol",
     "gpt-6-sol-pro-latest": "gpt-6-sol-pro",
+    "gpt-6-sol:low-cost-latest": "gpt-6-sol:low-cost",
     "gpt-6-sol@eu-latest": "gpt-6-sol@eu",
     "gpt-6-sol@us-latest": "gpt-6-sol@us",
     "gpt-6.1-sol-fast-latest": "gpt-6.1-sol-fast",
@@ -287937,23 +289190,27 @@
     "gpt-6.1-terra-healthcare-latest": "gpt-6.1-terra-healthcare",
     "gpt-6.1-terra-latest": "gpt-6.1-terra",
     "gpt-6.1-terra-pro-latest": "gpt-6.1-terra-pro",
+    "gpt-6.1-terra:low-cost-latest": "gpt-6.1-terra:low-cost",
     "gpt-6.1-terra@eu-latest": "gpt-6.1-terra@eu",
     "gpt-6.1-terra@us-latest": "gpt-6.1-terra@us",
     "gpt-6.2-astra-fast-latest": "gpt-6.2-astra-fast",
     "gpt-6.2-astra-healthcare-latest": "gpt-6.2-astra-healthcare",
     "gpt-6.2-astra-latest": "gpt-6.2-astra",
     "gpt-6.2-astra-pro-latest": "gpt-6.2-astra-pro",
+    "gpt-6.2-astra:low-cost-latest": "gpt-6.2-astra:low-cost",
     "gpt-6.2-astra@eu-latest": "gpt-6.2-astra@eu",
     "gpt-6.2-astra@us-latest": "gpt-6.2-astra@us",
     "gpt-6.2-sol-fast-latest": "gpt-6.2-sol-fast",
     "gpt-6.2-sol-healthcare-latest": "gpt-6.2-sol-healthcare",
     "gpt-6.2-sol-latest": "gpt-6.2-sol",
     "gpt-6.2-sol-pro-latest": "gpt-6.2-sol-pro",
+    "gpt-6.2-sol:low-cost-latest": "gpt-6.2-sol:low-cost",
     "gpt-6.2-sol@eu-latest": "gpt-6.2-sol@eu",
     "gpt-6.2-sol@us-latest": "gpt-6.2-sol@us",
     "gpt-6.3-astra-fast-latest": "gpt-6.3-astra-fast",
     "gpt-6.3-astra-healthcare-latest": "gpt-6.3-astra-healthcare",
     "gpt-6.3-astra-latest": "gpt-6.3-astra",
+    "gpt-6.3-astra:low-cost-latest": "gpt-6.3-astra:low-cost",
     "gpt-6.3-astra@eu-latest": "gpt-6.3-astra@eu",
     "gpt-6p1-sol": "gpt-6.1-sol",
     "gpt-6p1-sol-fast": "gpt-6.1-sol-fast",
@@ -287966,23 +289223,27 @@
     "gpt-6p1-terra-fast": "gpt-6.1-terra-fast",
     "gpt-6p1-terra-healthcare": "gpt-6.1-terra-healthcare",
     "gpt-6p1-terra-pro": "gpt-6.1-terra-pro",
+    "gpt-6p1-terra:low-cost": "gpt-6.1-terra:low-cost",
     "gpt-6p1-terra@eu": "gpt-6.1-terra@eu",
     "gpt-6p1-terra@us": "gpt-6.1-terra@us",
     "gpt-6p2-astra": "gpt-6.2-astra",
     "gpt-6p2-astra-fast": "gpt-6.2-astra-fast",
     "gpt-6p2-astra-healthcare": "gpt-6.2-astra-healthcare",
     "gpt-6p2-astra-pro": "gpt-6.2-astra-pro",
+    "gpt-6p2-astra:low-cost": "gpt-6.2-astra:low-cost",
     "gpt-6p2-astra@eu": "gpt-6.2-astra@eu",
     "gpt-6p2-astra@us": "gpt-6.2-astra@us",
     "gpt-6p2-sol": "gpt-6.2-sol",
     "gpt-6p2-sol-fast": "gpt-6.2-sol-fast",
     "gpt-6p2-sol-healthcare": "gpt-6.2-sol-healthcare",
     "gpt-6p2-sol-pro": "gpt-6.2-sol-pro",
+    "gpt-6p2-sol:low-cost": "gpt-6.2-sol:low-cost",
     "gpt-6p2-sol@eu": "gpt-6.2-sol@eu",
     "gpt-6p2-sol@us": "gpt-6.2-sol@us",
     "gpt-6p3-astra": "gpt-6.3-astra",
     "gpt-6p3-astra-fast": "gpt-6.3-astra-fast",
     "gpt-6p3-astra-healthcare": "gpt-6.3-astra-healthcare",
+    "gpt-6p3-astra:low-cost": "gpt-6.3-astra:low-cost",
     "gpt-6p3-astra@eu": "gpt-6.3-astra@eu",
     "gpt-astra-latest": "gpt-astra",
     "gpt-audio-latest": "gpt-audio",
@@ -288080,7 +289341,9 @@
     "grok-4-20-reasoning-latest": "grok-4-20-reasoning",
     "grok-4-3-latest": "grok-4-3",
     "grok-4-5-latest": "grok-4-5",
+    "grok-4-5:low-cost": "grok-4.5:low-cost",
     "grok-4-6-latest": "grok-4-6",
+    "grok-4-6:low-cost": "grok-4.6:low-cost",
     "grok-4-7-latest": "grok-4-7",
     "grok-4-7:low-cost": "grok-4.7:low-cost",
     "grok-4-fast-latest": "grok-4-fast",
@@ -288109,7 +289372,9 @@
     "grok-4.20-reasoning-latest": "grok-4.20-reasoning",
     "grok-4.3-latest": "grok-4.3",
     "grok-4.5-latest": "grok-4.5",
+    "grok-4.5:low-cost-latest": "grok-4.5:low-cost",
     "grok-4.6-latest": "grok-4.6",
+    "grok-4.6:low-cost-latest": "grok-4.6:low-cost",
     "grok-4.7-latest": "grok-4.7",
     "grok-4.7:low-cost-latest": "grok-4.7:low-cost",
     "grok-4p1": "grok-4.1",
@@ -288134,7 +289399,9 @@
     "grok-4p20-reasoning-beta": "grok-4.20-reasoning-beta",
     "grok-4p3": "grok-4.3",
     "grok-4p5": "grok-4.5",
+    "grok-4p5:low-cost": "grok-4.5:low-cost",
     "grok-4p6": "grok-4.6",
+    "grok-4p6:low-cost": "grok-4.6:low-cost",
     "grok-4p7": "grok-4.7",
     "grok-4p7:low-cost": "grok-4.7:low-cost",
     "grok-build-0-1": "grok-build-0.1",
