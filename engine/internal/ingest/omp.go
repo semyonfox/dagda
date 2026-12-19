@@ -116,11 +116,11 @@ func (o *OMP) scanFile(path string) []model.Turn {
 			continue
 		}
 		u := model.Usage{Input: usage.Input, Output: usage.Output, CacheRead: usage.CacheRead, CacheWrite: usage.CacheWrite}
-		u.ContextTokens = u.Input + u.CacheRead + u.CacheWrite
 		u, ok := u.Sanitize()
 		if !ok || u.IsZero() {
 			continue
 		}
+		u.ContextTokens = u.Input + u.CacheRead + u.CacheWrite
 		index++
 		modelID = cmp.Or(modelID, currentModel)
 		provider = cmp.Or(provider, currentProvider)

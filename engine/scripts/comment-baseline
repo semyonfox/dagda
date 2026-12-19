@@ -31,7 +31,7 @@
 4	engine/internal/cli/theme.go
 1	engine/internal/cli/width.go
 6	engine/internal/cost/classify.go
-12	engine/internal/cost/cost.go
+13	engine/internal/cost/cost.go
 11	engine/internal/cost/cost_test.go
 1	engine/internal/ingest/amp.go
 1	engine/internal/ingest/amp_test.go
@@ -48,7 +48,7 @@
 2	engine/internal/ingest/cline_cli.go
 3	engine/internal/ingest/cline_legacy.go
 4	engine/internal/ingest/codebuff.go
-32	engine/internal/ingest/codex.go
+30	engine/internal/ingest/codex.go
 1	engine/internal/ingest/codex_plan.go
 1	engine/internal/ingest/codex_plan_test.go
 4	engine/internal/ingest/codex_structured.go
@@ -76,7 +76,7 @@
 3	engine/internal/ingest/kilo.go
 5	engine/internal/ingest/kilo_test.go
 3	engine/internal/ingest/kimicode.go
-1	engine/internal/ingest/lines.go
+2	engine/internal/ingest/lines.go
 2	engine/internal/ingest/mux.go
 1	engine/internal/ingest/mux_test.go
 1	engine/internal/ingest/openclaw.go
@@ -96,7 +96,7 @@
 3	engine/internal/ingest/warp.go
 3	engine/internal/ingest/zerostack.go
 2	engine/internal/model/source.go
-26	engine/internal/model/types.go
+27	engine/internal/model/types.go
 7	engine/internal/otlp/otlp.go
 2	engine/internal/otlp/otlp_test.go
 2	engine/internal/plans/payments.go
@@ -108,7 +108,7 @@
 7	engine/internal/pricing/load.go
 11	engine/internal/pricing/pricing_test.go
 6	engine/internal/pricing/refresh.go
-13	engine/internal/pricing/table.go
+14	engine/internal/pricing/table.go
 6	engine/internal/projectmeta/hosts.go
 3	engine/internal/projectmeta/hosts_test.go
 15	engine/internal/projectmeta/t3.go

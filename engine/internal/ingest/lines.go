@@ -31,6 +31,14 @@ func jsonLines(r io.Reader) iter.Seq[[]byte] {
 				overflow = append(overflow, line...)
 				line = overflow
 			}
+			// A short tail that includes the newline never takes the buffer-full size check.
+			if len(line) > maxLine {
+				overflow = overflow[:0]
+				if err != nil {
+					return
+				}
+				continue
+			}
 			if trimmed := bytes.TrimSpace(line); len(trimmed) > 0 {
 				if !yield(trimmed) {
 					return
