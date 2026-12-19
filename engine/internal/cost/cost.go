@@ -64,8 +64,18 @@ func Of(t model.Turn, tbl *pricing.Table) Cost {
 	// The long-context tier keys off the prompt actually sent, which is the
 	// whole prompt: fresh input plus everything served from cache.
 	ctx := u.ContextTokens
-	if ctx == 0 {
-		ctx = u.Input + u.CacheRead + u.CacheWrite
+	if ctx <= 0 {
+		fresh, read, write := u.Input, u.CacheRead, u.CacheWrite
+		if fresh < 0 {
+			fresh = 0
+		}
+		if read < 0 {
+			read = 0
+		}
+		if write < 0 {
+			write = 0
+		}
+		ctx = fresh + read + write
 	}
 	if t.Aggregate {
 		// A session total is not a prompt size. Use base rates for this
@@ -75,8 +85,19 @@ func Of(t model.Turn, tbl *pricing.Table) Cost {
 	rate = rate.ForService(t.ServiceTier)
 	in, out, cacheRead, cacheWrite := rate.ForContext(ctx)
 
-	write1h := min(u.CacheWrite1h, u.CacheWrite)
-	write5m := u.CacheWrite - write1h
+	// A negative 1-hour count must not be subtracted from cache writes, or those tokens get billed.
+	writeTokens := u.CacheWrite
+	if writeTokens < 0 {
+		writeTokens = 0
+	}
+	write1h := u.CacheWrite1h
+	if write1h < 0 {
+		write1h = 0
+	}
+	if write1h > writeTokens {
+		write1h = writeTokens
+	}
+	write5m := writeTokens - write1h
 	rate1h := rate.CacheWrite1h
 	if rate1h > 0 && rate.TierThreshold > 0 && ctx > rate.TierThreshold && rate.In > 0 && rate.TierIn > 0 {
 		rate1h *= rate.TierIn / rate.In

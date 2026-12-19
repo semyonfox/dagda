@@ -113,17 +113,18 @@ func (g *Gemini) scanFile(path string) []model.Turn {
 		if m.Type != "gemini" || m.Tokens == nil || m.Model == "" {
 			continue
 		}
-		// Gemini prompt input includes cache reads, while thinking is separate and billed as output
-		netInput := m.Tokens.Input - m.Tokens.Cached
-		if netInput < 0 {
-			netInput = 0
+		// Prompt input includes cache reads. Thinking is separate and billed as output. A negative cache or thought count is rejected.
+		tok := m.Tokens
+		if tok.Input < 0 || tok.Output < 0 || tok.Cached < 0 || tok.Thoughts < 0 || tok.Cached > tok.Input ||
+			tok.Input > model.MaxPerCallTokens || tok.Output > model.MaxPerCallTokens-tok.Thoughts {
+			continue
 		}
 		usage := model.Usage{
-			Input:         netInput,
-			Output:        m.Tokens.Output + m.Tokens.Thoughts,
-			CacheRead:     m.Tokens.Cached,
-			Reasoning:     m.Tokens.Thoughts,
-			ContextTokens: m.Tokens.Input,
+			Input:         tok.Input - tok.Cached,
+			Output:        tok.Output + tok.Thoughts,
+			CacheRead:     tok.Cached,
+			Reasoning:     tok.Thoughts,
+			ContextTokens: tok.Input,
 		}
 		usage, ok := usage.Sanitize()
 		if !ok || usage.IsZero() {
