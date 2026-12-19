@@ -54,17 +54,31 @@ type Usage struct {
 }
 
 func (u Usage) Total() int64 {
-	return u.Input + u.Output + u.CacheRead + u.CacheWrite + u.Unclassified
+	n := addInt(u.Input, u.Output)
+	n = addInt(n, u.CacheRead)
+	n = addInt(n, u.CacheWrite)
+	return addInt(n, u.Unclassified)
+}
+
+// addInt saturates so a wrapped token total cannot look like a small bill.
+func addInt(a, b int64) int64 {
+	if b > 0 && a > math.MaxInt64-b {
+		return math.MaxInt64
+	}
+	if b < 0 && a < math.MinInt64-b {
+		return math.MinInt64
+	}
+	return a + b
 }
 
 func (u *Usage) Add(o Usage) {
-	u.Input += o.Input
-	u.Output += o.Output
-	u.CacheRead += o.CacheRead
-	u.CacheWrite += o.CacheWrite
-	u.CacheWrite1h += o.CacheWrite1h
-	u.Reasoning += o.Reasoning
-	u.Unclassified += o.Unclassified
+	u.Input = addInt(u.Input, o.Input)
+	u.Output = addInt(u.Output, o.Output)
+	u.CacheRead = addInt(u.CacheRead, o.CacheRead)
+	u.CacheWrite = addInt(u.CacheWrite, o.CacheWrite)
+	u.CacheWrite1h = addInt(u.CacheWrite1h, o.CacheWrite1h)
+	u.Reasoning = addInt(u.Reasoning, o.Reasoning)
+	u.Unclassified = addInt(u.Unclassified, o.Unclassified)
 	if o.ContextTokens > u.ContextTokens {
 		u.ContextTokens = o.ContextTokens
 	}

@@ -25,14 +25,14 @@ utility, `dg` belongs to Dagster, DeployGate and others, `tt` to Tarantool and
 
 ## Install
 
-Linux or macOS (swap in `darwin` and `arm64` as needed):
+Linux or macOS 13 or newer (swap in `darwin` and `arm64` as needed):
 
 ```sh
 curl -fsSL https://github.com/semyonfox/dagda/releases/latest/download/dagda_linux_amd64.tar.gz | tar -xz
 mv dagda_linux_amd64/dagda dagda_linux_amd64/dagda-statusline ~/.local/bin/
 ```
 
-With Go 1.26 or newer:
+With Go 1.27.5 or newer:
 
 ```sh
 go install github.com/semyonfox/dagda/engine/cmd/dagda@latest
@@ -234,7 +234,7 @@ per account, so those calls stay at standard rates.
 
 ## Build from source
 
-Requires Go 1.26 or newer.
+Requires Go 1.27.5 or newer.
 
 ```sh
 make build

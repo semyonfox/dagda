@@ -295,6 +295,17 @@ var normalizePrefixes = [...]string{
 
 func Normalize(model string) string {
 	m := normASCII(model)
+	// each cut can expose another ("gpt-5:0-latest", "models/openrouter/"), so repeat until nothing changes
+	for {
+		next := normalizeOnce(m)
+		if next == m {
+			return m
+		}
+		m = next
+	}
+}
+
+func normalizeOnce(m string) string {
 	if m == "" {
 		return ""
 	}
@@ -315,8 +326,10 @@ func Normalize(model string) string {
 			m = m[:i]
 		}
 	}
-	m = strings.TrimSuffix(m, "-latest")
-	return m
+	for strings.HasSuffix(m, "-latest") {
+		m = strings.TrimSuffix(m, "-latest")
+	}
+	return strings.TrimSpace(m)
 }
 
 func hasLocalSizeTag(s string) bool {
