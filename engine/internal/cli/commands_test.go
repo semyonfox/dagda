@@ -59,6 +59,19 @@ func TestCommandValidationBeforeLookupOrScan(t *testing.T) {
 	}
 }
 
+func TestLastZeroIsRejected(t *testing.T) {
+	for _, args := range [][]string{{"--last", "0"}, {"--last", "-2"}} {
+		_, err := parseReportOptions("daily", args)
+		if err == nil || !strings.Contains(err.Error(), "at least 1") {
+			t.Fatalf("%v: err = %v", args, err)
+		}
+	}
+	opts, err := parseReportOptions("daily", []string{"--last", "1"})
+	if err != nil || opts.filter.From == "" || opts.filter.To == "" {
+		t.Fatalf("last 1: from=%q to=%q err=%v", opts.filter.From, opts.filter.To, err)
+	}
+}
+
 func TestInterspersedFlagsKeepValuesAndEndMarker(t *testing.T) {
 	fs := flag.NewFlagSet("lookup", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)

@@ -65,10 +65,14 @@ func (f Filter) match(t model.Turn, resolvedModel string, project projectRef) bo
 			return false
 		}
 	}
-	if f.From != "" && dayKey(t.Timestamp) < f.From {
+	day := dayKey(t.Timestamp)
+	if (f.From != "" || f.To != "") && day == "" {
 		return false
 	}
-	if f.To != "" && dayKey(t.Timestamp) > f.To {
+	if f.From != "" && day < f.From {
+		return false
+	}
+	if f.To != "" && day > f.To {
 		return false
 	}
 	return true
@@ -430,7 +434,11 @@ func bucketKey(ts time.Time, g Granularity) string {
 	local := ts.Local()
 	switch g {
 	case Hourly:
-		return local.Format("2006-01-02 15:00")
+		key := local.Format("2006-01-02 15:00")
+		if laterRepeatedHour(local) {
+			key += local.Format(" -07:00")
+		}
+		return key
 	case Monthly:
 		return local.Format("2006-01")
 	case Weekly:
@@ -440,6 +448,11 @@ func bucketKey(ts time.Time, g Granularity) string {
 	default:
 		return local.Format("2006-01-02")
 	}
+}
+
+func laterRepeatedHour(t time.Time) bool {
+	parsed, err := time.ParseInLocation("2006-01-02 15:04:05", t.Format("2006-01-02 15:04:05"), t.Location())
+	return err == nil && parsed.Before(t)
 }
 
 func formatYMD(y, m, d int) string {

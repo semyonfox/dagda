@@ -111,8 +111,15 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 		}
 		time.Local = loc
 	}
-	limitSet := false
-	fs.Visit(func(f *flag.Flag) { limitSet = limitSet || f.Name == "limit" })
+	limitSet, lastSet := false, false
+	fs.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "limit":
+			limitSet = true
+		case "last":
+			lastSet = true
+		}
+	})
 	if cmd == "summary" && !limitSet {
 		opts.limit = 7
 	}
@@ -141,7 +148,7 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	if allTime && (f.From != "" || f.To != "") {
 		return opts, fmt.Errorf("--all-time cannot be combined with --since or --until")
 	}
-	if *last < 0 {
+	if lastSet && *last < 1 {
 		return opts, fmt.Errorf("--last must be at least 1")
 	}
 	if *last > 0 {
