@@ -82,6 +82,37 @@ func TestTruncate(t *testing.T) {
 	}
 }
 
+func TestTimelineLimitKeepsTheLatestRows(t *testing.T) {
+	rep := &report.Report{
+		MatchedTurns: 3,
+		Totals:       report.Totals{Cost: 7, Turns: 3},
+		Series: []report.Bucket{
+			{Key: "2026-08-01", Cost: 1, Turns: 1},
+			{Key: "2026-08-02", Cost: 2, Turns: 1},
+			{Key: "2026-08-03", Cost: 4, Turns: 1},
+		},
+	}
+	var out bytes.Buffer
+	render(&out, "daily", rep, 2, false, false, true, nil, false)
+	text := out.String()
+	if strings.Contains(text, "2026-08-01") || !strings.Contains(text, "2026-08-02") || !strings.Contains(text, "2026-08-03") {
+		t.Fatalf("daily --limit kept the oldest days:\n%s", text)
+	}
+
+	ranked := &report.Report{
+		MatchedTurns: 2,
+		ByModel: []report.Bucket{
+			{Key: "dear", Cost: 9, Turns: 1},
+			{Key: "cheap", Cost: 1, Turns: 1},
+		},
+	}
+	out.Reset()
+	render(&out, "model", ranked, 1, false, false, true, nil, false)
+	if !strings.Contains(out.String(), "dear") || strings.Contains(out.String(), "cheap") {
+		t.Fatalf("model --limit dropped the top row:\n%s", out.String())
+	}
+}
+
 func TestProjectRowLabelUsesCollisionSafeReportLabel(t *testing.T) {
 	b := report.Bucket{Key: "/missing/personal/api", Label: "personal/api"}
 	if got := rowLabel("project", b); got != "personal/api" {
