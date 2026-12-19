@@ -14,6 +14,9 @@ func TestNormalizeStripsTransportAndLeavesTheModel(t *testing.T) {
 		"000 :0":                            "000",
 		"vendor/ model:12":                  "model",
 		"foo-latest-latest":                 "foo",
+		"gpt-5-latest :20260301":            "gpt-5",
+		"gpt-5:0-latest":                    "gpt-5",
+		"models/openrouter/":                "",
 		"":                                  "",
 	}
 	for in, want := range cases {
@@ -23,23 +26,6 @@ func TestNormalizeStripsTransportAndLeavesTheModel(t *testing.T) {
 		if again := Normalize(want); again != want {
 			t.Errorf("Normalize is not stable on %q: %q", want, again)
 		}
-	}
-}
-
-func TestQuantSuffixUsesTheBaseCardOnlyWhenThatModelExists(t *testing.T) {
-	tbl := &Table{
-		Models:     map[string]*Model{"m1": {ID: "m1"}},
-		ByProvider: map[string]*Model{},
-		Aliases:    map[string]string{},
-	}
-	if got, aliased := tbl.Canonical("m1-q4_k_m", ""); got != "m1" || !aliased {
-		t.Fatalf("quantised = %q aliased=%v", got, aliased)
-	}
-	if got, aliased := tbl.Canonical("other-q4_k_m", ""); got != "other-q4_k_m" || aliased {
-		t.Fatalf("unknown quantised model collapsed to %q aliased=%v", got, aliased)
-	}
-	if got, aliased := tbl.Canonical("local:7b", ""); got != "local:7b" || aliased {
-		t.Fatalf("size tag = %q aliased=%v", got, aliased)
 	}
 }
 

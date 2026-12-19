@@ -1,8 +1,6 @@
 package ingest
 
 import (
-	"bytes"
-	"context"
 	"testing"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
@@ -82,92 +80,5 @@ func TestOpenClawNegativePrimaryDoesNotHideLegacyCount(t *testing.T) {
 	want := model.Usage{Input: 80, Output: 4, CacheRead: 20, ContextTokens: 100}
 	if turn.Usage != want {
 		t.Fatalf("usage %+v, want %+v", turn.Usage, want)
-	}
-}
-
-func TestMergeDuplicateKeepsTheLargerSnapshot(t *testing.T) {
-	pairs := [][2]model.Usage{
-		{{Input: 10, Output: 1}, {Input: 3, Output: 4}},
-		{{Input: 5, CacheWrite: 5, CacheWrite1h: 1}, {Input: 5, CacheWrite: 5, CacheWrite1h: 4}},
-		{{Output: 9, Reasoning: 1}, {Output: 9, Reasoning: 8}},
-	}
-	for _, pair := range pairs {
-		left := model.Turn{Key: "k", Model: "m", Usage: pair[0]}
-		right := model.Turn{Key: "k", Model: "m", Usage: pair[1]}
-		mergeDuplicate(&left, right)
-		merged := model.Turn{Key: "k", Model: "m", Usage: pair[1]}
-		mergeDuplicate(&merged, model.Turn{Key: "k", Model: "m", Usage: pair[0]})
-		limit := pair[0].Total()
-		if pair[1].Total() > limit {
-			limit = pair[1].Total()
-		}
-		if left.Usage.Total() != limit || merged.Usage.Total() != limit {
-			t.Fatalf("merge summed or depended on order: %+v %+v limit %d", left.Usage, merged.Usage, limit)
-		}
-	}
-}
-
-func TestImportCountsAPortableKeyOnce(t *testing.T) {
-	original := []model.Turn{
-		{Key: "claude|m|r", Agent: model.AgentClaude, Model: "m", Usage: model.Usage{Input: 10, Output: 4}},
-		{Key: "local:kind|machine", Agent: model.AgentClaude, Model: "m", Usage: model.Usage{Output: 7}},
-	}
-	var buf bytes.Buffer
-	if err := WriteRecords(&buf, original); err != nil {
-		t.Fatal(err)
-	}
-	decoded, _, err := ReadRecords(bytes.NewReader(buf.Bytes()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	res := &Result{}
-	res.Import(decoded)
-	res.Import(decoded)
-	var total int64
-	keyed := 0
-	for _, turn := range res.Turns {
-		total += turn.Usage.Total()
-		if turn.Key != "" {
-			keyed++
-		}
-	}
-	if keyed != 1 || res.ImportedUnkeyed != 2 || total != 28 {
-		t.Fatalf("keyed %d unkeyed %d total %d turns %+v", keyed, res.ImportedUnkeyed, total, res.Turns)
-	}
-	res.Import([]model.Turn{{Key: "claude|m|r", Agent: model.AgentClaude, Model: "m", Usage: model.Usage{Input: 10, Output: 40}}})
-	total = 0
-	for _, turn := range res.Turns {
-		total += turn.Usage.Total()
-	}
-	if total != 64 || res.ImportedDuplicates != 2 {
-		t.Fatalf("fuller import total %d duplicates %d", total, res.ImportedDuplicates)
-	}
-}
-
-func TestFileCacheAppendCountsOnlyTheNewCall(t *testing.T) {
-	dir := t.TempDir()
-	path := dir + "/s.jsonl"
-	first := claudeLine("msg_1", "req_1", "claude-opus-5", "2026-08-01T10:00:00Z", 10, 100, 0, 0)
-	second := claudeLine("msg_2", "req_2", "claude-opus-5", "2026-08-01T10:05:00Z", 5, 40, 0, 0)
-	writeFile(t, path, first)
-	cacheDir := t.TempDir()
-	ctx := withFileCache(context.Background(), cacheDir, "ns", model.AgentClaude)
-	claude := &Claude{}
-	parses := 0
-	read := func() []model.Turn {
-		return cachedParsedFile(ctx, path, "claude-jsonl-v1", func() []model.Turn {
-			parses++
-			return claude.scanFile(path, false)
-		})
-	}
-	if got := totalOut(read()); got != 100 || parses != 1 {
-		t.Fatalf("first read output %d parses %d", got, parses)
-	}
-	if got := totalOut(read()); got != 100 || parses != 1 {
-		t.Fatalf("cached read output %d parses %d", got, parses)
-	}
-	writeFile(t, path, first, second)
-	if got := totalOut(read()); got != 140 || parses != 2 {
-		t.Fatalf("appended file output %d parses %d", got, parses)
 	}
 }

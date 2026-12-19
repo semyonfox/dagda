@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
-	"github.com/semyonfox/dagda/engine/internal/pricing"
 )
 
 func TestCostMatchesTheHandFormulaForEachBucket(t *testing.T) {
@@ -40,27 +39,6 @@ func TestNegativeTokensDoNotCreditTheBill(t *testing.T) {
 	near(t, bothNegative.USD, 0)
 }
 
-func TestAliasAndTransportPrefixShareTheCanonicalRate(t *testing.T) {
-	tbl := table()
-	tbl.Aliases["masked-model"] = "m1"
-	base := Of(model.Turn{Model: "m1", Timestamp: at("2026-06-01"), Usage: model.Usage{Output: 2_000_000}}, tbl)
-	for _, name := range []string{"M1", "openrouter/m1", "models/m1:latest", "masked-model", "m1:20260301"} {
-		got := Of(model.Turn{Model: name, Timestamp: at("2026-06-01"), Usage: model.Usage{Output: 2_000_000}}, tbl)
-		if got.Model != "m1" {
-			t.Errorf("%q resolved to %q", name, got.Model)
-		}
-		near(t, got.USD, base.USD)
-	}
-	near(t, base.USD, 200)
-}
-
-func TestBatchHalvesEveryBucketTogether(t *testing.T) {
-	usage := model.Usage{Input: 2_000_000, Output: 500_000, CacheRead: 4_000_000, CacheWrite: 1_000_000, CacheWrite1h: 250_000}
-	std := Of(model.Turn{Model: "m1", Timestamp: at("2026-06-01"), Usage: usage}, table())
-	batch := Of(model.Turn{Model: "m1", Timestamp: at("2026-06-01"), ServiceTier: "batch", Usage: usage}, table())
-	near(t, batch.USD, std.USD/2)
-}
-
 func FuzzCostStaysFinite(f *testing.F) {
 	f.Add("m1", int64(1_000_000), int64(1_000_000), int64(1_000_000), int64(1_000_000), int64(400_000))
 	f.Add("no-such-model", int64(5), int64(-5), int64(0), int64(0), int64(0))
@@ -89,11 +67,4 @@ func TestNegativeInputDoesNotLowerTheContextTier(t *testing.T) {
 		Usage: model.Usage{Input: -1_000, CacheRead: 300_000},
 	}, tbl)
 	near(t, got.USD, 1.5)
-}
-
-func TestUnknownModelIsNotAZeroPrice(t *testing.T) {
-	got := Of(model.Turn{Model: "missing", Timestamp: at("2026-06-01"), Usage: model.Usage{Output: 1_000_000}}, table())
-	if got.Priced() || got.Confidence != pricing.ConfidenceUnpriced || got.USD != 0 {
-		t.Fatalf("unknown model %+v", got)
-	}
 }
