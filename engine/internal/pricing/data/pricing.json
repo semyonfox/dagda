@@ -21,7 +21,7 @@
     }
   },
   "schema": 2,
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "sources": [
     "https://models.dev/api.json",
     "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
@@ -9749,6 +9749,14 @@
           "cache_read": 0,
           "cache_write": 0.287,
           "source": "alibaba-cn"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 2.8696,
+          "out": 5.064,
+          "cache_read": 0,
+          "cache_write": 2.8696,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -13431,9 +13439,16 @@
           "cache_read": 0,
           "cache_write": 0.1,
           "source": "mistral"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.7385,
+          "out": 1.2238,
+          "cache_read": 0.0422,
+          "cache_write": 0.7385,
+          "source": "trustedrouter"
         }
-      ],
-      "first_party": true
+      ]
     },
     "diffusiongemma": {
       "id": "diffusiongemma",
@@ -20307,6 +20322,14 @@
           "cache_read": 0.1,
           "cache_write": 0.1,
           "source": "pioneer"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.0844,
+          "out": 0.422,
+          "cache_read": 0,
+          "cache_write": 0.0844,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -20333,6 +20356,14 @@
           "cache_read": 0,
           "cache_write": 0.02,
           "source": "deepinfra"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.1055,
+          "out": 0.211,
+          "cache_read": 0,
+          "cache_write": 0.1055,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -31758,6 +31789,14 @@
           "cache_read": 0.051,
           "cache_write": 0.17,
           "source": "aihubmix"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.1899,
+          "out": 0.633,
+          "cache_read": 0.0633,
+          "cache_write": 0.1899,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -36719,6 +36758,14 @@
           "cache_read": 0,
           "cache_write": 0.15,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.15825,
+          "out": 0.633,
+          "cache_read": 0,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -37853,6 +37900,14 @@
           "cache_read": 0.25,
           "cache_write": 1,
           "source": "io-net"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.7385,
+          "out": 1.2238,
+          "cache_read": 0.0422,
+          "cache_write": 0.7385,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -39095,14 +39150,6 @@
           "out": 0.28,
           "cache_read": 0.0028,
           "cache_write": 0.14,
-          "source": "huggingface"
-        },
-        {
-          "from": "2026-12-20",
-          "in": 0.35,
-          "out": 0.28,
-          "cache_read": 0.06,
-          "cache_write": 0.35,
           "source": "huggingface"
         }
       ]
@@ -41049,9 +41096,16 @@
           "cache_read": 0,
           "cache_write": 0,
           "source": "nvidia"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.422,
+          "out": 0.844,
+          "cache_read": 0,
+          "cache_write": 0.422,
+          "source": "trustedrouter"
         }
-      ],
-      "first_party": true
+      ]
     },
     "mistral-code": {
       "id": "mistral-code",
@@ -50985,6 +51039,14 @@
           "cache_read": 0.1,
           "cache_write": 0.1,
           "source": "pioneer"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.0422,
+          "out": 0.0844,
+          "cache_read": 0,
+          "cache_write": 0.0422,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -51236,6 +51298,14 @@
           "out": 0.55,
           "cache_read": 0,
           "cache_write": 0.09,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.14,
+          "out": 0.8,
+          "cache_read": 0.05,
+          "cache_write": 0.14,
           "source": "kilo"
         }
       ]
@@ -56178,6 +56248,14 @@
           "cache_read": 0,
           "cache_write": 0.4,
           "source": "abacus"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 2.8696,
+          "out": 5.064,
+          "cache_read": 0,
+          "cache_write": 2.8696,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -132764,14 +132842,6 @@
           "cache_read": 0.13,
           "cache_write": 0.26,
           "source": "huggingface"
-        },
-        {
-          "from": "2026-12-20",
-          "in": 0.63,
-          "out": 1.12,
-          "cache_read": 0.07,
-          "cache_write": 0.63,
-          "source": "huggingface"
         }
       ]
     },
@@ -134730,14 +134800,6 @@
           "out": 0.28,
           "cache_read": 0.0028,
           "cache_write": 0.14,
-          "source": "huggingface"
-        },
-        {
-          "from": "2026-12-20",
-          "in": 0.35,
-          "out": 0.28,
-          "cache_read": 0.06,
-          "cache_write": 0.35,
           "source": "huggingface"
         }
       ]
@@ -145903,6 +145965,19 @@
         }
       ]
     },
+    "kenari\u0000mistral-5-nano": {
+      "id": "mistral-5-nano",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1111,
+          "out": 0.3333,
+          "cache_read": 0.0111,
+          "cache_write": 0.1111,
+          "source": "kenari"
+        }
+      ]
+    },
     "kenari\u0000mistral-large": {
       "id": "mistral-large",
       "rates": [
@@ -151248,14 +151323,6 @@
           "cache_read": 0,
           "cache_write": 0.08,
           "source": "kilo"
-        },
-        {
-          "from": "2026-12-20",
-          "in": 0.08,
-          "out": 0.45,
-          "cache_read": 0.04,
-          "cache_write": 0.08,
-          "source": "kilo"
         }
       ]
     },
@@ -151276,6 +151343,14 @@
           "out": 0.05,
           "cache_read": 0.02,
           "cache_write": 0.04,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.05,
+          "out": 0.1,
+          "cache_read": 0,
+          "cache_write": 0.05,
           "source": "kilo"
         }
       ]
@@ -156162,6 +156237,14 @@
           "cache_read": 0.15,
           "cache_write": 0.6,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.6,
+          "out": 3,
+          "cache_read": 0.1,
+          "cache_write": 0.6,
+          "source": "kilo"
         }
       ]
     },
@@ -160131,6 +160214,14 @@
           "cache_read": 0,
           "cache_write": 0.09,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.14,
+          "out": 0.8,
+          "cache_read": 0.05,
+          "cache_write": 0.14,
+          "source": "kilo"
         }
       ]
     },
@@ -161234,6 +161325,14 @@
           "in": 0.375,
           "out": 2.25,
           "cache_read": 0.108,
+          "cache_write": 0.375,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.375,
+          "out": 2.25,
+          "cache_read": 0.105,
           "cache_write": 0.375,
           "source": "kilo"
         }
@@ -186153,6 +186252,14 @@
           "out": 0.714714,
           "cache_read": 0.00686,
           "cache_write": 0.238238,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.2156,
+          "out": 0.6468,
+          "cache_read": 0.00686,
+          "cache_write": 0.2156,
           "source": "nano-gpt"
         }
       ]
@@ -221742,14 +221849,6 @@
           "cache_read": 0,
           "cache_write": 0.08,
           "source": "openrouter"
-        },
-        {
-          "from": "2026-12-20",
-          "in": 0.08,
-          "out": 0.45,
-          "cache_read": 0.04,
-          "cache_write": 0.08,
-          "source": "openrouter"
         }
       ]
     },
@@ -221794,14 +221893,6 @@
           "out": 0.1,
           "cache_read": 0,
           "cache_write": 0.05,
-          "source": "openrouter"
-        },
-        {
-          "from": "2026-12-20",
-          "in": 0.04,
-          "out": 0.05,
-          "cache_read": 0.02,
-          "cache_write": 0.04,
           "source": "openrouter"
         }
       ]
@@ -226771,6 +226862,14 @@
           "cache_read": 0.15,
           "cache_write": 0.5,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.6,
+          "out": 3,
+          "cache_read": 0.1,
+          "cache_write": 0.6,
+          "source": "openrouter"
         }
       ]
     },
@@ -229776,6 +229875,14 @@
           "cache_read": 0.01,
           "cache_write": 0.02,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.025,
+          "out": 0.1,
+          "cache_read": 0.005,
+          "cache_write": 0.025,
+          "source": "openrouter"
         }
       ]
     },
@@ -230545,6 +230652,14 @@
           "out": 0.55,
           "cache_read": 0,
           "cache_write": 0.09,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.14,
+          "out": 0.8,
+          "cache_read": 0.05,
+          "cache_write": 0.14,
           "source": "openrouter"
         }
       ]
@@ -255196,6 +255311,19 @@
           "tier_cache_read": 0.01648,
           "tier_cache_write": 0.206,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-21",
+          "in": 0.0515,
+          "out": 0.2575,
+          "cache_read": 0.00515,
+          "cache_write": 0.064375,
+          "tier_threshold": 272000,
+          "tier_in": 0.103,
+          "tier_out": 0.38625,
+          "tier_cache_read": 0.0103,
+          "tier_cache_write": 0.12875,
+          "source": "saygm"
         }
       ]
     },
@@ -267409,6 +267537,3075 @@
           "cache_read": 0.03,
           "cache_write": 0.06,
           "source": "tokenwatt"
+        }
+      ]
+    },
+    "trustedrouter\u0000aion-2.0": {
+      "id": "aion-2.0",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.844,
+          "out": 1.688,
+          "cache_read": 0.211,
+          "cache_write": 0.844,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000aion-3.0": {
+      "id": "aion-3.0",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 3.165,
+          "out": 6.33,
+          "cache_read": 0.79125,
+          "cache_write": 3.165,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000aion-3.0-mini": {
+      "id": "aion-3.0-mini",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.7385,
+          "out": 1.477,
+          "cache_read": 0.1899,
+          "cache_write": 0.7385,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000beam-1.0-501b-a23b": {
+      "id": "beam-1.0-501b-a23b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.302785,
+          "out": 1.0128,
+          "cache_read": 0.151393,
+          "cache_write": 0.302785,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-fable-5": {
+      "id": "claude-fable-5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 10.55,
+          "out": 52.75,
+          "cache_read": 1.055,
+          "cache_write": 13.1875,
+          "cache_write_1h": 21.1,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-fable-5.1": {
+      "id": "claude-fable-5.1",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 10.55,
+          "out": 52.75,
+          "cache_read": 0.26375,
+          "cache_write": 13.1875,
+          "cache_write_1h": 21.1,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-fable-5.2": {
+      "id": "claude-fable-5.2",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 8.44,
+          "out": 42.2,
+          "cache_read": 0.211,
+          "cache_write": 10.549999999999999,
+          "cache_write_1h": 16.88,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-haiku-4.5": {
+      "id": "claude-haiku-4.5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.055,
+          "out": 5.275,
+          "cache_read": 0.1055,
+          "cache_write": 1.3187499999999999,
+          "cache_write_1h": 2.11,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-haiku-5.5": {
+      "id": "claude-haiku-5.5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1055,
+          "out": 0.5275,
+          "cache_read": 0.01055,
+          "cache_write": 0.131875,
+          "cache_write_1h": 0.211,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-opus-4.5": {
+      "id": "claude-opus-4.5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 5.275,
+          "out": 26.375,
+          "cache_read": 0.5275,
+          "cache_write": 6.59375,
+          "cache_write_1h": 10.55,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-opus-4.6": {
+      "id": "claude-opus-4.6",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 5.275,
+          "out": 26.375,
+          "cache_read": 0.5275,
+          "cache_write": 6.59375,
+          "cache_write_1h": 10.55,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-opus-4.7": {
+      "id": "claude-opus-4.7",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 5.275,
+          "out": 26.375,
+          "cache_read": 0.5275,
+          "cache_write": 6.59375,
+          "cache_write_1h": 10.55,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-opus-4.8": {
+      "id": "claude-opus-4.8",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 5.275,
+          "out": 26.375,
+          "cache_read": 0.5275,
+          "cache_write": 6.59375,
+          "cache_write_1h": 10.55,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-opus-5": {
+      "id": "claude-opus-5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 5.275,
+          "out": 26.375,
+          "cache_read": 0.5275,
+          "cache_write": 6.59375,
+          "cache_write_1h": 10.55,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-opus-5.5": {
+      "id": "claude-opus-5.5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 4.22,
+          "out": 21.1,
+          "cache_read": 0.211,
+          "cache_write": 5.2749999999999995,
+          "cache_write_1h": 8.44,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-sonnet-4.6": {
+      "id": "claude-sonnet-4.6",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 3.165,
+          "out": 15.825,
+          "cache_read": 0.3165,
+          "cache_write": 3.95625,
+          "cache_write_1h": 6.33,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-sonnet-5": {
+      "id": "claude-sonnet-5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.11,
+          "out": 10.55,
+          "cache_read": 0.211,
+          "cache_write": 2.6374999999999997,
+          "cache_write_1h": 4.22,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-sonnet-5.5": {
+      "id": "claude-sonnet-5.5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.11,
+          "out": 10.55,
+          "cache_read": 0.1055,
+          "cache_write": 2.6374999999999997,
+          "cache_write_1h": 4.22,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000daisyrose-27b": {
+      "id": "daisyrose-27b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.211,
+          "out": 2.6375,
+          "cache_read": 0.05275,
+          "cache_write": 0.211,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-r1-0528": {
+      "id": "deepseek-r1-0528",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.5275,
+          "out": 2.26825,
+          "cache_read": 0.36925,
+          "cache_write": 0.5275,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-r1-distill-llama-70b": {
+      "id": "deepseek-r1-distill-llama-70b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.743,
+          "out": 3.165,
+          "cache_read": 0,
+          "cache_write": 2.743,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-r1-distill-qwen-32b": {
+      "id": "deepseek-r1-distill-qwen-32b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.8696,
+          "out": 5.064,
+          "cache_read": 0,
+          "cache_write": 2.8696,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-r1t2-chimera": {
+      "id": "deepseek-r1t2-chimera",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.055,
+          "out": 2.769375,
+          "cache_read": 0.0211,
+          "cache_write": 1.055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v3": {
+      "id": "deepseek-v3",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.26375,
+          "out": 0.93895,
+          "cache_read": 0,
+          "cache_write": 0.26375,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v3-0324": {
+      "id": "deepseek-v3-0324",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.30595,
+          "out": 1.2027,
+          "cache_read": 0.11605,
+          "cache_write": 0.30595,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v3.1": {
+      "id": "deepseek-v3.1",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.26375,
+          "out": 1.00225,
+          "cache_read": 0.13715,
+          "cache_write": 0.26375,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v3.1-terminus": {
+      "id": "deepseek-v3.1-terminus",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.28485,
+          "out": 1.055,
+          "cache_read": 0,
+          "cache_write": 0.28485,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v3.2": {
+      "id": "deepseek-v3.2",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.2743,
+          "out": 0.4009,
+          "cache_read": 0.13715,
+          "cache_write": 0.2743,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v3.2-exp": {
+      "id": "deepseek-v3.2-exp",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.2743,
+          "out": 0.4009,
+          "cache_read": 0.13715,
+          "cache_write": 0.2743,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v4-flash": {
+      "id": "deepseek-v4-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.09495,
+          "out": 0.1899,
+          "cache_read": 0.01899,
+          "cache_write": 0.09495,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v4-flash-0731": {
+      "id": "deepseek-v4-flash-0731",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.047475,
+          "out": 0.09495,
+          "cache_read": 0.01,
+          "cache_write": 0.047475,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v4-flash-0731-fast": {
+      "id": "deepseek-v4-flash-0731-fast",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.13715,
+          "out": 0.24265,
+          "cache_read": 0.02954,
+          "cache_write": 0.13715,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v4-flash-vision-exp": {
+      "id": "deepseek-v4-flash-vision-exp",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.4642,
+          "out": 1.3926,
+          "cache_read": 0.01477,
+          "cache_write": 0.4642,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v4-pro": {
+      "id": "deepseek-v4-pro",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.15825,
+          "out": 0.633,
+          "cache_read": 0.01,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v4-pro-0423": {
+      "id": "deepseek-v4-pro-0423",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.3715,
+          "out": 2.743,
+          "cache_read": 0.1055,
+          "cache_write": 1.3715,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v4-pro-0813": {
+      "id": "deepseek-v4-pro-0813",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.3926,
+          "out": 4.1778,
+          "cache_read": 0.13926,
+          "cache_write": 1.3926,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v4.1-flash": {
+      "id": "deepseek-v4.1-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.01055,
+          "out": 0.2532,
+          "cache_read": 0.01,
+          "cache_write": 0.01055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v4.1-flash-1017": {
+      "id": "deepseek-v4.1-flash-1017",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.05275,
+          "out": 0.2532,
+          "cache_read": 0.01,
+          "cache_write": 0.05275,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v4.1-flash-1017-fast": {
+      "id": "deepseek-v4.1-flash-1017-fast",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.633,
+          "out": 2.532,
+          "cache_read": 0,
+          "cache_write": 0.633,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v4.1-flash-1214": {
+      "id": "deepseek-v4.1-flash-1214",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.02954,
+          "out": 0.2532,
+          "cache_read": 0.01,
+          "cache_write": 0.02954,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v4.1-flash-1214-fast": {
+      "id": "deepseek-v4.1-flash-1214-fast",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.26375,
+          "out": 1.055,
+          "cache_read": 0.01,
+          "cache_write": 0.26375,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000deepseek-v4.1-flash-fast": {
+      "id": "deepseek-v4.1-flash-fast",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.633,
+          "out": 2.532,
+          "cache_read": 0.01477,
+          "cache_write": 0.633,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000devstral-small-2507": {
+      "id": "devstral-small-2507",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.7385,
+          "out": 1.2238,
+          "cache_read": 0.0422,
+          "cache_write": 0.7385,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000dolphin-mistral-24b-venice-edition": {
+      "id": "dolphin-mistral-24b-venice-edition",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.7385,
+          "out": 1.2238,
+          "cache_read": 0.0422,
+          "cache_write": 0.7385,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000ember-1": {
+      "id": "ember-1",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 3.165,
+          "out": 15.825,
+          "cache_read": 0.3165,
+          "cache_write": 3.165,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-2.5-flash": {
+      "id": "gemini-2.5-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.3165,
+          "out": 2.6375,
+          "cache_read": 0.03165,
+          "cache_write": 0.3165,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-2.5-flash-lite": {
+      "id": "gemini-2.5-flash-lite",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1055,
+          "out": 0.422,
+          "cache_read": 0.01055,
+          "cache_write": 0.1055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-2.5-pro": {
+      "id": "gemini-2.5-pro",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.31875,
+          "out": 10.55,
+          "cache_read": 0.131875,
+          "cache_write": 1.31875,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-3-flash-preview": {
+      "id": "gemini-3-flash-preview",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.5275,
+          "out": 3.165,
+          "cache_read": 0.05275,
+          "cache_write": 0.5275,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-3.1-flash-lite": {
+      "id": "gemini-3.1-flash-lite",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.26375,
+          "out": 1.5825,
+          "cache_read": 0.026375,
+          "cache_write": 0.26375,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-3.1-pro-preview": {
+      "id": "gemini-3.1-pro-preview",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.11,
+          "out": 12.66,
+          "cache_read": 0.211,
+          "cache_write": 2.11,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-3.1-pro-preview-customtools": {
+      "id": "gemini-3.1-pro-preview-customtools",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.11,
+          "out": 12.66,
+          "cache_read": 0.211,
+          "cache_write": 2.11,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-3.5-flash": {
+      "id": "gemini-3.5-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.5825,
+          "out": 9.495,
+          "cache_read": 0.15825,
+          "cache_write": 1.5825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-3.5-flash-lite": {
+      "id": "gemini-3.5-flash-lite",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.3165,
+          "out": 2.6375,
+          "cache_read": 0.03165,
+          "cache_write": 0.3165,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-3.6-flash": {
+      "id": "gemini-3.6-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.79125,
+          "out": 3.95625,
+          "cache_read": 0.079125,
+          "cache_write": 0.79125,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-3.7-flash": {
+      "id": "gemini-3.7-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.79125,
+          "out": 3.95625,
+          "cache_read": 0.079125,
+          "cache_write": 0.79125,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-3.8-flash": {
+      "id": "gemini-3.8-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.79125,
+          "out": 3.95625,
+          "cache_read": 0.079125,
+          "cache_write": 0.79125,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-4-argon": {
+      "id": "gemini-4-argon",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 4.22,
+          "out": 21.1,
+          "cache_read": 0.211,
+          "cache_write": 4.22,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-4-carbon": {
+      "id": "gemini-4-carbon",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 4.22,
+          "out": 21.1,
+          "cache_read": 0.211,
+          "cache_write": 4.22,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-4-hydrogen": {
+      "id": "gemini-4-hydrogen",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.5825,
+          "out": 7.9125,
+          "cache_read": 0.079125,
+          "cache_write": 1.5825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-4-neon": {
+      "id": "gemini-4-neon",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 3.165,
+          "out": 15.825,
+          "cache_read": 0.15825,
+          "cache_write": 3.165,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemini-helium": {
+      "id": "gemini-helium",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.5825,
+          "out": 7.9125,
+          "cache_read": 0.079125,
+          "cache_write": 1.5825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemma-3-12b-it": {
+      "id": "gemma-3-12b-it",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.05275,
+          "out": 0.15825,
+          "cache_read": 0,
+          "cache_write": 0.05275,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemma-3-27b-it": {
+      "id": "gemma-3-27b-it",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.0844,
+          "out": 0.1688,
+          "cache_read": 0,
+          "cache_write": 0.0844,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemma-3-4b-it": {
+      "id": "gemma-3-4b-it",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.0422,
+          "out": 0.0844,
+          "cache_read": 0,
+          "cache_write": 0.0422,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemma-4-26b-a4b-it": {
+      "id": "gemma-4-26b-a4b-it",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.0422,
+          "out": 0.15403,
+          "cache_read": 0.011394,
+          "cache_write": 0.0422,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemma-4-31b-it": {
+      "id": "gemma-4-31b-it",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1266,
+          "out": 0.3587,
+          "cache_read": 0.079125,
+          "cache_write": 0.1266,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemma-4-e2b-it": {
+      "id": "gemma-4-e2b-it",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.0844,
+          "out": 0.422,
+          "cache_read": 0,
+          "cache_write": 0.0844,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gemma-4-e4b-it": {
+      "id": "gemma-4-e4b-it",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1055,
+          "out": 0.211,
+          "cache_read": 0,
+          "cache_write": 0.1055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glimpse": {
+      "id": "glimpse",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.633,
+          "out": 3.165,
+          "cache_read": 0.0633,
+          "cache_write": 0.633,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-4.5-air": {
+      "id": "glm-4.5-air",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.13715,
+          "out": 0.89675,
+          "cache_read": 0.026375,
+          "cache_write": 0.13715,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-4.6": {
+      "id": "glm-4.6",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.58025,
+          "out": 2.321,
+          "cache_read": 0.11605,
+          "cache_write": 0.58025,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-4.7": {
+      "id": "glm-4.7",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.633,
+          "out": 2.321,
+          "cache_read": 0.11605,
+          "cache_write": 0.633,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-4.7-flash": {
+      "id": "glm-4.7-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.063828,
+          "out": 0.422,
+          "cache_read": 0,
+          "cache_write": 0.063828,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-5": {
+      "id": "glm-5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.055,
+          "out": 3.376,
+          "cache_read": 0.211,
+          "cache_write": 1.055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-5.1": {
+      "id": "glm-5.1",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.167358,
+          "out": 3.667708,
+          "cache_read": 0.583679,
+          "cache_write": 1.167358,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-5.2": {
+      "id": "glm-5.2",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.7174,
+          "out": 1.5825,
+          "cache_read": 0.1899,
+          "cache_write": 0.7174,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-5.2-fast": {
+      "id": "glm-5.2-fast",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.2155,
+          "out": 6.963,
+          "cache_read": 0.22155,
+          "cache_write": 2.2155,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-5.3": {
+      "id": "glm-5.3",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1899,
+          "out": 1.477,
+          "cache_read": 0.18779,
+          "cache_write": 0.1899,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-5.3-fast": {
+      "id": "glm-5.3-fast",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.2155,
+          "out": 6.963,
+          "cache_read": 0.41145,
+          "cache_write": 2.2155,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-5.3-flash": {
+      "id": "glm-5.3-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.026375,
+          "out": 0.07385,
+          "cache_read": 0.026375,
+          "cache_write": 0.026375,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-5.3-flashx": {
+      "id": "glm-5.3-flashx",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.39035,
+          "out": 1.31875,
+          "cache_read": 0.079125,
+          "cache_write": 0.39035,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-5.3-flashx-legal": {
+      "id": "glm-5.3-flashx-legal",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.39035,
+          "out": 1.31875,
+          "cache_read": 0.079125,
+          "cache_write": 0.39035,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-5.4": {
+      "id": "glm-5.4",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.477,
+          "out": 4.642,
+          "cache_read": 0.2743,
+          "cache_write": 1.477,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000glm-5v-turbo": {
+      "id": "glm-5v-turbo",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.266,
+          "out": 4.22,
+          "cache_read": 0,
+          "cache_write": 1.266,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-4.1": {
+      "id": "gpt-4.1",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.11,
+          "out": 8.44,
+          "cache_read": 0.5275,
+          "cache_write": 2.11,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-4.1-mini": {
+      "id": "gpt-4.1-mini",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.422,
+          "out": 1.688,
+          "cache_read": 0.1055,
+          "cache_write": 0.422,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-4o": {
+      "id": "gpt-4o",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.6375,
+          "out": 10.55,
+          "cache_read": 1.31875,
+          "cache_write": 2.6375,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-4o-2024-08-06": {
+      "id": "gpt-4o-2024-08-06",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.6375,
+          "out": 10.55,
+          "cache_read": 1.31875,
+          "cache_write": 2.6375,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-4o-2024-11-20": {
+      "id": "gpt-4o-2024-11-20",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.6375,
+          "out": 10.55,
+          "cache_read": 1.31875,
+          "cache_write": 2.6375,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-4o-mini": {
+      "id": "gpt-4o-mini",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.15825,
+          "out": 0.633,
+          "cache_read": 0.079125,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-4o-mini-2024-07-18": {
+      "id": "gpt-4o-mini-2024-07-18",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.15825,
+          "out": 0.633,
+          "cache_read": 0.079125,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-5.1": {
+      "id": "gpt-5.1",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.31875,
+          "out": 10.55,
+          "cache_read": 0.131875,
+          "cache_write": 1.31875,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-5.2": {
+      "id": "gpt-5.2",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.84625,
+          "out": 14.77,
+          "cache_read": 0.184625,
+          "cache_write": 1.84625,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-5.2-pro": {
+      "id": "gpt-5.2-pro",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 22.155,
+          "out": 177.24,
+          "cache_read": 0,
+          "cache_write": 22.155,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-5.3-codex": {
+      "id": "gpt-5.3-codex",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.84625,
+          "out": 14.77,
+          "cache_read": 0.184625,
+          "cache_write": 1.84625,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-5.4": {
+      "id": "gpt-5.4",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.6375,
+          "out": 15.825,
+          "cache_read": 0.26375,
+          "cache_write": 2.6375,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-5.4-mini": {
+      "id": "gpt-5.4-mini",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.79125,
+          "out": 4.7475,
+          "cache_read": 0.079125,
+          "cache_write": 0.79125,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-5.4-nano": {
+      "id": "gpt-5.4-nano",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.211,
+          "out": 1.31875,
+          "cache_read": 0.0211,
+          "cache_write": 0.211,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-5.4-pro": {
+      "id": "gpt-5.4-pro",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 31.65,
+          "out": 189.9,
+          "cache_read": 0,
+          "cache_write": 31.65,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-5.5": {
+      "id": "gpt-5.5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 5.275,
+          "out": 31.65,
+          "cache_read": 0.5275,
+          "cache_write": 5.275,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-5.5-pro": {
+      "id": "gpt-5.5-pro",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 31.65,
+          "out": 189.9,
+          "cache_read": 0,
+          "cache_write": 31.65,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-5.6-luna": {
+      "id": "gpt-5.6-luna",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.211,
+          "out": 1.266,
+          "cache_read": 0.0211,
+          "cache_write": 0.211,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-5.6-sol": {
+      "id": "gpt-5.6-sol",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 5.275,
+          "out": 31.65,
+          "cache_read": 0.5275,
+          "cache_write": 5.275,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-5.6-terra": {
+      "id": "gpt-5.6-terra",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.11,
+          "out": 12.66,
+          "cache_read": 0.211,
+          "cache_write": 2.11,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-6-astra": {
+      "id": "gpt-6-astra",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 10.55,
+          "out": 52.75,
+          "cache_read": 1.055,
+          "cache_write": 10.55,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-6-luna": {
+      "id": "gpt-6-luna",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1055,
+          "out": 0.5275,
+          "cache_read": 0.01055,
+          "cache_write": 0.1055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-6-sol": {
+      "id": "gpt-6-sol",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.11,
+          "out": 10.55,
+          "cache_read": 0.211,
+          "cache_write": 2.11,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-6.1-sol": {
+      "id": "gpt-6.1-sol",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.11,
+          "out": 10.55,
+          "cache_read": 0.1055,
+          "cache_write": 2.11,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-6.1-terra": {
+      "id": "gpt-6.1-terra",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.055,
+          "out": 5.275,
+          "cache_read": 0.05275,
+          "cache_write": 1.055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-6.2-astra": {
+      "id": "gpt-6.2-astra",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 8.44,
+          "out": 42.2,
+          "cache_read": 0.422,
+          "cache_write": 8.44,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-6.2-sol": {
+      "id": "gpt-6.2-sol",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.11,
+          "out": 10.55,
+          "cache_read": 0.1055,
+          "cache_write": 2.11,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-6.3-astra": {
+      "id": "gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 8.44,
+          "out": 42.2,
+          "cache_read": 0.422,
+          "cache_write": 8.44,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-oss-120b": {
+      "id": "gpt-oss-120b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.039035,
+          "out": 0.17935,
+          "cache_read": 0.019518,
+          "cache_write": 0.039035,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-oss-20b": {
+      "id": "gpt-oss-20b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.01,
+          "out": 0.047475,
+          "cache_read": 0.01,
+          "cache_write": 0.01,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000gpt-oss-safeguard-120b": {
+      "id": "gpt-oss-safeguard-120b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.15825,
+          "out": 0.633,
+          "cache_read": 0,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000granite-4.2-8b": {
+      "id": "granite-4.2-8b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.0633,
+          "out": 0.15825,
+          "cache_read": 0.015825,
+          "cache_write": 0.0633,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000grok-4.3": {
+      "id": "grok-4.3",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.31875,
+          "out": 2.6375,
+          "cache_read": 0.211,
+          "cache_write": 1.31875,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000grok-4.5": {
+      "id": "grok-4.5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.11,
+          "out": 6.33,
+          "cache_read": 0.3165,
+          "cache_write": 2.11,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000grok-4.6": {
+      "id": "grok-4.6",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.11,
+          "out": 6.33,
+          "cache_read": 0.5275,
+          "cache_write": 2.11,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000grok-4.7": {
+      "id": "grok-4.7",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.11,
+          "out": 6.33,
+          "cache_read": 0.5275,
+          "cache_write": 2.11,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000hermes-2-pro-llama-3-8b": {
+      "id": "hermes-2-pro-llama-3-8b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.39035,
+          "out": 0.4009,
+          "cache_read": 0.07807,
+          "cache_write": 0.39035,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000hermes-3-llama-3.1-70b": {
+      "id": "hermes-3-llama-3.1-70b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 3.0384,
+          "out": 3.0384,
+          "cache_read": 0,
+          "cache_write": 3.0384,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000hy3": {
+      "id": "hy3",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.13926,
+          "out": 0.55704,
+          "cache_read": 0.034815,
+          "cache_write": 0.13926,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000hy3-preview": {
+      "id": "hy3-preview",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1899,
+          "out": 0.633,
+          "cache_read": 0.0633,
+          "cache_write": 0.1899,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000hy4": {
+      "id": "hy4",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.439935,
+          "out": 1.319278,
+          "cache_read": 0.022155,
+          "cache_write": 0.439935,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000hy4-flash": {
+      "id": "hy4-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.0422,
+          "out": 0.1688,
+          "cache_read": 0.01,
+          "cache_write": 0.0422,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000inkling-2-mini": {
+      "id": "inkling-2-mini",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.03587,
+          "out": 0.142425,
+          "cache_read": 0.01,
+          "cache_write": 0.03587,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000inkling-2-small": {
+      "id": "inkling-2-small",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.3165,
+          "out": 1.055,
+          "cache_read": 0.03165,
+          "cache_write": 0.3165,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000kimi-k2-0905": {
+      "id": "kimi-k2-0905",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.633,
+          "out": 2.6375,
+          "cache_read": 0,
+          "cache_write": 0.633,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000kimi-k2-instruct": {
+      "id": "kimi-k2-instruct",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.60135,
+          "out": 2.4265,
+          "cache_read": 0,
+          "cache_write": 0.60135,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000kimi-k2.5": {
+      "id": "kimi-k2.5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.51695,
+          "out": 2.6375,
+          "cache_read": 0.211,
+          "cache_write": 0.51695,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000kimi-k2.6": {
+      "id": "kimi-k2.6",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.701575,
+          "out": 3.587,
+          "cache_read": 0.0844,
+          "cache_write": 0.701575,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000kimi-k2.7-code": {
+      "id": "kimi-k2.7-code",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.66465,
+          "out": 3.587,
+          "cache_read": 0.15825,
+          "cache_write": 0.66465,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000kimi-k2.7-code-highspeed": {
+      "id": "kimi-k2.7-code-highspeed",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.0045,
+          "out": 8.44,
+          "cache_read": 0.4009,
+          "cache_write": 2.0045,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000kimi-k2.8-preview": {
+      "id": "kimi-k2.8-preview",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.055,
+          "out": 4.22,
+          "cache_read": 0.26375,
+          "cache_write": 1.055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000kimi-k3": {
+      "id": "kimi-k3",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.20045,
+          "out": 8.70375,
+          "cache_read": 0.19201,
+          "cache_write": 0.20045,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000kimi-k3-fast": {
+      "id": "kimi-k3-fast",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 4.7475,
+          "out": 23.7375,
+          "cache_read": 0.47475,
+          "cache_write": 4.7475,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000kimi-k3.1-pro": {
+      "id": "kimi-k3.1-pro",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.199395,
+          "out": 4.1567,
+          "cache_read": 0.1899,
+          "cache_write": 0.199395,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000kimi-k3.1-pro-highspeed": {
+      "id": "kimi-k3.1-pro-highspeed",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 4.22,
+          "out": 21.1,
+          "cache_read": 0.211,
+          "cache_write": 4.22,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000l3-lunaris-8b": {
+      "id": "l3-lunaris-8b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.097588,
+          "out": 0.100225,
+          "cache_read": 0,
+          "cache_write": 0.097588,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000ling-3.0-flash": {
+      "id": "ling-3.0-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.0633,
+          "out": 0.1899,
+          "cache_read": 0.01266,
+          "cache_write": 0.0633,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000ling-3.0-flash-fin": {
+      "id": "ling-3.0-flash-fin",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.079125,
+          "out": 0.2321,
+          "cache_read": 0.015825,
+          "cache_write": 0.079125,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000ling-3.0-flash-sante": {
+      "id": "ling-3.0-flash-sante",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.079125,
+          "out": 0.2321,
+          "cache_read": 0.015825,
+          "cache_write": 0.079125,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000ling-3.0-flash-vl": {
+      "id": "ling-3.0-flash-vl",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.079125,
+          "out": 0.2321,
+          "cache_read": 0.015825,
+          "cache_write": 0.079125,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000ling-3.1-flash": {
+      "id": "ling-3.1-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.3165,
+          "out": 0.9495,
+          "cache_read": 0.0633,
+          "cache_write": 0.3165,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000ling-3.2-flash": {
+      "id": "ling-3.2-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.3165,
+          "out": 0.9495,
+          "cache_read": 0.0633,
+          "cache_write": 0.3165,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000lingsante-3.1-air-vl": {
+      "id": "lingsante-3.1-air-vl",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1266,
+          "out": 0.3798,
+          "cache_read": 0.02532,
+          "cache_write": 0.1266,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000llama-3.1-8b-instruct": {
+      "id": "llama-3.1-8b-instruct",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.15825,
+          "out": 0.47475,
+          "cache_read": 0,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000llama-3.2-3b": {
+      "id": "llama-3.2-3b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.15825,
+          "out": 0.633,
+          "cache_read": 0,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000llama-3.3-70b-instruct": {
+      "id": "llama-3.3-70b-instruct",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.211,
+          "out": 0.5275,
+          "cache_read": 0.1055,
+          "cache_write": 0.211,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000llama-4-maverick": {
+      "id": "llama-4-maverick",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.5275,
+          "out": 1.5825,
+          "cache_read": 0,
+          "cache_write": 0.5275,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000magistral-small-2506": {
+      "id": "magistral-small-2506",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.7385,
+          "out": 1.2238,
+          "cache_read": 0.0422,
+          "cache_write": 0.7385,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000mercury-3": {
+      "id": "mercury-3",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1055,
+          "out": 0.36925,
+          "cache_read": 0.01055,
+          "cache_write": 0.1055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000mimo-v2.6-flash": {
+      "id": "mimo-v2.6-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.11816,
+          "out": 0.23632,
+          "cache_read": 0.01,
+          "cache_write": 0.11816,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000mimo-v2.6-pro": {
+      "id": "mimo-v2.6-pro",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.45365,
+          "out": 0.91785,
+          "cache_read": 0.01,
+          "cache_write": 0.45365,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000mimo-v2.6-pro-ultraspeed": {
+      "id": "mimo-v2.6-pro-ultraspeed",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 4.58925,
+          "out": 9.1785,
+          "cache_read": 0.03798,
+          "cache_write": 4.58925,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000minimax-m2": {
+      "id": "minimax-m2",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.292763,
+          "out": 1.17105,
+          "cache_read": 0,
+          "cache_write": 0.292763,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000minimax-m2.5": {
+      "id": "minimax-m2.5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.311225,
+          "out": 1.266,
+          "cache_read": 0,
+          "cache_write": 0.311225,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000minimax-m2.7": {
+      "id": "minimax-m2.7",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.3165,
+          "out": 1.266,
+          "cache_read": 0.0633,
+          "cache_write": 0.3165,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000minimax-m3": {
+      "id": "minimax-m3",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.28485,
+          "out": 1.1605,
+          "cache_read": 0.0844,
+          "cache_write": 0.28485,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000minimax-m3.1-flash": {
+      "id": "minimax-m3.1-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.15825,
+          "out": 0.633,
+          "cache_read": 0.015825,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000minimax-m4": {
+      "id": "minimax-m4",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.844,
+          "out": 3.2705,
+          "cache_read": 0.05275,
+          "cache_write": 0.844,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000ministral-14b-2512": {
+      "id": "ministral-14b-2512",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.211,
+          "out": 0.211,
+          "cache_read": 0,
+          "cache_write": 0.211,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000ministral-3b-2512": {
+      "id": "ministral-3b-2512",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1055,
+          "out": 0.1055,
+          "cache_read": 0,
+          "cache_write": 0.1055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000ministral-8b-2512": {
+      "id": "ministral-8b-2512",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.15825,
+          "out": 0.15825,
+          "cache_read": 0,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000mistral-5-flash": {
+      "id": "mistral-5-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.22155,
+          "out": 0.633,
+          "cache_read": 0.026375,
+          "cache_write": 0.22155,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000mistral-5-nano": {
+      "id": "mistral-5-nano",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.110775,
+          "out": 0.3165,
+          "cache_read": 0.013188,
+          "cache_write": 0.110775,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000mistral-7b-instruct-v0.3": {
+      "id": "mistral-7b-instruct-v0.3",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.422,
+          "out": 0.844,
+          "cache_read": 0,
+          "cache_write": 0.422,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000mistral-large-4": {
+      "id": "mistral-large-4",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.7385,
+          "out": 2.2155,
+          "cache_read": 0.07385,
+          "cache_write": 0.7385,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000mistral-small-2603": {
+      "id": "mistral-small-2603",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.15825,
+          "out": 0.633,
+          "cache_read": 0,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000mistral-small-3.1-24b-instruct": {
+      "id": "mistral-small-3.1-24b-instruct",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.370305,
+          "out": 0.585525,
+          "cache_read": 0,
+          "cache_write": 0.370305,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000muse-ember": {
+      "id": "muse-ember",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1055,
+          "out": 0.5275,
+          "cache_read": 0.01,
+          "cache_write": 0.1055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000muse-ember-1.1": {
+      "id": "muse-ember-1.1",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.07385,
+          "out": 0.36925,
+          "cache_read": 0.01,
+          "cache_write": 0.07385,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000muse-spark-1.1": {
+      "id": "muse-spark-1.1",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.31875,
+          "out": 4.48375,
+          "cache_read": 0.15825,
+          "cache_write": 1.31875,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000muse-spark-1.2": {
+      "id": "muse-spark-1.2",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.31875,
+          "out": 4.48375,
+          "cache_read": 0.15825,
+          "cache_write": 1.31875,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000muse-spark-1.3": {
+      "id": "muse-spark-1.3",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.31875,
+          "out": 4.48375,
+          "cache_read": 0.15825,
+          "cache_write": 1.31875,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000muse-wonder": {
+      "id": "muse-wonder",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 4.22,
+          "out": 21.1,
+          "cache_read": 0.211,
+          "cache_write": 4.22,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000nemotron-3-super-120b-a12b": {
+      "id": "nemotron-3-super-120b-a12b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.079125,
+          "out": 0.422,
+          "cache_read": 0,
+          "cache_write": 0.079125,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000nemotron-3-ultra-550b-a55b": {
+      "id": "nemotron-3-ultra-550b-a55b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.5275,
+          "out": 2.321,
+          "cache_read": 0.1055,
+          "cache_write": 0.5275,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000nemotron-3.5-lightning": {
+      "id": "nemotron-3.5-lightning",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.043255,
+          "out": 0.151076,
+          "cache_read": 0.021628,
+          "cache_write": 0.043255,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000nemotron-3.5-super-vl": {
+      "id": "nemotron-3.5-super-vl",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1055,
+          "out": 0.422,
+          "cache_read": 0.0844,
+          "cache_write": 0.1055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000nemotron-3.5-super-vl-120b-a12b": {
+      "id": "nemotron-3.5-super-vl-120b-a12b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.211,
+          "out": 0.5275,
+          "cache_read": 0.0422,
+          "cache_write": 0.211,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen-flash": {
+      "id": "qwen-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.05275,
+          "out": 0.422,
+          "cache_read": 0.01,
+          "cache_write": 0.05275,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen-plus": {
+      "id": "qwen-plus",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.422,
+          "out": 4.22,
+          "cache_read": 0.0422,
+          "cache_write": 0.422,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen2.5-72b-instruct": {
+      "id": "qwen2.5-72b-instruct",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.3798,
+          "out": 0.422,
+          "cache_read": 0,
+          "cache_write": 0.3798,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen2.5-7b-instruct": {
+      "id": "qwen2.5-7b-instruct",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.05275,
+          "out": 0.05275,
+          "cache_read": 0,
+          "cache_write": 0.05275,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen2.5-coder-0.5b": {
+      "id": "qwen2.5-coder-0.5b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.0422,
+          "out": 0.0844,
+          "cache_read": 0,
+          "cache_write": 0.0422,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen2.5-coder-32b-instruct": {
+      "id": "qwen2.5-coder-32b-instruct",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.6963,
+          "out": 1.055,
+          "cache_read": 0,
+          "cache_write": 0.6963,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-14b": {
+      "id": "qwen3-14b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.07385,
+          "out": 0.24054,
+          "cache_read": 0,
+          "cache_write": 0.07385,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-235b-a22b-instruct-2507": {
+      "id": "qwen3-235b-a22b-instruct-2507",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.09495,
+          "out": 0.58025,
+          "cache_read": 0,
+          "cache_write": 0.09495,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-30b-a3b": {
+      "id": "qwen3-30b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.100225,
+          "out": 0.300675,
+          "cache_read": 0.050113,
+          "cache_write": 0.100225,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-30b-a3b-instruct-2507": {
+      "id": "qwen3-30b-a3b-instruct-2507",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.09495,
+          "out": 0.3165,
+          "cache_read": 0,
+          "cache_write": 0.09495,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-32b": {
+      "id": "qwen3-32b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.100225,
+          "out": 0.300675,
+          "cache_read": 0.050113,
+          "cache_write": 0.100225,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-8b": {
+      "id": "qwen3-8b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.0633,
+          "out": 0.0633,
+          "cache_read": 0,
+          "cache_write": 0.0633,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-coder-30b-a3b-instruct": {
+      "id": "qwen3-coder-30b-a3b-instruct",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.07385,
+          "out": 0.2954,
+          "cache_read": 0,
+          "cache_write": 0.07385,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-coder-480b-a35b-instruct": {
+      "id": "qwen3-coder-480b-a35b-instruct",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.4009,
+          "out": 1.63525,
+          "cache_read": 0,
+          "cache_write": 0.4009,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-coder-flash": {
+      "id": "qwen3-coder-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.3165,
+          "out": 1.5825,
+          "cache_read": 0.03165,
+          "cache_write": 0.3165,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-coder-next": {
+      "id": "qwen3-coder-next",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1266,
+          "out": 0.844,
+          "cache_read": 0.07385,
+          "cache_write": 0.1266,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-next-80b-a3b-instruct": {
+      "id": "qwen3-next-80b-a3b-instruct",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.09495,
+          "out": 1.1605,
+          "cache_read": 0,
+          "cache_write": 0.09495,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-vl-235b-a22b-instruct": {
+      "id": "qwen3-vl-235b-a22b-instruct",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.211,
+          "out": 0.9284,
+          "cache_read": 0.11605,
+          "cache_write": 0.211,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-vl-30b-a3b-instruct": {
+      "id": "qwen3-vl-30b-a3b-instruct",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.15825,
+          "out": 0.5275,
+          "cache_read": 0,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-vl-8b-instruct": {
+      "id": "qwen3-vl-8b-instruct",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1899,
+          "out": 0.7174,
+          "cache_read": 0,
+          "cache_write": 0.1899,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3-vl-plus": {
+      "id": "qwen3-vl-plus",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.211,
+          "out": 1.055,
+          "cache_read": 0.0211,
+          "cache_write": 0.211,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.5-122b-a10b": {
+      "id": "qwen3.5-122b-a10b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.2321,
+          "out": 2.1944,
+          "cache_read": 0,
+          "cache_write": 0.2321,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.5-27b": {
+      "id": "qwen3.5-27b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.26375,
+          "out": 2.11,
+          "cache_read": 0,
+          "cache_write": 0.26375,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.5-2b": {
+      "id": "qwen3.5-2b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.0844,
+          "out": 0.422,
+          "cache_read": 0,
+          "cache_write": 0.0844,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.5-35b-a3b": {
+      "id": "qwen3.5-35b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1477,
+          "out": 1.055,
+          "cache_read": 0.05275,
+          "cache_write": 0.1477,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.5-397b-a17b": {
+      "id": "qwen3.5-397b-a17b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.47475,
+          "out": 3.165,
+          "cache_read": 0.2321,
+          "cache_write": 0.47475,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.5-4b": {
+      "id": "qwen3.5-4b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1055,
+          "out": 0.211,
+          "cache_read": 0,
+          "cache_write": 0.1055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.5-9b": {
+      "id": "qwen3.5-9b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.0422,
+          "out": 0.068575,
+          "cache_read": 0.0211,
+          "cache_write": 0.0422,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.5-flash": {
+      "id": "qwen3.5-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1055,
+          "out": 0.422,
+          "cache_read": 0,
+          "cache_write": 0.1055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.5-plus": {
+      "id": "qwen3.5-plus",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.422,
+          "out": 2.532,
+          "cache_read": 0.0422,
+          "cache_write": 0.422,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.6-27b": {
+      "id": "qwen3.6-27b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.15825,
+          "out": 1.42425,
+          "cache_read": 0.079125,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.6-35b-a3b": {
+      "id": "qwen3.6-35b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.047475,
+          "out": 0.3165,
+          "cache_read": 0.015825,
+          "cache_write": 0.047475,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.6-flash": {
+      "id": "qwen3.6-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.26375,
+          "out": 1.5825,
+          "cache_read": 0.026375,
+          "cache_write": 0.26375,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.6-plus": {
+      "id": "qwen3.6-plus",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.342875,
+          "out": 2.05725,
+          "cache_read": 0.034288,
+          "cache_write": 0.342875,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.7-flash": {
+      "id": "qwen3.7-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.03165,
+          "out": 0.13715,
+          "cache_read": 0.01,
+          "cache_write": 0.03165,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.7-max": {
+      "id": "qwen3.7-max",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.6375,
+          "out": 7.9125,
+          "cache_read": 0.5275,
+          "cache_write": 2.6375,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.7-plus": {
+      "id": "qwen3.7-plus",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.422,
+          "out": 1.688,
+          "cache_read": 0.0844,
+          "cache_write": 0.422,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.8-2.4t-a95b": {
+      "id": "qwen3.8-2.4t-a95b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.055,
+          "out": 4.22,
+          "cache_read": 0,
+          "cache_write": 1.055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.8-27b": {
+      "id": "qwen3.8-27b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.047475,
+          "out": 0.3376,
+          "cache_read": 0.015825,
+          "cache_write": 0.047475,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.8-flash": {
+      "id": "qwen3.8-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.119215,
+          "out": 0.40301,
+          "cache_read": 0.014876,
+          "cache_write": 0.119215,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.8-flash-next": {
+      "id": "qwen3.8-flash-next",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.15825,
+          "out": 0.5275,
+          "cache_read": 0,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen3.8-max": {
+      "id": "qwen3.8-max",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.477,
+          "out": 4.431,
+          "cache_read": 0.184625,
+          "cache_write": 1.477,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen4-35b-a3b": {
+      "id": "qwen4-35b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.03798,
+          "out": 0.2321,
+          "cache_read": 0.01,
+          "cache_write": 0.03798,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwen4-max": {
+      "id": "qwen4-max",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.490715,
+          "out": 4.4732,
+          "cache_read": 0.074905,
+          "cache_write": 1.490715,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000qwq-32b": {
+      "id": "qwq-32b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 2.8696,
+          "out": 5.064,
+          "cache_read": 0,
+          "cache_write": 2.8696,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000relace-search": {
+      "id": "relace-search",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.055,
+          "out": 3.165,
+          "cache_read": 0,
+          "cache_write": 1.055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000step-3.5-flash": {
+      "id": "step-3.5-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1055,
+          "out": 0.3165,
+          "cache_read": 0.0211,
+          "cache_write": 0.1055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000step-3.5-flash-2603": {
+      "id": "step-3.5-flash-2603",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.1055,
+          "out": 0.3165,
+          "cache_read": 0.0211,
+          "cache_write": 0.1055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000step-3.7-flash": {
+      "id": "step-3.7-flash",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.211,
+          "out": 1.21325,
+          "cache_read": 0.0422,
+          "cache_write": 0.211,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000step-5": {
+      "id": "step-5",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.055,
+          "out": 2.8485,
+          "cache_read": 0.1055,
+          "cache_write": 1.055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000step-5-preview": {
+      "id": "step-5-preview",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 1.055,
+          "out": 2.8485,
+          "cache_read": 0.1055,
+          "cache_write": 1.055,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000unslopnemo-12b": {
+      "id": "unslopnemo-12b",
+      "rates": [
+        {
+          "from": "2026-12-21",
+          "in": 0.229463,
+          "out": 0.261113,
+          "cache_read": 0,
+          "cache_write": 0.229463,
+          "source": "trustedrouter"
         }
       ]
     },
