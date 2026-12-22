@@ -105,25 +105,27 @@ func (c *Codebuff) Scan(ctx context.Context, emit func(model.Turn)) error {
 			if err != nil {
 				continue
 			}
+			var paths []string
 			for _, chat := range entries {
 				if !chat.IsDir() {
 					continue
 				}
-				if ctx.Err() != nil {
-					return ctx.Err()
-				}
-				dir := filepath.Join(chats, chat.Name())
-				for _, turn := range scanCodebuffChat(root, project.Name(), dir) {
-					emit(turn)
-				}
+				paths = append(paths, filepath.Join(chats, chat.Name(), "chat-messages.json"))
 			}
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			scanErr = errors.Join(scanErr, mapFiles(ctx, paths, func(path string) []model.Turn {
+				return scanCodebuffChat(root, project.Name(), path)
+			}, emit))
 		}
 	}
 	return scanErr
 }
 
-func scanCodebuffChat(root, fallbackProject, dir string) []model.Turn {
-	raw, err := os.ReadFile(filepath.Join(dir, "chat-messages.json"))
+func scanCodebuffChat(root, fallbackProject, path string) []model.Turn {
+	dir := filepath.Dir(path)
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil
 	}

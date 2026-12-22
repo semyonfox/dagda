@@ -87,7 +87,7 @@ func scanLegacyClineTasks(ctx context.Context, roots []string, agent model.Agent
 		var paths []string
 		for _, entry := range entries {
 			if entry.IsDir() {
-				paths = append(paths, filepath.Join(root, "tasks", entry.Name()))
+				paths = append(paths, filepath.Join(root, "tasks", entry.Name(), "ui_messages.json"))
 			}
 		}
 		panicked = errors.Join(panicked, mapFiles(ctx, paths, func(path string) []model.Turn {
@@ -102,8 +102,9 @@ var (
 	clineWorkspace = lazyRegexp(`Current Workspace Directory \(([^)]+)\)`)
 )
 
-func scanLegacyClineTask(taskDir string, agent model.Agent, rooSemantics bool) []model.Turn {
-	raw, err := os.ReadFile(filepath.Join(taskDir, "ui_messages.json"))
+func scanLegacyClineTask(path string, agent model.Agent, rooSemantics bool) []model.Turn {
+	taskDir := filepath.Dir(path)
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil
 	}

@@ -3,6 +3,7 @@ package ingest
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"math"
 	"os"
 	"path/filepath"
@@ -24,25 +25,25 @@ func NewKiro() *Kiro {
 func (k *Kiro) Agent() model.Agent { return model.Agent("kiro") }
 func (k *Kiro) Roots() []string    { return append([]string(nil), k.roots...) }
 func (k *Kiro) Scan(ctx context.Context, emit func(model.Turn)) error {
+	var scanErr error
 	for _, root := range k.roots {
 		entries, err := os.ReadDir(root)
 		if err != nil {
 			return err
 		}
+		var paths []string
 		for _, entry := range entries {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
 			if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
 				continue
 			}
-			turns := scanKiroCLIMetadata(filepath.Join(root, entry.Name()))
-			for _, turn := range turns {
-				emit(turn)
-			}
+			paths = append(paths, filepath.Join(root, entry.Name()))
 		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		scanErr = errors.Join(scanErr, mapFiles(ctx, paths, scanKiroCLIMetadata, emit))
 	}
-	return nil
+	return scanErr
 }
 
 type kiroCLIMeta struct {
