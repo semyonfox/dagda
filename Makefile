@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := build
-.PHONY: build hooks test check comments comment-baseline run packages release publish
+.PHONY: build hooks test check format comments comment-baseline run packages release publish
 
 # static like the release builds: a cgo binary pays for the dynamic loader on
 # every run, which shows on statusline
@@ -14,8 +14,12 @@ hooks:
 test:
 	cd engine && go test ./...
 
-check: comments
+check: format comments
 	cd engine && go vet ./...
+
+format:
+	@out=$$(gofmt -l engine) || exit 1; \
+	[ -z "$$out" ] || { echo "$$out"; echo "not gofmt formatted, run 'gofmt -w engine'"; exit 1; } >&2
 
 comments:
 	cd engine && go run ./scripts/commentcheck
