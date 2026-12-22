@@ -100,8 +100,8 @@
 7	engine/internal/otlp/otlp.go
 2	engine/internal/otlp/otlp_test.go
 2	engine/internal/plans/payments.go
-3	engine/internal/plans/plans.go
-7	engine/internal/plans/plans_test.go
+5	engine/internal/plans/plans.go
+8	engine/internal/plans/plans_test.go
 4	engine/internal/planstore/planstore.go
 2	engine/internal/pricing/codec.go
 2	engine/internal/pricing/date.go
@@ -120,7 +120,7 @@
 5	engine/internal/report/project_resolve_test.go
 3	engine/internal/report/project_test.go
 10	engine/internal/report/remote.go
-32	engine/internal/report/report.go
+34	engine/internal/report/report.go
 10	engine/internal/report/report_test.go
 21	engine/internal/report/turns.go
 7	engine/internal/report/turns_test.go

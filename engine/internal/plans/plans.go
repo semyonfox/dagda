@@ -102,8 +102,10 @@ func subLabel(s Subscription) string {
 
 func (c Config) Empty() bool { return len(c.Subscriptions) == 0 }
 
-func (c Config) ChargesFor(from, to time.Time, agents []string) ([]Charge, error) {
-	if c.Empty() || from.IsZero() || to.IsZero() || to.Before(from) {
+// ChargesFor prorates each subscription over the days from through to, both
+// YYYY-MM-DD
+func (c Config) ChargesFor(from, to string, agents []string) ([]Charge, error) {
+	if c.Empty() || from == "" || to == "" {
 		return nil, nil
 	}
 	var out []Charge
@@ -118,27 +120,15 @@ func (c Config) ChargesFor(from, to time.Time, agents []string) ([]Charge, error
 		}
 		start, end := from, to
 		if s.From != "" {
-			d, err := time.ParseInLocation("2006-01-02", s.From, time.Local)
-			if err != nil {
-				return nil, fmt.Errorf("subscription %s: %w", subLabel(s), err)
-			}
-			if d.After(start) {
-				start = d
-			}
+			start = max(start, s.From)
 		}
 		if s.Until != "" {
-			d, err := time.ParseInLocation("2006-01-02", s.Until, time.Local)
-			if err != nil {
-				return nil, fmt.Errorf("subscription %s: %w", subLabel(s), err)
-			}
-			if d.Before(end) {
-				end = d
-			}
+			end = min(end, s.Until)
 		}
-		if end.Before(start) {
-			continue
+		usd, days, err := prorate(s.MonthlyUSD, start, end)
+		if err != nil {
+			return nil, fmt.Errorf("subscription %s: %w", subLabel(s), err)
 		}
-		usd, days := prorate(s.MonthlyUSD, start, end)
 		if usd <= 0 {
 			continue
 		}
@@ -151,9 +141,15 @@ func (c Config) ChargesFor(from, to time.Time, agents []string) ([]Charge, error
 	return out, nil
 }
 
-func prorate(monthly float64, from, to time.Time) (float64, int) {
-	d := time.Date(from.Year(), from.Month(), from.Day(), 0, 0, 0, 0, time.Local)
-	last := time.Date(to.Year(), to.Month(), to.Day(), 0, 0, 0, 0, time.Local)
+func prorate(monthly float64, from, to string) (float64, int, error) {
+	d, err := time.Parse("2006-01-02", from)
+	if err != nil {
+		return 0, 0, err
+	}
+	last, err := time.Parse("2006-01-02", to)
+	if err != nil {
+		return 0, 0, err
+	}
 	var total float64
 	var days int
 	for !d.After(last) {
@@ -161,11 +157,11 @@ func prorate(monthly float64, from, to time.Time) (float64, int) {
 		days++
 		d = d.AddDate(0, 0, 1)
 	}
-	return total, days
+	return total, days, nil
 }
 
 func daysInMonth(t time.Time) int {
-	return time.Date(t.Year(), t.Month()+1, 0, 0, 0, 0, 0, time.Local).Day()
+	return time.Date(t.Year(), t.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day()
 }
 
 func Total(charges []Charge) float64 {

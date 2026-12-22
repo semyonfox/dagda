@@ -10,14 +10,6 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
-func day(s string) time.Time {
-	t, err := time.ParseInLocation("2006-01-02", s, time.Local)
-	if err != nil {
-		panic(err)
-	}
-	return t
-}
-
 func cfg() Config {
 	return Config{Subscriptions: []Subscription{
 		{Agent: "codex", Name: "ChatGPT", MonthlyUSD: 100},
@@ -34,7 +26,7 @@ func near(t *testing.T, got, want float64) {
 
 func mustCharges(t *testing.T, c Config, from, to string, agents []string) []Charge {
 	t.Helper()
-	got, err := c.ChargesFor(day(from), day(to), agents)
+	got, err := c.ChargesFor(from, to, agents)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,16 +60,23 @@ func TestWindowAcrossMonths(t *testing.T) {
 	near(t, Total(c), 120*2/31.0+120*2/31.0)
 }
 
-func TestDaysInMonthIgnoresDST(t *testing.T) {
-	loc, err := time.LoadLocation("Europe/Dublin")
+func TestChargesCountEveryDayWhenMidnightIsSkipped(t *testing.T) {
+	loc, err := time.LoadLocation("America/Santiago")
 	if err != nil {
 		t.Fatal(err)
 	}
 	old := time.Local
 	time.Local = loc
 	t.Cleanup(func() { time.Local = old })
-	if got := daysInMonth(day("2026-03-15")); got != 31 {
-		t.Errorf("March has %d days, want 31", got)
+	// clocks go from 23:59 on the 5th to 01:00 on the 6th
+	c := Config{Subscriptions: []Subscription{{Agent: "claude", MonthlyUSD: 30}}}
+	for _, window := range [][2]string{{"2026-09-05", "2026-09-06"}, {"2026-09-06", "2026-09-07"}} {
+		got := mustCharges(t, c, window[0], window[1], nil)
+		if len(got) != 1 || got[0].Days != 2 {
+			t.Errorf("%v charged %+v, want 2 days", window, got)
+			continue
+		}
+		near(t, got[0].USD, 2)
 	}
 }
 
@@ -159,7 +158,7 @@ func TestSubscriptionRejectsBrokenBounds(t *testing.T) {
 	}
 
 	cfg := Config{Subscriptions: []Subscription{{Agent: "codex", Name: "ChatGPT", MonthlyUSD: 3100, From: "2026-02-31"}}}
-	if _, err := cfg.ChargesFor(day("2026-08-01"), day("2026-08-31"), nil); err == nil {
+	if _, err := cfg.ChargesFor("2026-08-01", "2026-08-31", nil); err == nil {
 		t.Fatal("an impossible from date was ignored and August was billed")
 	}
 }
