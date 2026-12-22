@@ -126,6 +126,7 @@ func (o *OpenClaw) Scan(ctx context.Context, emit func(model.Turn)) error {
 					scanErr = errors.Join(scanErr, err)
 				}
 			}
+			var paths []string
 			walkErr := filepath.WalkDir(filepath.Join(base, "sessions"), func(path string, e os.DirEntry, err error) error {
 				if err != nil {
 					if !errors.Is(err, os.ErrNotExist) {
@@ -139,9 +140,7 @@ func (o *OpenClaw) Scan(ctx context.Context, emit func(model.Turn)) error {
 				if e.IsDir() || !strings.Contains(e.Name(), ".jsonl") || strings.HasSuffix(e.Name(), ".lock") {
 					return nil
 				}
-				for _, turn := range scanOpenClawFile(path, agent.Name()) {
-					emit(turn)
-				}
+				paths = append(paths, path)
 				return nil
 			})
 			if walkErr != nil {
@@ -150,6 +149,9 @@ func (o *OpenClaw) Scan(ctx context.Context, emit func(model.Turn)) error {
 				}
 				scanErr = errors.Join(scanErr, walkErr)
 			}
+			scanErr = errors.Join(scanErr, mapFiles(ctx, paths, func(path string) []model.Turn {
+				return scanOpenClawFile(path, agent.Name())
+			}, emit))
 		}
 	}
 	return scanErr

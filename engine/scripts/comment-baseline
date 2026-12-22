@@ -82,6 +82,7 @@
 1	engine/internal/ingest/openclaw.go
 4	engine/internal/ingest/opencode.go
 3	engine/internal/ingest/opencode_test.go
+2	engine/internal/ingest/parallel.go
 4	engine/internal/ingest/plan.go
 4	engine/internal/ingest/quickdesk.go
 4	engine/internal/ingest/records.go
@@ -124,6 +125,7 @@
 10	engine/internal/report/report_test.go
 21	engine/internal/report/turns.go
 7	engine/internal/report/turns_test.go
+1	engine/internal/source_files_test.go
 11	engine/internal/statusline/statusline.go
 3	engine/internal/statusline/statusline_test.go
 3	engine/internal/testhome/testhome.go

@@ -54,7 +54,7 @@ func (b *IBMBob) Scan(ctx context.Context, emit func(model.Turn)) error {
 		var paths []string
 		for _, e := range entries {
 			if e.IsDir() {
-				paths = append(paths, filepath.Join(root, "tasks", e.Name()))
+				paths = append(paths, filepath.Join(root, "tasks", e.Name(), "ui_messages.json"))
 			}
 		}
 		panicked = errors.Join(panicked, mapFiles(ctx, paths, scanIBMBobTask, emit))
@@ -62,8 +62,9 @@ func (b *IBMBob) Scan(ctx context.Context, emit func(model.Turn)) error {
 	return errors.Join(firstErr, panicked)
 }
 
-func scanIBMBobTask(taskDir string) []model.Turn {
-	raw, err := os.ReadFile(filepath.Join(taskDir, "ui_messages.json"))
+func scanIBMBobTask(path string) []model.Turn {
+	taskDir := filepath.Dir(path)
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil
 	}
