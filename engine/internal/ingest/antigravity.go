@@ -499,7 +499,7 @@ func parseAntigravityUsage(data []byte) (antigravityUsage, bool) {
 	if !valid || usage.IsZero() {
 		return antigravityUsage{}, false
 	}
-	usage.ContextTokens = usage.Input + usage.CacheRead + usage.CacheWrite
+	usage.ContextTokens = usage.PromptTokens()
 
 	modelID, _, ok := antigravityProtoVarint(fields, 1)
 	if !ok {

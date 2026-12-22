@@ -96,7 +96,7 @@ func scanOpenClaudeFile(path string) []model.Turn {
 		if !ok || usage.IsZero() {
 			continue
 		}
-		usage.ContextTokens = usage.Input + usage.CacheRead + usage.CacheWrite
+		usage.ContextTokens = usage.PromptTokens()
 		index++
 		session := cmp.Or(r.SessionID, fallbackSession)
 		modelID := cmp.Or(r.Message.ActualModel, r.Message.ActualModelLower, r.ActualModel, r.ActualModelLower, r.Message.Model)

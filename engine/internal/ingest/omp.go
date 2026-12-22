@@ -120,7 +120,7 @@ func (o *OMP) scanFile(path string) []model.Turn {
 		if !ok || u.IsZero() {
 			continue
 		}
-		u.ContextTokens = u.Input + u.CacheRead + u.CacheWrite
+		u.ContextTokens = u.PromptTokens()
 		index++
 		modelID = cmp.Or(modelID, currentModel)
 		provider = cmp.Or(provider, currentProvider)

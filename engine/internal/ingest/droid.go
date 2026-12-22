@@ -106,7 +106,7 @@ func (d *Droid) scanFile(path string) []model.Turn {
 	}
 	u := components
 	u.Output += u.Reasoning
-	u.ContextTokens = u.Input + u.CacheRead + u.CacheWrite
+	u.ContextTokens = u.PromptTokens()
 	u, ok = u.SanitizeAggregate()
 	if !ok {
 		return nil

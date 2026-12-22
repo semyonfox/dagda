@@ -111,7 +111,7 @@ func (c *Cursor) Scan(ctx context.Context, emit func(model.Turn)) error {
 		reason := ""
 		if in+cw+cr+out == total {
 			u = bucketed
-			u.ContextTokens = in + cw + cr
+			u.ContextTokens = u.PromptTokens()
 		} else {
 			u = unclassified
 			reason = "Cursor CSV token columns do not reconcile with Total Tokens"

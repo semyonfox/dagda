@@ -60,6 +60,12 @@ func (u Usage) Total() int64 {
 	return addInt(n, u.Unclassified)
 }
 
+// PromptTokens is the prompt size the long-context tier reads. A corrupt
+// negative bucket counts as zero, so it can't pull the prompt under the tier.
+func (u Usage) PromptTokens() int64 {
+	return addInt(addInt(max(u.Input, 0), max(u.CacheRead, 0)), max(u.CacheWrite, 0))
+}
+
 // addInt saturates so a wrapped token total cannot look like a small bill.
 func addInt(a, b int64) int64 {
 	if b > 0 && a > math.MaxInt64-b {

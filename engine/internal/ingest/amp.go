@@ -152,7 +152,7 @@ func scanAmpThread(path string) []model.Turn {
 			continue
 		}
 		if !bare {
-			usage.ContextTokens = usage.Input + usage.CacheRead + usage.CacheWrite
+			usage.ContextTokens = usage.PromptTokens()
 		}
 		messageID := ampID(m.MessageID)
 		key := identityKey("amp-message", threadID, cmp.Or(messageID, "index:"+strconv.Itoa(i)))
