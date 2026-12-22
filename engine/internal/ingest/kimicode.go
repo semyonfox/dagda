@@ -132,7 +132,7 @@ func scanKimiCodeWire(path string, emit func(model.Turn)) error {
 				request = nil
 				continue
 			}
-			usage.ContextTokens = usage.Input + usage.CacheRead + usage.CacheWrite
+			usage.ContextTokens = usage.PromptTokens()
 			if usage.ContextTokens > model.MaxPerCallTokens {
 				request = nil
 				continue

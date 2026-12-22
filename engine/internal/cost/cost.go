@@ -65,17 +65,7 @@ func Of(t model.Turn, tbl *pricing.Table) Cost {
 	// whole prompt: fresh input plus everything served from cache.
 	ctx := u.ContextTokens
 	if ctx <= 0 {
-		fresh, read, write := u.Input, u.CacheRead, u.CacheWrite
-		if fresh < 0 {
-			fresh = 0
-		}
-		if read < 0 {
-			read = 0
-		}
-		if write < 0 {
-			write = 0
-		}
-		ctx = fresh + read + write
+		ctx = u.PromptTokens()
 	}
 	if t.Aggregate {
 		// A session total is not a prompt size. Use base rates for this

@@ -202,7 +202,7 @@ func normalizeOpenDesignUsage(u *openDesignUsage) (model.Usage, bool) {
 	}
 	usage := model.Usage{Input: net, Output: out + thinking, CacheRead: cacheRead, CacheWrite: cacheWrite, Reasoning: thinking}
 	if u.AnthropicRead != nil || u.AnthropicWrite != nil {
-		usage.ContextTokens = input + cacheRead + cacheWrite
+		usage.ContextTokens = usage.PromptTokens()
 	} else {
 		usage.ContextTokens = input
 	}

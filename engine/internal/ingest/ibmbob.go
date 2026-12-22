@@ -89,7 +89,8 @@ func scanIBMBobTask(taskDir string) []model.Turn {
 			continue
 		}
 		// Bob keeps only the last configured model, so retain measured tokens and leave the aggregate unpriced
-		u := model.Usage{Input: metrics.TokensIn, Output: metrics.TokensOut, CacheRead: metrics.CacheReads, CacheWrite: metrics.CacheWrites, ContextTokens: metrics.TokensIn + metrics.CacheReads + metrics.CacheWrites}
+		u := model.Usage{Input: metrics.TokensIn, Output: metrics.TokensOut, CacheRead: metrics.CacheReads, CacheWrite: metrics.CacheWrites}
+		u.ContextTokens = u.PromptTokens()
 		u, ok := u.Sanitize()
 		if !ok || u.IsZero() {
 			continue

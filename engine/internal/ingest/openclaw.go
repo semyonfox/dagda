@@ -209,7 +209,7 @@ func parseOpenClawEvent(raw []byte, state *openClawState) (model.Turn, bool) {
 	if !ok || u.IsZero() {
 		return model.Turn{}, false
 	}
-	u.ContextTokens = u.Input + u.CacheRead + u.CacheWrite
+	u.ContextTokens = u.PromptTokens()
 	state.index++
 	modelID := cmp.Or(r.Message.Model, state.modelID)
 	provider := cmp.Or(r.Message.Provider, state.provider)
