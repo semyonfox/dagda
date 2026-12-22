@@ -126,6 +126,14 @@
           "cache_read": 0.125,
           "cache_write": 1.25,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.625,
+          "out": 1.25,
+          "cache_read": 0.0625,
+          "cache_write": 0.625,
+          "source": "venice"
         }
       ]
     },
@@ -139,6 +147,14 @@
           "cache_read": 0.125,
           "cache_write": 1.25,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.625,
+          "out": 1.25,
+          "cache_read": 0.0625,
+          "cache_write": 0.625,
+          "source": "venice"
         }
       ]
     },
@@ -151,6 +167,14 @@
           "out": 5,
           "cache_read": 0.3,
           "cache_write": 3,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.5,
+          "out": 2.5,
+          "cache_read": 0.15,
+          "cache_write": 1.5,
           "source": "venice"
         }
       ]
@@ -335,6 +359,14 @@
           "cache_read": 0.9375,
           "cache_write": 3.75,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.875,
+          "out": 3.75,
+          "cache_read": 0.46875,
+          "cache_write": 1.875,
+          "source": "venice"
         }
       ]
     },
@@ -347,6 +379,14 @@
           "out": 1.75,
           "cache_read": 0.225,
           "cache_write": 0.875,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.4375,
+          "out": 0.875,
+          "cache_read": 0.1125,
+          "cache_write": 0.4375,
           "source": "venice"
         }
       ]
@@ -361,6 +401,14 @@
           "cache_read": 0.9375,
           "cache_write": 3.75,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.875,
+          "out": 3.75,
+          "cache_read": 0.46875,
+          "cache_write": 1.875,
+          "source": "venice"
         }
       ]
     },
@@ -373,6 +421,14 @@
           "out": 1.75,
           "cache_read": 0.225,
           "cache_write": 0.875,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.4375,
+          "out": 0.875,
+          "cache_read": 0.1125,
+          "cache_write": 0.4375,
           "source": "venice"
         }
       ]
@@ -5087,6 +5143,20 @@
       ],
       "first_party": true
     },
+    "claude-opus-5-6@eu": {
+      "id": "claude-opus-5-6@eu",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4.4,
+          "out": 22,
+          "cache_read": 0.22,
+          "cache_write": 5.5,
+          "cache_write_1h": 8.8,
+          "source": "requesty"
+        }
+      ]
+    },
     "claude-opus-5-fast": {
       "id": "claude-opus-5-fast",
       "rates": [
@@ -6237,6 +6307,20 @@
         }
       ],
       "first_party": true
+    },
+    "claude-sonnet-5-6@eu": {
+      "id": "claude-sonnet-5-6@eu",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 2.2,
+          "out": 11,
+          "cache_read": 0.11,
+          "cache_write": 2.75,
+          "cache_write_1h": 4.4,
+          "source": "requesty"
+        }
+      ]
     },
     "claude-sonnet-5-free": {
       "id": "claude-sonnet-5-free",
@@ -10492,6 +10576,14 @@
           "cache_read": 0.00825,
           "cache_write": 0.33,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.165,
+          "out": 0.66,
+          "cache_read": 0.004125,
+          "cache_write": 0.165,
+          "source": "venice"
         }
       ]
     },
@@ -10642,6 +10734,14 @@
           "out": 1.32,
           "cache_read": 0.00825,
           "cache_write": 0.33,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.165,
+          "out": 0.66,
+          "cache_read": 0.004125,
+          "cache_write": 0.165,
           "source": "venice"
         }
       ]
@@ -14449,6 +14549,19 @@
           "out": 3.36,
           "cache_read": 0.14,
           "cache_write": 0.0024,
+          "source": "ofox"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.48,
+          "out": 2.4,
+          "cache_read": 0.096,
+          "cache_write": 0.0024,
+          "tier_threshold": 32000,
+          "tier_in": 0.72,
+          "tier_out": 3.6,
+          "tier_cache_read": 0.144,
+          "tier_cache_write": 0.72,
           "source": "ofox"
         }
       ]
@@ -22166,6 +22279,14 @@
           "cache_read": 0.033,
           "cache_write": 0.165,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.0825,
+          "out": 0.275,
+          "cache_read": 0.0165,
+          "cache_write": 0.0825,
+          "source": "venice"
         }
       ]
     },
@@ -24148,6 +24269,14 @@
           "out": 0.5,
           "cache_read": 0.03,
           "cache_write": 0.15,
+          "source": "fireworks-ai"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.375,
+          "out": 1.25,
+          "cache_read": 0.075,
+          "cache_write": 0.375,
           "source": "fireworks-ai"
         }
       ]
@@ -33368,6 +33497,19 @@
         }
       ]
     },
+    "k3.2-flash": {
+      "id": "k3.2-flash",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "kimi-code-plan-cn"
+        }
+      ]
+    },
     "kat-coder-air-v2.5": {
       "id": "kat-coder-air-v2.5",
       "rates": [
@@ -39401,10 +39543,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.25,
-          "out": 0.8,
-          "cache_read": 0.05,
-          "cache_write": 0.25,
+          "in": 0.14,
+          "out": 0.28,
+          "cache_read": 0.003,
+          "cache_write": 0.14,
           "source": "huggingface"
         }
       ]
@@ -41338,6 +41480,19 @@
           "cache_read": 0,
           "cache_write": 0.153,
           "source": "cortecs"
+        }
+      ]
+    },
+    "mistral-7b-instruct-v0.2-lora": {
+      "id": "mistral-7b-instruct-v0.2-lora",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0,
+          "out": 0.0001,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "cloudflare-workers-ai"
         }
       ]
     },
@@ -46959,6 +47114,14 @@
           "cache_read": 0.2,
           "cache_write": 2,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1,
+          "out": 5,
+          "cache_read": 0.1,
+          "cache_write": 1,
+          "source": "venice"
         }
       ]
     },
@@ -46971,6 +47134,14 @@
           "out": 0.4,
           "cache_read": 0.035,
           "cache_write": 0.07,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.035,
+          "out": 0.2,
+          "cache_read": 0.0175,
+          "cache_write": 0.035,
           "source": "venice"
         }
       ]
@@ -49904,6 +50075,14 @@
           "cache_read": 0,
           "cache_write": 0.06,
           "source": "cloudflare-workers-ai"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.0011,
+          "out": 0.0011,
+          "cache_read": 0,
+          "cache_write": 0.0011,
+          "source": "cloudflare-workers-ai"
         }
       ]
     },
@@ -50256,6 +50435,19 @@
           "tier_cache_read": 0.0625,
           "tier_cache_write": 0.78,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.3125,
+          "out": 1.875,
+          "cache_read": 0.03125,
+          "cache_write": 0.39,
+          "tier_threshold": 256000,
+          "tier_in": 1.25,
+          "tier_out": 3.75,
+          "tier_cache_read": 0.03125,
+          "tier_cache_write": 0.39,
+          "source": "venice"
         }
       ]
     },
@@ -50320,6 +50512,14 @@
           "out": 3.2,
           "cache_read": 0,
           "cache_write": 0.45,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.225,
+          "out": 1.6,
+          "cache_read": 0,
+          "cache_write": 0.225,
           "source": "venice"
         }
       ]
@@ -60887,6 +61087,14 @@
           "cache_read": 0,
           "cache_write": 0.2,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.1,
+          "out": 0.45,
+          "cache_read": 0,
+          "cache_write": 0.1,
+          "source": "venice"
         }
       ]
     },
@@ -60899,6 +61107,14 @@
           "out": 2,
           "cache_read": 0,
           "cache_write": 0.5,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.25,
+          "out": 1,
+          "cache_read": 0,
+          "cache_write": 0.25,
           "source": "venice"
         }
       ]
@@ -65450,6 +65666,20 @@
         }
       ]
     },
+    "abacus\u0000claude-opus-5-6": {
+      "id": "claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "abacus"
+        }
+      ]
+    },
     "abacus\u0000claude-sonnet-4-20250514": {
       "id": "claude-sonnet-4-20250514",
       "rates": [
@@ -65520,6 +65750,20 @@
       "rates": [
         {
           "from": "2026-12-17",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000claude-sonnet-5-6": {
+      "id": "claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
@@ -94054,6 +94298,20 @@
         }
       ]
     },
+    "cloudflare-ai-gateway\u0000claude-opus-5.6": {
+      "id": "claude-opus-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "cloudflare-ai-gateway"
+        }
+      ]
+    },
     "cloudflare-ai-gateway\u0000claude-sonnet-4.5": {
       "id": "claude-sonnet-4.5",
       "rates": [
@@ -94110,6 +94368,20 @@
         },
         {
           "from": "2026-10-31",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "cloudflare-ai-gateway"
+        }
+      ]
+    },
+    "cloudflare-ai-gateway\u0000claude-sonnet-5.6": {
+      "id": "claude-sonnet-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
@@ -95751,6 +96023,19 @@
         }
       ]
     },
+    "cloudflare-workers-ai\u0000mistral-7b-instruct-v0.2-lora": {
+      "id": "mistral-7b-instruct-v0.2-lora",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0,
+          "out": 0.0001,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "cloudflare-workers-ai"
+        }
+      ]
+    },
     "cloudflare-workers-ai\u0000mistral-small-3.1-24b-instruct": {
       "id": "mistral-small-3.1-24b-instruct",
       "rates": [
@@ -95786,6 +96071,14 @@
           "out": 0.24,
           "cache_read": 0,
           "cache_write": 0.06,
+          "source": "cloudflare-workers-ai"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.0011,
+          "out": 0.0011,
+          "cache_read": 0,
+          "cache_write": 0.0011,
           "source": "cloudflare-workers-ai"
         }
       ]
@@ -97565,6 +97858,20 @@
         }
       ]
     },
+    "concentrate\u0000claude-opus-5-6": {
+      "id": "claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "concentrate"
+        }
+      ]
+    },
     "concentrate\u0000claude-sonnet-4-5": {
       "id": "claude-sonnet-4-5",
       "rates": [
@@ -97612,6 +97919,20 @@
       "rates": [
         {
           "from": "2026-11-23",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "concentrate"
+        }
+      ]
+    },
+    "concentrate\u0000claude-sonnet-5-6": {
+      "id": "claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
@@ -100828,6 +101149,14 @@
           "cache_read": 0.06,
           "cache_write": 0.24,
           "source": "cortecs"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.255,
+          "out": 0.306,
+          "cache_read": 0.064,
+          "cache_write": 0.255,
+          "source": "cortecs"
         }
       ]
     },
@@ -101621,14 +101950,6 @@
           "cache_read": 0.153,
           "cache_write": 0.51,
           "source": "cortecs"
-        },
-        {
-          "from": "2026-12-20",
-          "in": 0.51,
-          "out": 2.04,
-          "cache_read": 0.153,
-          "cache_write": 0.51,
-          "source": "cortecs"
         }
       ]
     },
@@ -101671,14 +101992,6 @@
           "from": "2026-12-19",
           "in": 0.102,
           "out": 0.356,
-          "cache_read": 0.018,
-          "cache_write": 0.102,
-          "source": "cortecs"
-        },
-        {
-          "from": "2026-12-20",
-          "in": 0.102,
-          "out": 0.358,
           "cache_read": 0.018,
           "cache_write": 0.102,
           "source": "cortecs"
@@ -102612,6 +102925,14 @@
           "from": "2026-12-20",
           "in": 0.642,
           "out": 3.57,
+          "cache_read": 0.153,
+          "cache_write": 0.642,
+          "source": "cortecs"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.642,
+          "out": 3.569,
           "cache_read": 0.153,
           "cache_write": 0.642,
           "source": "cortecs"
@@ -112105,6 +112426,20 @@
         }
       ]
     },
+    "edenai\u0000claude-opus-5-6": {
+      "id": "claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "edenai"
+        }
+      ]
+    },
     "edenai\u0000claude-opus-5.5": {
       "id": "claude-opus-5.5",
       "rates": [
@@ -112198,6 +112533,20 @@
         },
         {
           "from": "2026-10-08",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "edenai"
+        }
+      ]
+    },
+    "edenai\u0000claude-sonnet-5-6": {
+      "id": "claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
@@ -116096,6 +116445,14 @@
           "cache_read": 0.285,
           "cache_write": 2.85,
           "source": "edenai"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 2.312713,
+          "out": 11.563565,
+          "cache_read": 0.256968,
+          "cache_write": 2.312713,
+          "source": "edenai"
         }
       ]
     },
@@ -116922,6 +117279,14 @@
           "out": 0.3,
           "cache_read": 0.0075,
           "cache_write": 0.075,
+          "source": "edenai"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.135,
+          "out": 0.54,
+          "cache_read": 0.015,
+          "cache_write": 0.135,
           "source": "edenai"
         }
       ]
@@ -118488,6 +118853,19 @@
           "out": 0.14,
           "cache_read": 0,
           "cache_write": 0.07,
+          "source": "edenai"
+        }
+      ]
+    },
+    "edenai\u0000phonellm-mini-alpha-2": {
+      "id": "phonellm-mini-alpha-2",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.0011,
+          "out": 0.0011,
+          "cache_read": 0,
+          "cache_write": 0.0011,
           "source": "edenai"
         }
       ]
@@ -125156,6 +125534,14 @@
           "cache_read": 0.03,
           "cache_write": 0.15,
           "source": "fireworks-ai"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.375,
+          "out": 1.25,
+          "cache_read": 0.075,
+          "cache_write": 0.375,
+          "source": "fireworks-ai"
         }
       ]
     },
@@ -126098,6 +126484,19 @@
           "out": 1.5,
           "cache_read": 0.25,
           "cache_write": 0.5,
+          "source": "friendli"
+        }
+      ]
+    },
+    "friendli\u0000deepseek-v4.1-flash-1214": {
+      "id": "deepseek-v4.1-flash-1214",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.25,
+          "out": 1,
+          "cache_read": 0.005,
+          "cache_write": 0.25,
           "source": "friendli"
         }
       ]
@@ -127263,6 +127662,20 @@
         }
       ]
     },
+    "github-copilot\u0000claude-opus-5.6": {
+      "id": "claude-opus-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "github-copilot"
+        }
+      ]
+    },
     "github-copilot\u0000claude-sonnet-4": {
       "id": "claude-sonnet-4",
       "rates": [
@@ -127333,6 +127746,20 @@
         },
         {
           "from": "2026-10-08",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "github-copilot"
+        }
+      ]
+    },
+    "github-copilot\u0000claude-sonnet-5.6": {
+      "id": "claude-sonnet-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
@@ -134267,10 +134694,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.82655,
-          "out": 1.544,
+          "in": 0.888188,
+          "out": 1.5082,
           "cache_read": 0.2,
-          "cache_write": 0.82655,
+          "cache_write": 0.888188,
           "source": "huggingface"
         }
       ]
@@ -134449,6 +134876,14 @@
           "cache_read": 0,
           "cache_write": 0.2,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.1,
+          "out": 0.45,
+          "cache_read": 0,
+          "cache_write": 0.1,
+          "source": "huggingface"
         }
       ]
     },
@@ -134517,6 +134952,14 @@
           "out": 2.7,
           "cache_read": 0.0297,
           "cache_write": 0.9,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.878,
+          "out": 2.668,
+          "cache_read": 0.03,
+          "cache_write": 0.878,
           "source": "huggingface"
         }
       ]
@@ -135990,10 +136433,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.25,
-          "out": 0.8,
-          "cache_read": 0.05,
-          "cache_write": 0.25,
+          "in": 0.14,
+          "out": 0.28,
+          "cache_read": 0.003,
+          "cache_write": 0.14,
           "source": "huggingface"
         }
       ]
@@ -137120,10 +137563,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.073,
-          "out": 0.108,
-          "cache_read": 0.066,
-          "cache_write": 0.073,
+          "in": 0.085,
+          "out": 0.125,
+          "cache_read": 0.0765,
+          "cache_write": 0.085,
           "source": "huggingface"
         }
       ]
@@ -139839,6 +140282,14 @@
           "cache_read": 0.006,
           "cache_write": 0,
           "source": "inceptron"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.3,
+          "out": 0.8,
+          "cache_read": 0.003,
+          "cache_write": 0,
+          "source": "inceptron"
         }
       ]
     },
@@ -139848,6 +140299,14 @@
         {
           "from": "2026-12-18",
           "in": 0.15,
+          "out": 0.5,
+          "cache_read": 0.003,
+          "cache_write": 0,
+          "source": "inceptron"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.12,
           "out": 0.5,
           "cache_read": 0.003,
           "cache_write": 0,
@@ -140174,6 +140633,14 @@
           "cache_read": 0.11,
           "cache_write": 0,
           "source": "inceptron"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.6,
+          "out": 1.98,
+          "cache_read": 0.1,
+          "cache_write": 0,
+          "source": "inceptron"
         }
       ]
     },
@@ -140409,6 +140876,14 @@
           "in": 0.16,
           "out": 0.5,
           "cache_read": 0.04,
+          "cache_write": 0,
+          "source": "inceptron"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.16,
+          "out": 0.5,
+          "cache_read": 0.05,
           "cache_write": 0,
           "source": "inceptron"
         }
@@ -140692,6 +141167,14 @@
         {
           "from": "2026-12-18",
           "in": 0.7125,
+          "out": 3.41,
+          "cache_read": 0.15,
+          "cache_write": 0,
+          "source": "inceptron"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.5814,
           "out": 3.41,
           "cache_read": 0.15,
           "cache_write": 0,
@@ -148622,6 +149105,20 @@
         }
       ]
     },
+    "kilo\u0000claude-opus-5.6": {
+      "id": "claude-opus-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "kilo"
+        }
+      ]
+    },
     "kilo\u0000claude-sonnet": {
       "id": "claude-sonnet",
       "rates": [
@@ -151242,6 +151739,14 @@
           "cache_read": 0,
           "cache_write": 0.2,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.1,
+          "out": 0.45,
+          "cache_read": 0,
+          "cache_write": 0.1,
+          "source": "kilo"
         }
       ]
     },
@@ -152580,14 +153085,6 @@
           "out": 0.05,
           "cache_read": 0.02,
           "cache_write": 0.04,
-          "source": "kilo"
-        },
-        {
-          "from": "2026-12-21",
-          "in": 0.05,
-          "out": 0.1,
-          "cache_read": 0,
-          "cache_write": 0.05,
           "source": "kilo"
         }
       ]
@@ -158430,6 +158927,14 @@
           "cache_read": 0.025,
           "cache_write": 0.22,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.05,
+          "out": 0.08,
+          "cache_read": 0.025,
+          "cache_write": 0.05,
+          "source": "kilo"
         }
       ]
     },
@@ -158477,6 +158982,14 @@
           "cache_read": 0.295,
           "cache_write": 0.72,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.59,
+          "out": 0.79,
+          "cache_read": 0.295,
+          "cache_write": 0.59,
+          "source": "kilo"
         }
       ]
     },
@@ -158520,6 +159033,14 @@
           "in": 0.24,
           "out": 0.97,
           "cache_read": 0.17,
+          "cache_write": 0.24,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.24,
+          "out": 0.97,
+          "cache_read": 0,
           "cache_write": 0.24,
           "source": "kilo"
         }
@@ -162386,22 +162907,6 @@
           "cache_read": 0.0765,
           "cache_write": 0.085,
           "source": "kilo"
-        },
-        {
-          "from": "2026-12-21",
-          "in": 0.075,
-          "out": 0.11,
-          "cache_read": 0.067,
-          "cache_write": 0.075,
-          "source": "kilo"
-        },
-        {
-          "from": "2026-12-22",
-          "in": 0.081,
-          "out": 0.119,
-          "cache_read": 0.073,
-          "cache_write": 0.081,
-          "source": "kilo"
         }
       ]
     },
@@ -164246,6 +164751,19 @@
         }
       ]
     },
+    "kimi-code-plan-cn\u0000k3.2-flash": {
+      "id": "k3.2-flash",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "kimi-code-plan-cn"
+        }
+      ]
+    },
     "kimi-code-plan-cn\u0000kimi-for-coding": {
       "id": "kimi-for-coding",
       "rates": [
@@ -164316,6 +164834,19 @@
       "rates": [
         {
           "from": "2026-10-24",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "kimi-code-plan-global"
+        }
+      ]
+    },
+    "kimi-code-plan-global\u0000k3.2-flash": {
+      "id": "k3.2-flash",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 0,
           "out": 0,
           "cache_read": 0,
@@ -166004,6 +166535,20 @@
         }
       ]
     },
+    "llmgateway\u0000claude-opus-5-6": {
+      "id": "claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "llmgateway"
+        }
+      ]
+    },
     "llmgateway\u0000claude-sonnet-4-5": {
       "id": "claude-sonnet-4-5",
       "rates": [
@@ -166074,6 +166619,20 @@
         },
         {
           "from": "2026-10-11",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "llmgateway"
+        }
+      ]
+    },
+    "llmgateway\u0000claude-sonnet-5-6": {
+      "id": "claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
@@ -170958,6 +171517,20 @@
         }
       ]
     },
+    "llmgateway-providers\u0000claude-opus-5-6": {
+      "id": "claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "llmgateway-providers"
+        }
+      ]
+    },
     "llmgateway-providers\u0000claude-sonnet-4-5": {
       "id": "claude-sonnet-4-5",
       "rates": [
@@ -171028,6 +171601,20 @@
         },
         {
           "from": "2026-10-11",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "llmgateway-providers"
+        }
+      ]
+    },
+    "llmgateway-providers\u0000claude-sonnet-5-6": {
+      "id": "claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
@@ -177926,6 +178513,20 @@
         }
       ]
     },
+    "merge-gateway\u0000claude-opus-5-6": {
+      "id": "claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "merge-gateway"
+        }
+      ]
+    },
     "merge-gateway\u0000claude-sonnet-4-20250514": {
       "id": "claude-sonnet-4-20250514",
       "rates": [
@@ -178014,6 +178615,20 @@
         },
         {
           "from": "2026-10-09",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "merge-gateway"
+        }
+      ]
+    },
+    "merge-gateway\u0000claude-sonnet-5-6": {
+      "id": "claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
@@ -184580,6 +185195,19 @@
         }
       ]
     },
+    "munito\u0000deepseek-v4.1-flash-1017-abliterated": {
+      "id": "deepseek-v4.1-flash-1017-abliterated",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.3,
+          "out": 1,
+          "cache_read": 0.02,
+          "cache_write": 0.3,
+          "source": "munito"
+        }
+      ]
+    },
     "munito\u0000deepseek-v4.1-flash-1214": {
       "id": "deepseek-v4.1-flash-1214",
       "rates": [
@@ -184718,6 +185346,19 @@
           "in": 0.3,
           "out": 1.2,
           "cache_read": 0.006,
+          "cache_write": 0.3,
+          "source": "munito-eu"
+        }
+      ]
+    },
+    "munito-eu\u0000deepseek-v4.1-flash-1017-abliterated": {
+      "id": "deepseek-v4.1-flash-1017-abliterated",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.3,
+          "out": 1,
+          "cache_read": 0.02,
           "cache_write": 0.3,
           "source": "munito-eu"
         }
@@ -186129,6 +186770,20 @@
       "rates": [
         {
           "from": "2026-09-23",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "nano-gpt"
+        }
+      ]
+    },
+    "nano-gpt\u0000claude-opus-5.6": {
+      "id": "claude-opus-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 4,
           "out": 20,
           "cache_read": 0.2,
@@ -201714,6 +202369,20 @@
         }
       ]
     },
+    "nearai\u0000claude-opus-5-6": {
+      "id": "claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "nearai"
+        }
+      ]
+    },
     "nearai\u0000claude-sonnet-4-5": {
       "id": "claude-sonnet-4-5",
       "rates": [
@@ -201770,6 +202439,20 @@
       "rates": [
         {
           "from": "2026-10-12",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "nearai"
+        }
+      ]
+    },
+    "nearai\u0000claude-sonnet-5-6": {
+      "id": "claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
@@ -210507,6 +211190,19 @@
           "out": 3.36,
           "cache_read": 0.14,
           "cache_write": 0.0024,
+          "source": "ofox"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.48,
+          "out": 2.4,
+          "cache_read": 0.096,
+          "cache_write": 0.0024,
+          "tier_threshold": 32000,
+          "tier_in": 0.72,
+          "tier_out": 3.6,
+          "tier_cache_read": 0.144,
+          "tier_cache_write": 0.72,
           "source": "ofox"
         }
       ]
@@ -219816,6 +220512,14 @@
           "cache_read": 0.0165,
           "cache_write": 0.034,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.034,
+          "out": 0.46,
+          "cache_read": 0.009,
+          "cache_write": 0.034,
+          "source": "openrouter"
         }
       ]
     },
@@ -221604,10 +222308,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.79613,
-          "out": 1.5652,
+          "in": 0.888188,
+          "out": 1.5082,
           "cache_read": 0.2,
-          "cache_write": 0.79613,
+          "cache_write": 0.888188,
           "source": "openrouter"
         }
       ]
@@ -222338,6 +223042,14 @@
           "cache_read": 0.0165,
           "cache_write": 0.034,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.034,
+          "out": 0.46,
+          "cache_read": 0.009,
+          "cache_write": 0.034,
+          "source": "openrouter"
         }
       ]
     },
@@ -222392,6 +223104,14 @@
           "out": 0.9,
           "cache_read": 0,
           "cache_write": 0.2,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.1,
+          "out": 0.45,
+          "cache_read": 0,
+          "cache_write": 0.1,
           "source": "openrouter"
         }
       ]
@@ -223406,6 +224126,14 @@
           "cache_read": 0,
           "cache_write": 0.05,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.04,
+          "out": 0.05,
+          "cache_read": 0.02,
+          "cache_write": 0.04,
+          "source": "openrouter"
         }
       ]
     },
@@ -223574,10 +224302,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.06375,
-          "out": 0.19125,
-          "cache_read": 0.031875,
-          "cache_write": 0.06375,
+          "in": 0.075,
+          "out": 0.225,
+          "cache_read": 0.0375,
+          "cache_write": 0.075,
           "source": "openrouter"
         }
       ]
@@ -225153,6 +225881,14 @@
           "cache_read": 0.041,
           "cache_write": 0.042,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.11,
+          "out": 0.6,
+          "cache_read": 0.02,
+          "cache_write": 0.11,
+          "source": "openrouter"
         }
       ]
     },
@@ -225613,6 +226349,14 @@
           "out": 0.184,
           "cache_read": 0.041,
           "cache_write": 0.042,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.11,
+          "out": 0.6,
+          "cache_read": 0.02,
+          "cache_write": 0.11,
           "source": "openrouter"
         }
       ]
@@ -226864,14 +227608,6 @@
           "out": 0.36,
           "cache_read": 0,
           "cache_write": 0.09,
-          "source": "openrouter"
-        },
-        {
-          "from": "2026-12-19",
-          "in": 0.037,
-          "out": 0.17,
-          "cache_read": 0.0185,
-          "cache_write": 0.037,
           "source": "openrouter"
         }
       ]
@@ -233140,22 +233876,6 @@
           "out": 0.125,
           "cache_read": 0.0765,
           "cache_write": 0.085,
-          "source": "openrouter"
-        },
-        {
-          "from": "2026-12-21",
-          "in": 0.075,
-          "out": 0.11,
-          "cache_read": 0.067,
-          "cache_write": 0.075,
-          "source": "openrouter"
-        },
-        {
-          "from": "2026-12-22",
-          "in": 0.073,
-          "out": 0.108,
-          "cache_read": 0.066,
-          "cache_write": 0.073,
           "source": "openrouter"
         }
       ]
@@ -248164,6 +248884,34 @@
         }
       ]
     },
+    "requesty\u0000claude-opus-5-6": {
+      "id": "claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "requesty"
+        }
+      ]
+    },
+    "requesty\u0000claude-opus-5-6@eu": {
+      "id": "claude-opus-5-6@eu",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4.4,
+          "out": 22,
+          "cache_read": 0.22,
+          "cache_write": 5.5,
+          "cache_write_1h": 8.8,
+          "source": "requesty"
+        }
+      ]
+    },
     "requesty\u0000claude-opus-5@apac": {
       "id": "claude-opus-5@apac",
       "rates": [
@@ -248527,6 +249275,34 @@
       "rates": [
         {
           "from": "2026-11-28",
+          "in": 2.2,
+          "out": 11,
+          "cache_read": 0.11,
+          "cache_write": 2.75,
+          "cache_write_1h": 4.4,
+          "source": "requesty"
+        }
+      ]
+    },
+    "requesty\u0000claude-sonnet-5-6": {
+      "id": "claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "requesty"
+        }
+      ]
+    },
+    "requesty\u0000claude-sonnet-5-6@eu": {
+      "id": "claude-sonnet-5-6@eu",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2.2,
           "out": 11,
           "cache_read": 0.11,
@@ -252955,10 +253731,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.83669,
-          "out": 1.544,
+          "in": 0.888188,
+          "out": 1.5082,
           "cache_read": 0,
-          "cache_write": 0.83669,
+          "cache_write": 0.888188,
           "source": "respan"
         }
       ]
@@ -256098,6 +256874,14 @@
           "cache_read": 0.012978,
           "cache_write": 0.40788,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.358028,
+          "out": 1.074084,
+          "cache_read": 0.0113918,
+          "cache_write": 0.358028,
+          "source": "saygm"
         }
       ]
     },
@@ -256689,6 +257473,19 @@
           "tier_cache_read": 0.2575,
           "tier_cache_write": 2.575,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 2.266,
+          "out": 13.596,
+          "cache_read": 0.2266,
+          "cache_write": 2.266,
+          "tier_threshold": 272000,
+          "tier_in": 4.532,
+          "tier_out": 20.394,
+          "tier_cache_read": 0.4532,
+          "tier_cache_write": 4.532,
+          "source": "saygm"
         }
       ]
     },
@@ -256718,6 +257515,14 @@
           "cache_read": 0.038625,
           "cache_write": 0.38625,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.6798,
+          "out": 4.0788,
+          "cache_read": 0.06798,
+          "cache_write": 0.6798,
+          "source": "saygm"
         }
       ]
     },
@@ -256746,6 +257551,14 @@
           "out": 0.64375,
           "cache_read": 0.0103,
           "cache_write": 0.103,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.18128,
+          "out": 1.133,
+          "cache_read": 0.018128,
+          "cache_write": 0.18128,
           "source": "saygm"
         }
       ]
@@ -256816,6 +257629,19 @@
           "tier_out": 23.175,
           "tier_cache_read": 0.515,
           "tier_cache_write": 5.15,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 4.532,
+          "out": 27.192,
+          "cache_read": 0.4532,
+          "cache_write": 4.532,
+          "tier_threshold": 272000,
+          "tier_in": 9.064,
+          "tier_out": 40.788,
+          "tier_cache_read": 0.9064,
+          "tier_cache_write": 9.064,
           "source": "saygm"
         }
       ]
@@ -256894,6 +257720,18 @@
           "tier_out": 233.604,
           "tier_cache_write": 51.912,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 27.192,
+          "out": 163.152,
+          "cache_read": 0,
+          "cache_write": 27.192,
+          "tier_threshold": 272000,
+          "tier_in": 54.384,
+          "tier_out": 244.728,
+          "tier_cache_write": 54.384,
+          "source": "saygm"
         }
       ]
     },
@@ -256937,6 +257775,19 @@
           "tier_out": 0.927,
           "tier_cache_read": 0.0206,
           "tier_cache_write": 0.2575,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.18128,
+          "out": 1.08768,
+          "cache_read": 0.018128,
+          "cache_write": 0.2266,
+          "tier_threshold": 272000,
+          "tier_in": 0.36256,
+          "tier_out": 1.63152,
+          "tier_cache_read": 0.036256,
+          "tier_cache_write": 0.4532,
           "source": "saygm"
         }
       ]
@@ -257021,6 +257872,19 @@
           "tier_cache_read": 0.8652,
           "tier_cache_write": 10.815,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 4.532,
+          "out": 27.192,
+          "cache_read": 0.4532,
+          "cache_write": 5.665,
+          "tier_threshold": 272000,
+          "tier_in": 9.064,
+          "tier_out": 40.788,
+          "tier_cache_read": 0.9064,
+          "tier_cache_write": 11.33,
+          "source": "saygm"
         }
       ]
     },
@@ -257103,6 +257967,19 @@
           "tier_out": 15.5736,
           "tier_cache_read": 0.34608,
           "tier_cache_write": 4.326,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.8128,
+          "out": 10.8768,
+          "cache_read": 0.18128,
+          "cache_write": 2.266,
+          "tier_threshold": 272000,
+          "tier_in": 3.6256,
+          "tier_out": 16.3152,
+          "tier_cache_read": 0.36256,
+          "tier_cache_write": 4.532,
           "source": "saygm"
         }
       ]
@@ -257187,6 +258064,19 @@
           "tier_cache_read": 1.7304,
           "tier_cache_write": 21.63,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 9.064,
+          "out": 45.32,
+          "cache_read": 0.9064,
+          "cache_write": 11.33,
+          "tier_threshold": 272000,
+          "tier_in": 18.128,
+          "tier_out": 67.98,
+          "tier_cache_read": 1.8128,
+          "tier_cache_write": 22.66,
+          "source": "saygm"
         }
       ]
     },
@@ -257269,6 +258159,19 @@
           "tier_out": 0.6489,
           "tier_cache_read": 0.017304,
           "tier_cache_write": 0.2163,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.09064,
+          "out": 0.4532,
+          "cache_read": 0.009064,
+          "cache_write": 0.1133,
+          "tier_threshold": 272000,
+          "tier_in": 0.18128,
+          "tier_out": 0.6798,
+          "tier_cache_read": 0.018128,
+          "tier_cache_write": 0.2266,
           "source": "saygm"
         }
       ]
@@ -257353,6 +258256,19 @@
           "tier_cache_read": 0.34608,
           "tier_cache_write": 4.326,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.8128,
+          "out": 9.064,
+          "cache_read": 0.18128,
+          "cache_write": 2.266,
+          "tier_threshold": 272000,
+          "tier_in": 3.6256,
+          "tier_out": 13.596,
+          "tier_cache_read": 0.36256,
+          "tier_cache_write": 4.532,
+          "source": "saygm"
         }
       ]
     },
@@ -257436,6 +258352,19 @@
           "tier_cache_read": 0.17304,
           "tier_cache_write": 4.326,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.8128,
+          "out": 9.064,
+          "cache_read": 0.09064,
+          "cache_write": 2.266,
+          "tier_threshold": 272000,
+          "tier_in": 3.6256,
+          "tier_out": 13.596,
+          "tier_cache_read": 0.18128,
+          "tier_cache_write": 4.532,
+          "source": "saygm"
         }
       ]
     },
@@ -257506,6 +258435,19 @@
           "tier_cache_read": 0.0515,
           "tier_cache_write": 1.2875,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.9064,
+          "out": 4.532,
+          "cache_read": 0.04532,
+          "cache_write": 1.133,
+          "tier_threshold": 272000,
+          "tier_in": 1.8128,
+          "tier_out": 6.798,
+          "tier_cache_read": 0.09064,
+          "tier_cache_write": 2.266,
+          "source": "saygm"
         }
       ]
     },
@@ -257562,6 +258504,19 @@
           "tier_out": 30.9,
           "tier_cache_read": 0.412,
           "tier_cache_write": 10.3,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 7.2512,
+          "out": 36.256,
+          "cache_read": 0.36256,
+          "cache_write": 9.064,
+          "tier_threshold": 272000,
+          "tier_in": 14.5024,
+          "tier_out": 54.384,
+          "tier_cache_read": 0.72512,
+          "tier_cache_write": 18.128,
           "source": "saygm"
         }
       ]
@@ -257620,6 +258575,19 @@
           "tier_cache_read": 0.103,
           "tier_cache_write": 2.575,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.8128,
+          "out": 9.064,
+          "cache_read": 0.09064,
+          "cache_write": 2.266,
+          "tier_threshold": 272000,
+          "tier_in": 3.6256,
+          "tier_out": 13.596,
+          "tier_cache_read": 0.18128,
+          "tier_cache_write": 4.532,
+          "source": "saygm"
         }
       ]
     },
@@ -257637,6 +258605,19 @@
           "tier_out": 49.44,
           "tier_cache_read": 0.6592,
           "tier_cache_write": 16.48,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 7.2512,
+          "out": 36.256,
+          "cache_read": 0.36256,
+          "cache_write": 9.064,
+          "tier_threshold": 272000,
+          "tier_in": 14.5024,
+          "tier_out": 54.384,
+          "tier_cache_read": 0.72512,
+          "tier_cache_write": 18.128,
           "source": "saygm"
         }
       ]
@@ -257828,6 +258809,14 @@
           "out": 2.3793,
           "cache_read": 0.031724,
           "cache_write": 0.31724,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.19469472,
+          "out": 1.4602104,
+          "cache_read": 0.019469472,
+          "cache_write": 0.19469472,
           "source": "saygm"
         }
       ]
@@ -269757,6 +270746,20 @@
         }
       ]
     },
+    "trustedrouter\u0000claude-opus-5.6": {
+      "id": "claude-opus-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4.22,
+          "out": 21.1,
+          "cache_read": 0.211,
+          "cache_write": 5.2749999999999995,
+          "cache_write_1h": 8.44,
+          "source": "trustedrouter"
+        }
+      ]
+    },
     "trustedrouter\u0000claude-sonnet-4.6": {
       "id": "claude-sonnet-4.6",
       "rates": [
@@ -269790,6 +270793,20 @@
       "rates": [
         {
           "from": "2026-12-21",
+          "in": 2.11,
+          "out": 10.55,
+          "cache_read": 0.1055,
+          "cache_write": 2.6374999999999997,
+          "cache_write_1h": 4.22,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000claude-sonnet-5.6": {
+      "id": "claude-sonnet-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2.11,
           "out": 10.55,
           "cache_read": 0.1055,
@@ -270441,6 +271458,14 @@
           "cache_read": 0.079125,
           "cache_write": 0.1266,
           "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.1055,
+          "out": 0.3587,
+          "cache_read": 0.1055,
+          "cache_write": 0.1055,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -270570,6 +271595,14 @@
           "out": 1.5825,
           "cache_read": 0.1899,
           "cache_write": 0.7174,
+          "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.6541,
+          "out": 1.5825,
+          "cache_read": 0.1477,
+          "cache_write": 0.6541,
           "source": "trustedrouter"
         }
       ]
@@ -271052,6 +272085,14 @@
           "cache_read": 0.019518,
           "cache_write": 0.039035,
           "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.03165,
+          "out": 0.17935,
+          "cache_read": 0.03165,
+          "cache_write": 0.03165,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -271299,6 +272340,14 @@
           "cache_read": 0.0844,
           "cache_write": 0.701575,
           "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.68575,
+          "out": 3.587,
+          "cache_read": 0.15825,
+          "cache_write": 0.68575,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -271311,6 +272360,14 @@
           "out": 3.587,
           "cache_read": 0.15825,
           "cache_write": 0.66465,
+          "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.633,
+          "out": 3.165,
+          "cache_read": 0.1266,
+          "cache_write": 0.633,
           "source": "trustedrouter"
         }
       ]
@@ -271507,6 +272564,14 @@
           "cache_read": 0,
           "cache_write": 0.15825,
           "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.15825,
+          "out": 0.2321,
+          "cache_read": 0,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -271662,6 +272727,14 @@
           "out": 1.1605,
           "cache_read": 0.0844,
           "cache_write": 0.28485,
+          "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.24265,
+          "out": 1.0128,
+          "cache_read": 0.05275,
+          "cache_write": 0.24265,
           "source": "trustedrouter"
         }
       ]
@@ -271949,6 +273022,14 @@
           "cache_read": 0.0422,
           "cache_write": 0.211,
           "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.15825,
+          "out": 0.49585,
+          "cache_read": 0.0211,
+          "cache_write": 0.15825,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -272095,10 +273176,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.10761,
-          "out": 0.520115,
-          "cache_read": 0,
-          "cache_write": 0.10761,
+          "in": 0.100225,
+          "out": 0.300675,
+          "cache_read": 0.050113,
+          "cache_write": 0.100225,
           "source": "trustedrouter"
         }
       ]
@@ -274260,6 +275341,14 @@
           "cache_read": 0.125,
           "cache_write": 1.25,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.625,
+          "out": 1.25,
+          "cache_read": 0.0625,
+          "cache_write": 0.625,
+          "source": "venice"
         }
       ]
     },
@@ -274272,6 +275361,14 @@
           "out": 2.5,
           "cache_read": 0.125,
           "cache_write": 1.25,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.625,
+          "out": 1.25,
+          "cache_read": 0.0625,
+          "cache_write": 0.625,
           "source": "venice"
         }
       ]
@@ -274286,6 +275383,14 @@
           "cache_read": 0.3,
           "cache_write": 3,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.5,
+          "out": 2.5,
+          "cache_read": 0.15,
+          "cache_write": 1.5,
+          "source": "venice"
         }
       ]
     },
@@ -274298,6 +275403,14 @@
           "out": 7.5,
           "cache_read": 0.9375,
           "cache_write": 3.75,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.875,
+          "out": 3.75,
+          "cache_read": 0.46875,
+          "cache_write": 1.875,
           "source": "venice"
         }
       ]
@@ -274312,6 +275425,14 @@
           "cache_read": 0.225,
           "cache_write": 0.875,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.4375,
+          "out": 0.875,
+          "cache_read": 0.1125,
+          "cache_write": 0.4375,
+          "source": "venice"
         }
       ]
     },
@@ -274325,6 +275446,14 @@
           "cache_read": 0.9375,
           "cache_write": 3.75,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.875,
+          "out": 3.75,
+          "cache_read": 0.46875,
+          "cache_write": 1.875,
+          "source": "venice"
         }
       ]
     },
@@ -274337,6 +275466,14 @@
           "out": 1.75,
           "cache_read": 0.225,
           "cache_write": 0.875,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.4375,
+          "out": 0.875,
+          "cache_read": 0.1125,
+          "cache_write": 0.4375,
           "source": "venice"
         }
       ]
@@ -274904,6 +276041,14 @@
           "cache_read": 0.00825,
           "cache_write": 0.33,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.165,
+          "out": 0.66,
+          "cache_read": 0.004125,
+          "cache_write": 0.165,
+          "source": "venice"
         }
       ]
     },
@@ -274929,6 +276074,14 @@
           "out": 1.32,
           "cache_read": 0.00825,
           "cache_write": 0.33,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.165,
+          "out": 0.66,
+          "cache_read": 0.004125,
+          "cache_write": 0.165,
           "source": "venice"
         }
       ]
@@ -275205,6 +276358,14 @@
           "out": 0.55,
           "cache_read": 0.033,
           "cache_write": 0.165,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.0825,
+          "out": 0.275,
+          "cache_read": 0.0165,
+          "cache_write": 0.0825,
           "source": "venice"
         }
       ]
@@ -275901,6 +277062,14 @@
           "cache_read": 0.2,
           "cache_write": 2,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1,
+          "out": 5,
+          "cache_read": 0.1,
+          "cache_write": 1,
+          "source": "venice"
         }
       ]
     },
@@ -275913,6 +277082,14 @@
           "out": 0.4,
           "cache_read": 0.035,
           "cache_write": 0.07,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.035,
+          "out": 0.2,
+          "cache_read": 0.0175,
+          "cache_write": 0.035,
           "source": "venice"
         }
       ]
@@ -276769,6 +277946,19 @@
           "tier_cache_read": 0.0625,
           "tier_cache_write": 0.78,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.3125,
+          "out": 1.875,
+          "cache_read": 0.03125,
+          "cache_write": 0.39,
+          "tier_threshold": 256000,
+          "tier_in": 1.25,
+          "tier_out": 3.75,
+          "tier_cache_read": 0.03125,
+          "tier_cache_write": 0.39,
+          "source": "venice"
         }
       ]
     },
@@ -276833,6 +278023,14 @@
           "out": 3.2,
           "cache_read": 0,
           "cache_write": 0.45,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.225,
+          "out": 1.6,
+          "cache_read": 0,
+          "cache_write": 0.225,
           "source": "venice"
         }
       ]
@@ -277082,6 +278280,14 @@
           "cache_read": 0,
           "cache_write": 0.2,
           "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.1,
+          "out": 0.45,
+          "cache_read": 0,
+          "cache_write": 0.1,
+          "source": "venice"
         }
       ]
     },
@@ -277094,6 +278300,14 @@
           "out": 2,
           "cache_read": 0,
           "cache_write": 0.5,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.25,
+          "out": 1,
+          "cache_read": 0,
+          "cache_write": 0.25,
           "source": "venice"
         }
       ]
@@ -293373,6 +294587,7 @@
     "claude-opus-5-5@us-latest": "claude-opus-5-5@us",
     "claude-opus-5-6-latest": "claude-opus-5-6",
     "claude-opus-5-6@default-latest": "claude-opus-5-6@default",
+    "claude-opus-5-6@eu-latest": "claude-opus-5-6@eu",
     "claude-opus-5-fast-latest": "claude-opus-5-fast",
     "claude-opus-5-latest": "claude-opus-5",
     "claude-opus-5-thinking-latest": "claude-opus-5-thinking",
@@ -293444,6 +294659,7 @@
     "claude-sonnet-5-5@us-latest": "claude-sonnet-5-5@us",
     "claude-sonnet-5-6-latest": "claude-sonnet-5-6",
     "claude-sonnet-5-6@default-latest": "claude-sonnet-5-6@default",
+    "claude-sonnet-5-6@eu-latest": "claude-sonnet-5-6@eu",
     "claude-sonnet-5-free-latest": "claude-sonnet-5-free",
     "claude-sonnet-5-latest": "claude-sonnet-5",
     "claude-sonnet-5.5-latest": "claude-sonnet-5.5",
@@ -296072,12 +297288,15 @@
     "k2-think-latest": "k2-think",
     "k3-1-pro": "k3.1-pro",
     "k3-1-pro-highspeed": "k3.1-pro-highspeed",
+    "k3-2-flash": "k3.2-flash",
     "k3-256k-latest": "k3-256k",
     "k3-latest": "k3",
     "k3.1-pro-highspeed-latest": "k3.1-pro-highspeed",
     "k3.1-pro-latest": "k3.1-pro",
+    "k3.2-flash-latest": "k3.2-flash",
     "k3p1-pro": "k3.1-pro",
     "k3p1-pro-highspeed": "k3.1-pro-highspeed",
+    "k3p2-flash": "k3.2-flash",
     "kat-coder-air-v2-5": "kat-coder-air-v2.5",
     "kat-coder-air-v2.5-latest": "kat-coder-air-v2.5",
     "kat-coder-air-v2p5": "kat-coder-air-v2.5",
@@ -296932,10 +298151,13 @@
     "mistral-5-flash-latest": "mistral-5-flash",
     "mistral-5-nano-latest": "mistral-5-nano",
     "mistral-7b-instruct-v0-2": "mistral-7b-instruct-v0.2",
+    "mistral-7b-instruct-v0-2-lora": "mistral-7b-instruct-v0.2-lora",
     "mistral-7b-instruct-v0-3": "mistral-7b-instruct-v0.3",
     "mistral-7b-instruct-v0.2-latest": "mistral-7b-instruct-v0.2",
+    "mistral-7b-instruct-v0.2-lora-latest": "mistral-7b-instruct-v0.2-lora",
     "mistral-7b-instruct-v0.3-latest": "mistral-7b-instruct-v0.3",
     "mistral-7b-instruct-v0p2": "mistral-7b-instruct-v0.2",
+    "mistral-7b-instruct-v0p2-lora": "mistral-7b-instruct-v0.2-lora",
     "mistral-7b-instruct-v0p3": "mistral-7b-instruct-v0.3",
     "mistral-code-agent-latest": "mistral-code-agent",
     "mistral-code-latest": "mistral-code",
