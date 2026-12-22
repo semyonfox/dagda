@@ -1353,6 +1353,19 @@
         }
       ]
     },
+    "anthropic-claude-opus-5.6": {
+      "id": "anthropic-claude-opus-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.4,
+          "cache_write": 5,
+          "source": "digitalocean"
+        }
+      ]
+    },
     "anthropic-claude-sonnet-4": {
       "id": "anthropic-claude-sonnet-4",
       "rates": [
@@ -1387,6 +1400,19 @@
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
+          "cache_write": 2.5,
+          "source": "digitalocean"
+        }
+      ]
+    },
+    "anthropic-claude-sonnet-5.6": {
+      "id": "anthropic-claude-sonnet-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.2,
           "cache_write": 2.5,
           "source": "digitalocean"
         }
@@ -5128,6 +5154,20 @@
       ],
       "first_party": true
     },
+    "claude-opus-5-6:low-cost": {
+      "id": "claude-opus-5-6:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 1.97,
+          "out": 9.81,
+          "cache_read": 0.1,
+          "cache_write": 2.46,
+          "cache_write_1h": 3.94,
+          "source": "infer"
+        }
+      ]
+    },
     "claude-opus-5-6@default": {
       "id": "claude-opus-5-6@default",
       "rates": [
@@ -6292,6 +6332,20 @@
         }
       ],
       "first_party": true
+    },
+    "claude-sonnet-5-6:low-cost": {
+      "id": "claude-sonnet-5-6:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.99,
+          "out": 4.91,
+          "cache_read": 0.05,
+          "cache_write": 1.23,
+          "cache_write_1h": 1.98,
+          "source": "infer"
+        }
+      ]
     },
     "claude-sonnet-5-6@default": {
       "id": "claude-sonnet-5-6@default",
@@ -10639,6 +10693,19 @@
         }
       ]
     },
+    "deepseek-v4-1-flash-1214-unrestricted": {
+      "id": "deepseek-v4-1-flash-1214-unrestricted",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.075,
+          "out": 0.3,
+          "cache_read": 0.00375,
+          "cache_write": 0.075,
+          "source": "venice"
+        }
+      ]
+    },
     "deepseek-v4-1-flash-260910": {
       "id": "deepseek-v4-1-flash-260910",
       "rates": [
@@ -11866,6 +11933,14 @@
           "cache_read": 0.0075,
           "cache_write": 0.375,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.1875,
+          "out": 0.75,
+          "cache_read": 0.00375,
+          "cache_write": 0.1875,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -12309,6 +12384,14 @@
           "cache_read": 0.03,
           "cache_write": 0.3,
           "source": "llmgateway"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.25,
+          "out": 0.65,
+          "cache_read": 0.002,
+          "cache_write": 0.25,
+          "source": "llmgateway"
         }
       ]
     },
@@ -12356,6 +12439,19 @@
           "cache_read": 0,
           "cache_write": 0,
           "source": "orcarouter"
+        }
+      ]
+    },
+    "deepseek-v4.1-flash-1214-honey": {
+      "id": "deepseek-v4.1-flash-1214-honey",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.363936,
+          "out": 1.434336,
+          "cache_read": 0.074928,
+          "cache_write": 0.363936,
+          "source": "greenpt"
         }
       ]
     },
@@ -12457,6 +12553,14 @@
           "out": 0.6,
           "cache_read": 0.01,
           "cache_write": 0.15,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.1,
+          "out": 0.2,
+          "cache_read": 0.015,
+          "cache_write": 0.1,
           "source": "nano-gpt"
         }
       ]
@@ -17893,6 +17997,14 @@
           "cache_read": 0.15,
           "cache_write": 1.5,
           "source": "google"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.5,
+          "out": 7.5,
+          "cache_read": 0.15,
+          "cache_write": 1.5,
+          "source": "google"
         }
       ],
       "first_party": true
@@ -20120,6 +20232,19 @@
           "cache_read": 0.153,
           "cache_write": 0.306,
           "source": "nano-gpt"
+        }
+      ]
+    },
+    "gemma-4-31b-heretic-tee": {
+      "id": "gemma-4-31b-heretic-tee",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.4,
+          "out": 1.2,
+          "cache_read": 0.2,
+          "cache_write": 0.4,
+          "source": "saygm"
         }
       ]
     },
@@ -23500,6 +23625,19 @@
         }
       ]
     },
+    "glm-5.3-flash-honey": {
+      "id": "glm-5.3-flash-honey",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.117744,
+          "out": 0.470976,
+          "cache_read": 0.023549,
+          "cache_write": 0.117744,
+          "source": "greenpt"
+        }
+      ]
+    },
     "glm-5.3-flash-nvfp4": {
       "id": "glm-5.3-flash-nvfp4",
       "rates": [
@@ -23829,6 +23967,19 @@
           "cache_read": 0,
           "cache_write": 0,
           "source": "zai-coding-plan"
+        }
+      ]
+    },
+    "glm-5.3-honey": {
+      "id": "glm-5.3-honey",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 1.17744,
+          "out": 4.70976,
+          "cache_read": 0.29436,
+          "cache_write": 1.17744,
+          "source": "greenpt"
         }
       ]
     },
@@ -24865,6 +25016,19 @@
         }
       ]
     },
+    "global.anthropic.claude-opus-5-6": {
+      "id": "global.anthropic.claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
     "global.anthropic.claude-sonnet-4-20250514-v1": {
       "id": "global.anthropic.claude-sonnet-4-20250514-v1",
       "rates": [
@@ -24930,6 +25094,19 @@
         },
         {
           "from": "2026-10-08",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
+    "global.anthropic.claude-sonnet-5-6": {
+      "id": "global.anthropic.claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
@@ -31153,6 +31330,14 @@
           "cache_read": 0.11,
           "cache_write": 0.44,
           "source": "infer"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.48,
+          "out": 1.42,
+          "cache_read": 0.12,
+          "cache_write": 0.48,
+          "source": "infer"
         }
       ]
     },
@@ -31185,6 +31370,14 @@
           "cache_read": 0.11,
           "cache_write": 0.44,
           "source": "infer"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.48,
+          "out": 1.42,
+          "cache_read": 0.12,
+          "cache_write": 0.48,
+          "source": "infer"
         }
       ]
     },
@@ -31216,6 +31409,14 @@
           "out": 1.3,
           "cache_read": 0.11,
           "cache_write": 0.44,
+          "source": "infer"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.48,
+          "out": 1.42,
+          "cache_read": 0.12,
+          "cache_write": 0.48,
           "source": "infer"
         }
       ]
@@ -32356,6 +32557,19 @@
           "in": 2.2,
           "out": 11,
           "cache_read": 0.22,
+          "cache_write": 2.75,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
+    "in.anthropic.claude-sonnet-5-6": {
+      "id": "in.anthropic.claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 2.2,
+          "out": 11,
+          "cache_read": 0.11,
           "cache_write": 2.75,
           "source": "amazon-bedrock"
         }
@@ -35109,6 +35323,19 @@
         }
       ]
     },
+    "kimi-k3.1-pro-honey": {
+      "id": "kimi-k3.1-pro-honey",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 2.312064,
+          "out": 11.56032,
+          "cache_read": 0.256896,
+          "cache_write": 2.312064,
+          "source": "greenpt"
+        }
+      ]
+    },
     "kimi-k3.1-pro-obliterated": {
       "id": "kimi-k3.1-pro-obliterated",
       "rates": [
@@ -35118,6 +35345,14 @@
           "out": 10,
           "cache_read": 0.2,
           "cache_write": 2,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1,
+          "out": 5,
+          "cache_read": 0.1,
+          "cache_write": 1,
           "source": "nano-gpt"
         }
       ]
@@ -35235,6 +35470,19 @@
           "cache_read": 0.2,
           "cache_write": 2,
           "source": "requesty"
+        }
+      ]
+    },
+    "kimi-k3.2-flash": {
+      "id": "kimi-k3.2-flash",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.006,
+          "cache_write": 0.3,
+          "source": "opencode-go"
         }
       ]
     },
@@ -42641,6 +42889,14 @@
           "cache_read": 0,
           "cache_write": 0.1,
           "source": "concentrate"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.075,
+          "out": 0.2,
+          "cache_read": 0,
+          "cache_write": 0.075,
+          "source": "concentrate"
         }
       ]
     },
@@ -42773,11 +43029,11 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.188,
-          "out": 0.75,
+          "in": 0.15,
+          "out": 0.6,
           "cache_read": 0,
-          "cache_write": 0.188,
-          "source": "empiriolabs"
+          "cache_write": 0.15,
+          "source": "concentrate"
         }
       ]
     },
@@ -44670,6 +44926,14 @@
           "cache_read": 0.025,
           "cache_write": 0.05,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.075,
+          "out": 0.4,
+          "cache_read": 0.0375,
+          "cache_write": 0.075,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -46264,6 +46528,14 @@
           "out": 1.2,
           "cache_read": 0.06,
           "cache_write": 0.3,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.25,
+          "out": 2,
+          "cache_read": 0.1,
+          "cache_write": 0.25,
           "source": "huggingface"
         }
       ]
@@ -50078,10 +50350,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.0011,
-          "out": 0.0011,
+          "in": 0.06,
+          "out": 0.24,
           "cache_read": 0,
-          "cache_write": 0.0011,
+          "cache_write": 0.06,
           "source": "cloudflare-workers-ai"
         }
       ]
@@ -59256,6 +59528,32 @@
         }
       ]
     },
+    "system.ai.claude-opus-5-6": {
+      "id": "system.ai.claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "source": "databricks"
+        }
+      ]
+    },
+    "system.ai.claude-sonnet-5-6": {
+      "id": "system.ai.claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "source": "databricks"
+        }
+      ]
+    },
     "system.ai.gemini-4-carbon": {
       "id": "system.ai.gemini-4-carbon",
       "rates": [
@@ -60439,6 +60737,19 @@
         }
       ]
     },
+    "us.anthropic.claude-opus-5-6": {
+      "id": "us.anthropic.claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4.4,
+          "out": 22,
+          "cache_read": 0.22,
+          "cache_write": 5.5,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
     "us.anthropic.claude-sonnet-4-20250514-v1": {
       "id": "us.anthropic.claude-sonnet-4-20250514-v1",
       "rates": [
@@ -60528,6 +60839,19 @@
         },
         {
           "from": "2026-10-08",
+          "in": 2.2,
+          "out": 11,
+          "cache_read": 0.11,
+          "cache_write": 2.75,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
+    "us.anthropic.claude-sonnet-5-6": {
+      "id": "us.anthropic.claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2.2,
           "out": 11,
           "cache_read": 0.11,
@@ -63704,6 +64028,19 @@
         }
       ]
     },
+    "302ai\u0000gemini-4-neon": {
+      "id": "gemini-4-neon",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 3,
+          "out": 15,
+          "cache_read": 0,
+          "cache_write": 3,
+          "source": "302ai"
+        }
+      ]
+    },
     "302ai\u0000glm-4.5": {
       "id": "glm-4.5",
       "rates": [
@@ -64019,6 +64356,19 @@
           "out": 0.25,
           "cache_read": 0.015,
           "cache_write": 0.075,
+          "source": "302ai"
+        }
+      ]
+    },
+    "302ai\u0000glm-5.4": {
+      "id": "glm-5.4",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0,
+          "cache_write": 1.4,
           "source": "302ai"
         }
       ]
@@ -64643,6 +64993,19 @@
         }
       ]
     },
+    "302ai\u0000gpt-6.3-astra": {
+      "id": "gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 8,
+          "out": 40,
+          "cache_read": 0,
+          "cache_write": 8,
+          "source": "302ai"
+        }
+      ]
+    },
     "302ai\u0000grok-4-1-fast-non-reasoning": {
       "id": "grok-4-1-fast-non-reasoning",
       "rates": [
@@ -64943,6 +65306,19 @@
         }
       ]
     },
+    "302ai\u0000kimi-k3.1-pro-highspeed": {
+      "id": "kimi-k3.1-pro-highspeed",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0,
+          "cache_write": 4,
+          "source": "302ai"
+        }
+      ]
+    },
     "302ai\u0000minimax-m1": {
       "id": "minimax-m1",
       "rates": [
@@ -65056,6 +65432,19 @@
           "out": 0.72,
           "cache_read": 0.018,
           "cache_write": 0.18,
+          "source": "302ai"
+        }
+      ]
+    },
+    "302ai\u0000minimax-m4": {
+      "id": "minimax-m4",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.8,
+          "out": 3.1,
+          "cache_read": 0,
+          "cache_write": 0.8,
           "source": "302ai"
         }
       ]
@@ -65439,6 +65828,19 @@
           "out": 6.36,
           "cache_read": 0.168,
           "cache_write": 2.58,
+          "source": "302ai"
+        }
+      ]
+    },
+    "302ai\u0000qwen3.8-omni-flash": {
+      "id": "qwen3.8-omni-flash",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.15,
+          "out": 0.47,
+          "cache_read": 0,
+          "cache_write": 0.15,
           "source": "302ai"
         }
       ]
@@ -68996,6 +69398,19 @@
           "out": 2.5,
           "cache_read": 0,
           "cache_write": 0.5,
+          "source": "aigrow"
+        }
+      ]
+    },
+    "aigrow\u0000gpt-6.3-astra": {
+      "id": "gpt-6.3-astra",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.4,
+          "cache_write": 2.5,
           "source": "aigrow"
         }
       ]
@@ -78659,6 +79074,14 @@
           "tier_cache_read": 0.125843,
           "tier_cache_write": 0.629214,
           "source": "alibaba-cn"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.62574,
+          "out": 2.502961,
+          "cache_read": 0.125148,
+          "cache_write": 0.62574,
+          "source": "alibaba-cn"
         }
       ]
     },
@@ -80704,6 +81127,19 @@
         }
       ]
     },
+    "alibaba-token-plan\u0000qwen4-35b-a3b": {
+      "id": "qwen4-35b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "alibaba-token-plan"
+        }
+      ]
+    },
     "alibaba-token-plan\u0000qwen4-max": {
       "id": "qwen4-max",
       "rates": [
@@ -81125,6 +81561,19 @@
       "rates": [
         {
           "from": "2026-08-27",
+          "in": 0,
+          "out": 0,
+          "cache_read": 0,
+          "cache_write": 0,
+          "source": "alibaba-token-plan-cn"
+        }
+      ]
+    },
+    "alibaba-token-plan-cn\u0000qwen4-35b-a3b": {
+      "id": "qwen4-35b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 0,
           "out": 0,
           "cache_read": 0,
@@ -82383,6 +82832,19 @@
         }
       ]
     },
+    "amazon-bedrock\u0000global.anthropic.claude-opus-5-6": {
+      "id": "global.anthropic.claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
     "amazon-bedrock\u0000global.anthropic.claude-sonnet-4-20250514-v1": {
       "id": "global.anthropic.claude-sonnet-4-20250514-v1",
       "rates": [
@@ -82448,6 +82910,19 @@
         },
         {
           "from": "2026-10-08",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
+    "amazon-bedrock\u0000global.anthropic.claude-sonnet-5-6": {
+      "id": "global.anthropic.claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
@@ -82891,6 +83366,19 @@
           "in": 2.2,
           "out": 11,
           "cache_read": 0.22,
+          "cache_write": 2.75,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
+    "amazon-bedrock\u0000in.anthropic.claude-sonnet-5-6": {
+      "id": "in.anthropic.claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 2.2,
+          "out": 11,
+          "cache_read": 0.11,
           "cache_write": 2.75,
           "source": "amazon-bedrock"
         }
@@ -84260,6 +84748,19 @@
         }
       ]
     },
+    "amazon-bedrock\u0000us.anthropic.claude-opus-5-6": {
+      "id": "us.anthropic.claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4.4,
+          "out": 22,
+          "cache_read": 0.22,
+          "cache_write": 5.5,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
     "amazon-bedrock\u0000us.anthropic.claude-sonnet-4-20250514-v1": {
       "id": "us.anthropic.claude-sonnet-4-20250514-v1",
       "rates": [
@@ -84349,6 +84850,19 @@
         },
         {
           "from": "2026-10-08",
+          "in": 2.2,
+          "out": 11,
+          "cache_read": 0.11,
+          "cache_write": 2.75,
+          "source": "amazon-bedrock"
+        }
+      ]
+    },
+    "amazon-bedrock\u0000us.anthropic.claude-sonnet-5-6": {
+      "id": "us.anthropic.claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2.2,
           "out": 11,
           "cache_read": 0.11,
@@ -96075,10 +96589,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.0011,
-          "out": 0.0011,
+          "in": 0.06,
+          "out": 0.24,
           "cache_read": 0,
-          "cache_write": 0.0011,
+          "cache_write": 0.06,
           "source": "cloudflare-workers-ai"
         }
       ]
@@ -99493,6 +100007,32 @@
         }
       ]
     },
+    "concentrate\u0000mistral-5-flash": {
+      "id": "mistral-5-flash",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.21,
+          "out": 0.6,
+          "cache_read": 0.025,
+          "cache_write": 0.21,
+          "source": "concentrate"
+        }
+      ]
+    },
+    "concentrate\u0000mistral-5-nano": {
+      "id": "mistral-5-nano",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.105,
+          "out": 0.3,
+          "cache_read": 0.0125,
+          "cache_write": 0.105,
+          "source": "concentrate"
+        }
+      ]
+    },
     "concentrate\u0000mistral-large-4": {
       "id": "mistral-large-4",
       "rates": [
@@ -99555,6 +100095,27 @@
           "cache_read": 0,
           "cache_write": 0.1,
           "source": "concentrate"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.075,
+          "out": 0.2,
+          "cache_read": 0,
+          "cache_write": 0.075,
+          "source": "concentrate"
+        }
+      ]
+    },
+    "concentrate\u0000mistral-small-4": {
+      "id": "mistral-small-4",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0,
+          "cache_write": 0.15,
+          "source": "concentrate"
         }
       ]
     },
@@ -99593,6 +100154,19 @@
           "out": 0.35,
           "cache_read": 0.002,
           "cache_write": 0.07,
+          "source": "concentrate"
+        }
+      ]
+    },
+    "concentrate\u0000muse-glimmer-1.5": {
+      "id": "muse-glimmer-1.5",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.04,
+          "cache_write": 0.3,
           "source": "concentrate"
         }
       ]
@@ -104875,6 +105449,20 @@
         }
       ]
     },
+    "crossmodel\u0000claude-opus-5-6": {
+      "id": "claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "crossmodel"
+        }
+      ]
+    },
     "crossmodel\u0000claude-sonnet-4-6": {
       "id": "claude-sonnet-4-6",
       "rates": [
@@ -104917,6 +105505,20 @@
         },
         {
           "from": "2026-10-08",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "crossmodel"
+        }
+      ]
+    },
+    "crossmodel\u0000claude-sonnet-5-6": {
+      "id": "claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
@@ -105238,6 +105840,19 @@
           "out": 15,
           "cache_read": 0.15,
           "cache_write": 3,
+          "source": "crossmodel"
+        }
+      ]
+    },
+    "crossmodel\u0000gemini-helium": {
+      "id": "gemini-helium",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 1.5,
+          "out": 7.5,
+          "cache_read": 0.075,
+          "cache_write": 1.5,
           "source": "crossmodel"
         }
       ]
@@ -107655,6 +108270,32 @@
         }
       ]
     },
+    "databricks\u0000system.ai.claude-opus-5-6": {
+      "id": "system.ai.claude-opus-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "source": "databricks"
+        }
+      ]
+    },
+    "databricks\u0000system.ai.claude-sonnet-5-6": {
+      "id": "system.ai.claude-sonnet-5-6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "source": "databricks"
+        }
+      ]
+    },
     "databricks\u0000system.ai.gemini-4-carbon": {
       "id": "system.ai.gemini-4-carbon",
       "rates": [
@@ -109868,6 +110509,19 @@
         }
       ]
     },
+    "digitalocean\u0000anthropic-claude-opus-5.6": {
+      "id": "anthropic-claude-opus-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.4,
+          "cache_write": 5,
+          "source": "digitalocean"
+        }
+      ]
+    },
     "digitalocean\u0000anthropic-claude-sonnet-4": {
       "id": "anthropic-claude-sonnet-4",
       "rates": [
@@ -109902,6 +110556,19 @@
           "in": 2,
           "out": 10,
           "cache_read": 0.1,
+          "cache_write": 2.5,
+          "source": "digitalocean"
+        }
+      ]
+    },
+    "digitalocean\u0000anthropic-claude-sonnet-5.6": {
+      "id": "anthropic-claude-sonnet-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.2,
           "cache_write": 2.5,
           "source": "digitalocean"
         }
@@ -110079,6 +110746,14 @@
           "cache_read": 0.006,
           "cache_write": 0.3,
           "source": "digitalocean"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.003,
+          "cache_write": 0.15,
+          "source": "digitalocean"
         }
       ]
     },
@@ -110180,6 +110855,14 @@
           "out": 4.4,
           "cache_read": 0.26,
           "cache_write": 1.4,
+          "source": "digitalocean"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.7,
+          "out": 2.2,
+          "cache_read": 0.13,
+          "cache_write": 0.7,
           "source": "digitalocean"
         }
       ]
@@ -117272,22 +117955,6 @@
           "cache_read": 0.0075,
           "cache_write": 0.075,
           "source": "edenai"
-        },
-        {
-          "from": "2026-12-19",
-          "in": 0.075,
-          "out": 0.3,
-          "cache_read": 0.0075,
-          "cache_write": 0.075,
-          "source": "edenai"
-        },
-        {
-          "from": "2026-12-22",
-          "in": 0.135,
-          "out": 0.54,
-          "cache_read": 0.015,
-          "cache_write": 0.135,
-          "source": "edenai"
         }
       ]
     },
@@ -123853,6 +124520,20 @@
         }
       ]
     },
+    "fastrouter\u0000claude-opus-5.6": {
+      "id": "claude-opus-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 5,
+          "cache_write_1h": 8,
+          "source": "fastrouter"
+        }
+      ]
+    },
     "fastrouter\u0000claude-sonnet-4": {
       "id": "claude-sonnet-4",
       "rates": [
@@ -123912,6 +124593,20 @@
           "in": 2,
           "out": 10,
           "cache_read": 0.2,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "fastrouter"
+        }
+      ]
+    },
+    "fastrouter\u0000claude-sonnet-5.6": {
+      "id": "claude-sonnet-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
           "cache_write": 2.5,
           "cache_write_1h": 4,
           "source": "fastrouter"
@@ -129483,6 +130178,14 @@
           "cache_read": 0.15,
           "cache_write": 1.5,
           "source": "google"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.5,
+          "out": 7.5,
+          "cache_read": 0.15,
+          "cache_write": 1.5,
+          "source": "google"
         }
       ]
     },
@@ -131109,6 +131812,19 @@
         }
       ]
     },
+    "greenpt\u0000deepseek-v4.1-flash-1214-honey": {
+      "id": "deepseek-v4.1-flash-1214-honey",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.363936,
+          "out": 1.434336,
+          "cache_read": 0.074928,
+          "cache_write": 0.363936,
+          "source": "greenpt"
+        }
+      ]
+    },
     "greenpt\u0000devstral-2-123b-instruct-2512": {
       "id": "devstral-2-123b-instruct-2512",
       "rates": [
@@ -131397,6 +132113,32 @@
         }
       ]
     },
+    "greenpt\u0000glm-5.3-flash-honey": {
+      "id": "glm-5.3-flash-honey",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.117744,
+          "out": 0.470976,
+          "cache_read": 0.023549,
+          "cache_write": 0.117744,
+          "source": "greenpt"
+        }
+      ]
+    },
+    "greenpt\u0000glm-5.3-honey": {
+      "id": "glm-5.3-honey",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 1.17744,
+          "out": 4.70976,
+          "cache_read": 0.29436,
+          "cache_write": 1.17744,
+          "source": "greenpt"
+        }
+      ]
+    },
     "greenpt\u0000gpt-oss-120b": {
       "id": "gpt-oss-120b",
       "rates": [
@@ -131570,6 +132312,27 @@
           "out": 18.81,
           "cache_read": 0.9405,
           "cache_write": 3.762,
+          "source": "greenpt"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 2.312064,
+          "out": 11.56032,
+          "cache_read": 0.256896,
+          "cache_write": 2.312064,
+          "source": "greenpt"
+        }
+      ]
+    },
+    "greenpt\u0000kimi-k3.1-pro-honey": {
+      "id": "kimi-k3.1-pro-honey",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 2.312064,
+          "out": 11.56032,
+          "cache_read": 0.256896,
+          "cache_write": 2.312064,
           "source": "greenpt"
         }
       ]
@@ -134694,10 +135457,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.888188,
-          "out": 1.5082,
+          "in": 0.814586,
+          "out": 1.5581,
           "cache_read": 0.2,
-          "cache_write": 0.888188,
+          "cache_write": 0.814586,
           "source": "huggingface"
         }
       ]
@@ -134863,6 +135626,14 @@
           "cache_read": 0.001,
           "cache_write": 0.035,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.04,
+          "out": 0.08,
+          "cache_read": 0.034,
+          "cache_write": 0.04,
+          "source": "huggingface"
         }
       ]
     },
@@ -134956,10 +135727,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.878,
-          "out": 2.668,
+          "in": 0.869,
+          "out": 2.63,
           "cache_read": 0.03,
-          "cache_write": 0.878,
+          "cache_write": 0.869,
           "source": "huggingface"
         }
       ]
@@ -135101,10 +135872,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.08,
-          "out": 0.22,
-          "cache_read": 0.045,
-          "cache_write": 0.08,
+          "in": 0.075,
+          "out": 0.225,
+          "cache_read": 0.0375,
+          "cache_write": 0.075,
           "source": "huggingface"
         }
       ]
@@ -136675,6 +137446,19 @@
         }
       ]
     },
+    "huggingface\u0000motif-3": {
+      "id": "motif-3",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.06,
+          "cache_write": 0.3,
+          "source": "huggingface"
+        }
+      ]
+    },
     "huggingface\u0000muse-glimmer-1.5-30b": {
       "id": "muse-glimmer-1.5-30b",
       "rates": [
@@ -136844,6 +137628,14 @@
           "out": 1.2,
           "cache_read": 0.06,
           "cache_write": 0.3,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.25,
+          "out": 2,
+          "cache_read": 0.1,
+          "cache_write": 0.25,
           "source": "huggingface"
         }
       ]
@@ -137672,6 +138464,14 @@
           "in": 0.1,
           "out": 0.89,
           "cache_read": 0.035,
+          "cache_write": 0.1,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.1,
+          "out": 0.88,
+          "cache_read": 0.045,
           "cache_write": 0.1,
           "source": "huggingface"
         }
@@ -140637,7 +141437,7 @@
         {
           "from": "2026-12-22",
           "in": 0.6,
-          "out": 1.98,
+          "out": 2.2,
           "cache_read": 0.1,
           "cache_write": 0,
           "source": "inceptron"
@@ -141533,6 +142333,20 @@
         }
       ]
     },
+    "infer\u0000claude-opus-5-6:low-cost": {
+      "id": "claude-opus-5-6:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 1.97,
+          "out": 9.81,
+          "cache_read": 0.1,
+          "cache_write": 2.46,
+          "cache_write_1h": 3.94,
+          "source": "infer"
+        }
+      ]
+    },
     "infer\u0000claude-sonnet-5-5:low-cost": {
       "id": "claude-sonnet-5-5:low-cost",
       "rates": [
@@ -141541,6 +142355,20 @@
           "in": 0.99,
           "out": 4.91,
           "cache_read": 0.1,
+          "cache_write": 1.23,
+          "cache_write_1h": 1.98,
+          "source": "infer"
+        }
+      ]
+    },
+    "infer\u0000claude-sonnet-5-6:low-cost": {
+      "id": "claude-sonnet-5-6:low-cost",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.99,
+          "out": 4.91,
+          "cache_read": 0.05,
           "cache_write": 1.23,
           "cache_write_1h": 1.98,
           "source": "infer"
@@ -141859,6 +142687,14 @@
           "cache_read": 0.11,
           "cache_write": 0.44,
           "source": "infer"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.48,
+          "out": 1.42,
+          "cache_read": 0.12,
+          "cache_write": 0.48,
+          "source": "infer"
         }
       ]
     },
@@ -141872,6 +142708,14 @@
           "cache_read": 0.11,
           "cache_write": 0.44,
           "source": "infer"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.48,
+          "out": 1.42,
+          "cache_read": 0.12,
+          "cache_write": 0.48,
+          "source": "infer"
         }
       ]
     },
@@ -141884,6 +142728,14 @@
           "out": 1.3,
           "cache_read": 0.11,
           "cache_write": 0.44,
+          "source": "infer"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.48,
+          "out": 1.42,
+          "cache_read": 0.12,
+          "cache_write": 0.48,
           "source": "infer"
         }
       ]
@@ -153063,6 +153915,14 @@
           "in": 0.08,
           "out": 0.16,
           "cache_read": 0,
+          "cache_write": 0.08,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.08,
+          "out": 0.45,
+          "cache_read": 0.04,
           "cache_write": 0.08,
           "source": "kilo"
         }
@@ -166314,6 +167174,58 @@
         }
       ]
     },
+    "llmgateway\u0000arrow-2": {
+      "id": "arrow-2",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.4,
+          "cache_write": 5,
+          "source": "llmgateway"
+        }
+      ]
+    },
+    "llmgateway\u0000arrow-2-telos": {
+      "id": "arrow-2-telos",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 6,
+          "out": 30,
+          "cache_read": 0.6,
+          "cache_write": 7.5,
+          "source": "llmgateway"
+        }
+      ]
+    },
+    "llmgateway\u0000arrow-2.5": {
+      "id": "arrow-2.5",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.4,
+          "cache_write": 5,
+          "source": "llmgateway"
+        }
+      ]
+    },
+    "llmgateway\u0000arrow-2.5-telos": {
+      "id": "arrow-2.5-telos",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 6,
+          "out": 30,
+          "cache_read": 0.6,
+          "cache_write": 7.5,
+          "source": "llmgateway"
+        }
+      ]
+    },
     "llmgateway\u0000atria-dawn-preview": {
       "id": "atria-dawn-preview",
       "rates": [
@@ -167012,6 +167924,14 @@
           "out": 1.2,
           "cache_read": 0.03,
           "cache_write": 0.3,
+          "source": "llmgateway"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.25,
+          "out": 0.65,
+          "cache_read": 0.002,
+          "cache_write": 0.25,
           "source": "llmgateway"
         }
       ]
@@ -171309,6 +172229,58 @@
         }
       ]
     },
+    "llmgateway-providers\u0000arrow-2": {
+      "id": "arrow-2",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.4,
+          "cache_write": 5,
+          "source": "llmgateway-providers"
+        }
+      ]
+    },
+    "llmgateway-providers\u0000arrow-2-telos": {
+      "id": "arrow-2-telos",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 6,
+          "out": 30,
+          "cache_read": 0.6,
+          "cache_write": 7.5,
+          "source": "llmgateway-providers"
+        }
+      ]
+    },
+    "llmgateway-providers\u0000arrow-2.5": {
+      "id": "arrow-2.5",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.4,
+          "cache_write": 5,
+          "source": "llmgateway-providers"
+        }
+      ]
+    },
+    "llmgateway-providers\u0000arrow-2.5-telos": {
+      "id": "arrow-2.5-telos",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 6,
+          "out": 30,
+          "cache_read": 0.6,
+          "cache_write": 7.5,
+          "source": "llmgateway-providers"
+        }
+      ]
+    },
     "llmgateway-providers\u0000atria-dawn-preview": {
       "id": "atria-dawn-preview",
       "rates": [
@@ -172447,6 +173419,14 @@
           "out": 0.297,
           "cache_read": 0.012,
           "cache_write": 0.102,
+          "source": "llmgateway-providers"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.2,
+          "out": 0.335,
+          "cache_read": 0.1,
+          "cache_write": 0.2,
           "source": "llmgateway-providers"
         }
       ]
@@ -187063,6 +188043,20 @@
         }
       ]
     },
+    "nano-gpt\u0000claude-sonnet-5.6": {
+      "id": "claude-sonnet-5.6",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.1,
+          "cache_write": 2.5,
+          "cache_write_1h": 4,
+          "source": "nano-gpt"
+        }
+      ]
+    },
     "nano-gpt\u0000claude-sonnet-5:thinking": {
       "id": "claude-sonnet-5:thinking",
       "rates": [
@@ -189023,6 +190017,14 @@
           "cache_read": 0.0075,
           "cache_write": 0.375,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.1875,
+          "out": 0.75,
+          "cache_read": 0.00375,
+          "cache_write": 0.1875,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -189048,6 +190050,14 @@
           "out": 1.5,
           "cache_read": 0.0075,
           "cache_write": 0.375,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.1875,
+          "out": 0.75,
+          "cache_read": 0.00375,
+          "cache_write": 0.1875,
           "source": "nano-gpt"
         }
       ]
@@ -196014,6 +197024,14 @@
           "cache_read": 0.2,
           "cache_write": 2,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1,
+          "out": 5,
+          "cache_read": 0.1,
+          "cache_write": 1,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -198301,6 +199319,14 @@
           "cache_read": 0.025,
           "cache_write": 0.05,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.075,
+          "out": 0.4,
+          "cache_read": 0.0375,
+          "cache_write": 0.075,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -198313,6 +199339,14 @@
           "out": 0.25,
           "cache_read": 0.025,
           "cache_write": 0.05,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.075,
+          "out": 0.4,
+          "cache_read": 0.0375,
+          "cache_write": 0.075,
           "source": "nano-gpt"
         }
       ]
@@ -210214,14 +211248,6 @@
           "cache_read": 0,
           "cache_write": 0.0845,
           "source": "obscurify"
-        },
-        {
-          "from": "2026-12-19",
-          "in": 0.082875,
-          "out": 0.3055,
-          "cache_read": 0,
-          "cache_write": 0.082875,
-          "source": "obscurify"
         }
       ]
     },
@@ -218641,6 +219667,19 @@
         }
       ]
     },
+    "opencode-go\u0000kimi-k3.2-flash": {
+      "id": "kimi-k3.2-flash",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.006,
+          "cache_write": 0.3,
+          "source": "opencode-go"
+        }
+      ]
+    },
     "opencode-go\u0000longcat-2.0": {
       "id": "longcat-2.0",
       "rates": [
@@ -220515,10 +221554,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.034,
-          "out": 0.46,
-          "cache_read": 0.009,
-          "cache_write": 0.034,
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.003,
+          "cache_write": 0.15,
           "source": "openrouter"
         }
       ]
@@ -222308,10 +223347,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.888188,
-          "out": 1.5082,
+          "in": 0.802754,
+          "out": 1.5581,
           "cache_read": 0.2,
-          "cache_write": 0.888188,
+          "cache_write": 0.802754,
           "source": "openrouter"
         }
       ]
@@ -223045,10 +224084,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.034,
-          "out": 0.46,
-          "cache_read": 0.009,
-          "cache_write": 0.034,
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.003,
+          "cache_write": 0.15,
           "source": "openrouter"
         }
       ]
@@ -224079,6 +225118,14 @@
           "in": 0.08,
           "out": 0.16,
           "cache_read": 0,
+          "cache_write": 0.08,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.08,
+          "out": 0.45,
+          "cache_read": 0.04,
           "cache_write": 0.08,
           "source": "openrouter"
         }
@@ -225143,6 +226190,14 @@
           "out": 3.036,
           "cache_read": 0.1794,
           "cache_write": 0.966,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.25,
+          "out": 4,
+          "cache_read": 0.2,
+          "cache_write": 1.25,
           "source": "openrouter"
         }
       ]
@@ -253731,10 +254786,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.888188,
+          "in": 0.87725,
           "out": 1.5082,
           "cache_read": 0,
-          "cache_write": 0.888188,
+          "cache_write": 0.87725,
           "source": "respan"
         }
       ]
@@ -256877,10 +257932,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.358028,
-          "out": 1.074084,
-          "cache_read": 0.0113918,
-          "cache_write": 0.358028,
+          "in": 0.40788,
+          "out": 1.22364,
+          "cache_read": 0.012978,
+          "cache_write": 0.40788,
           "source": "saygm"
         }
       ]
@@ -256962,6 +258017,19 @@
           "out": 1.4,
           "cache_read": 0.049,
           "cache_write": 0.35,
+          "source": "saygm"
+        }
+      ]
+    },
+    "saygm\u0000deepseek-v4.1-flash-1214-uncensored-tee": {
+      "id": "deepseek-v4.1-flash-1214-uncensored-tee",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.55,
+          "out": 1.4,
+          "cache_read": 0.077,
+          "cache_write": 0.55,
           "source": "saygm"
         }
       ]
@@ -257251,6 +258319,19 @@
         }
       ]
     },
+    "saygm\u0000gemma-4-31b-heretic-tee": {
+      "id": "gemma-4-31b-heretic-tee",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.4,
+          "out": 1.2,
+          "cache_read": 0.2,
+          "cache_write": 0.4,
+          "source": "saygm"
+        }
+      ]
+    },
     "saygm\u0000gemma-4-31b-turbo-tee": {
       "id": "gemma-4-31b-turbo-tee",
       "rates": [
@@ -257310,6 +258391,14 @@
           "out": 3.98816,
           "cache_read": 0.235664,
           "cache_write": 1.26896,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 1.13918,
+          "out": 3.58028,
+          "cache_read": 0.211562,
+          "cache_write": 1.13918,
           "source": "saygm"
         }
       ]
@@ -257406,6 +258495,19 @@
         }
       ]
     },
+    "saygm\u0000glm-5.3-flash-uncensored-tee": {
+      "id": "glm-5.3-flash-uncensored-tee",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.165,
+          "out": 0.55,
+          "cache_read": 0.076065,
+          "cache_write": 0.165,
+          "source": "saygm"
+        }
+      ]
+    },
     "saygm\u0000gpt-5.4": {
       "id": "gpt-5.4",
       "rates": [
@@ -257460,32 +258562,6 @@
           "tier_cache_read": 0.412,
           "tier_cache_write": 4.12,
           "source": "saygm"
-        },
-        {
-          "from": "2026-12-21",
-          "in": 1.2875,
-          "out": 7.725,
-          "cache_read": 0.12875,
-          "cache_write": 1.2875,
-          "tier_threshold": 272000,
-          "tier_in": 2.575,
-          "tier_out": 11.5875,
-          "tier_cache_read": 0.2575,
-          "tier_cache_write": 2.575,
-          "source": "saygm"
-        },
-        {
-          "from": "2026-12-22",
-          "in": 2.266,
-          "out": 13.596,
-          "cache_read": 0.2266,
-          "cache_write": 2.266,
-          "tier_threshold": 272000,
-          "tier_in": 4.532,
-          "tier_out": 20.394,
-          "tier_cache_read": 0.4532,
-          "tier_cache_write": 4.532,
-          "source": "saygm"
         }
       ]
     },
@@ -257518,10 +258594,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.6798,
-          "out": 4.0788,
-          "cache_read": 0.06798,
-          "cache_write": 0.6798,
+          "in": 0.618,
+          "out": 3.708,
+          "cache_read": 0.0618,
+          "cache_write": 0.618,
           "source": "saygm"
         }
       ]
@@ -257555,10 +258631,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.18128,
-          "out": 1.133,
-          "cache_read": 0.018128,
-          "cache_write": 0.18128,
+          "in": 0.1648,
+          "out": 1.03,
+          "cache_read": 0.01648,
+          "cache_write": 0.1648,
           "source": "saygm"
         }
       ]
@@ -257616,32 +258692,6 @@
           "tier_out": 37.08,
           "tier_cache_read": 0.824,
           "tier_cache_write": 8.24,
-          "source": "saygm"
-        },
-        {
-          "from": "2026-12-21",
-          "in": 2.575,
-          "out": 15.45,
-          "cache_read": 0.2575,
-          "cache_write": 2.575,
-          "tier_threshold": 272000,
-          "tier_in": 5.15,
-          "tier_out": 23.175,
-          "tier_cache_read": 0.515,
-          "tier_cache_write": 5.15,
-          "source": "saygm"
-        },
-        {
-          "from": "2026-12-22",
-          "in": 4.532,
-          "out": 27.192,
-          "cache_read": 0.4532,
-          "cache_write": 4.532,
-          "tier_threshold": 272000,
-          "tier_in": 9.064,
-          "tier_out": 40.788,
-          "tier_cache_read": 0.9064,
-          "tier_cache_write": 9.064,
           "source": "saygm"
         }
       ]
@@ -257723,14 +258773,14 @@
         },
         {
           "from": "2026-12-22",
-          "in": 27.192,
-          "out": 163.152,
+          "in": 25.956,
+          "out": 155.736,
           "cache_read": 0,
-          "cache_write": 27.192,
+          "cache_write": 25.956,
           "tier_threshold": 272000,
-          "tier_in": 54.384,
-          "tier_out": 244.728,
-          "tier_cache_write": 54.384,
+          "tier_in": 51.912,
+          "tier_out": 233.604,
+          "tier_cache_write": 51.912,
           "source": "saygm"
         }
       ]
@@ -257779,15 +258829,15 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.18128,
-          "out": 1.08768,
-          "cache_read": 0.018128,
-          "cache_write": 0.2266,
+          "in": 0.1648,
+          "out": 0.9888,
+          "cache_read": 0.01648,
+          "cache_write": 0.206,
           "tier_threshold": 272000,
-          "tier_in": 0.36256,
-          "tier_out": 1.63152,
-          "tier_cache_read": 0.036256,
-          "tier_cache_write": 0.4532,
+          "tier_in": 0.3296,
+          "tier_out": 1.4832,
+          "tier_cache_read": 0.03296,
+          "tier_cache_write": 0.412,
           "source": "saygm"
         }
       ]
@@ -257875,15 +258925,15 @@
         },
         {
           "from": "2026-12-22",
-          "in": 4.532,
-          "out": 27.192,
-          "cache_read": 0.4532,
-          "cache_write": 5.665,
+          "in": 4.326,
+          "out": 25.956,
+          "cache_read": 0.4326,
+          "cache_write": 5.4075,
           "tier_threshold": 272000,
-          "tier_in": 9.064,
-          "tier_out": 40.788,
-          "tier_cache_read": 0.9064,
-          "tier_cache_write": 11.33,
+          "tier_in": 8.652,
+          "tier_out": 38.934,
+          "tier_cache_read": 0.8652,
+          "tier_cache_write": 10.815,
           "source": "saygm"
         }
       ]
@@ -257971,15 +259021,15 @@
         },
         {
           "from": "2026-12-22",
-          "in": 1.8128,
-          "out": 10.8768,
-          "cache_read": 0.18128,
-          "cache_write": 2.266,
+          "in": 1.7304,
+          "out": 10.3824,
+          "cache_read": 0.17304,
+          "cache_write": 2.163,
           "tier_threshold": 272000,
-          "tier_in": 3.6256,
-          "tier_out": 16.3152,
-          "tier_cache_read": 0.36256,
-          "tier_cache_write": 4.532,
+          "tier_in": 3.4608,
+          "tier_out": 15.5736,
+          "tier_cache_read": 0.34608,
+          "tier_cache_write": 4.326,
           "source": "saygm"
         }
       ]
@@ -258067,15 +259117,15 @@
         },
         {
           "from": "2026-12-22",
-          "in": 9.064,
-          "out": 45.32,
-          "cache_read": 0.9064,
-          "cache_write": 11.33,
+          "in": 8.652,
+          "out": 43.26,
+          "cache_read": 0.8652,
+          "cache_write": 10.815,
           "tier_threshold": 272000,
-          "tier_in": 18.128,
-          "tier_out": 67.98,
-          "tier_cache_read": 1.8128,
-          "tier_cache_write": 22.66,
+          "tier_in": 17.304,
+          "tier_out": 64.89,
+          "tier_cache_read": 1.7304,
+          "tier_cache_write": 21.63,
           "source": "saygm"
         }
       ]
@@ -258163,15 +259213,15 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.09064,
-          "out": 0.4532,
-          "cache_read": 0.009064,
-          "cache_write": 0.1133,
+          "in": 0.08652,
+          "out": 0.4326,
+          "cache_read": 0.008652,
+          "cache_write": 0.10815,
           "tier_threshold": 272000,
-          "tier_in": 0.18128,
-          "tier_out": 0.6798,
-          "tier_cache_read": 0.018128,
-          "tier_cache_write": 0.2266,
+          "tier_in": 0.17304,
+          "tier_out": 0.6489,
+          "tier_cache_read": 0.017304,
+          "tier_cache_write": 0.2163,
           "source": "saygm"
         }
       ]
@@ -258259,15 +259309,15 @@
         },
         {
           "from": "2026-12-22",
-          "in": 1.8128,
-          "out": 9.064,
-          "cache_read": 0.18128,
-          "cache_write": 2.266,
+          "in": 1.7304,
+          "out": 8.652,
+          "cache_read": 0.17304,
+          "cache_write": 2.163,
           "tier_threshold": 272000,
-          "tier_in": 3.6256,
-          "tier_out": 13.596,
-          "tier_cache_read": 0.36256,
-          "tier_cache_write": 4.532,
+          "tier_in": 3.4608,
+          "tier_out": 12.978,
+          "tier_cache_read": 0.34608,
+          "tier_cache_write": 4.326,
           "source": "saygm"
         }
       ]
@@ -258355,15 +259405,15 @@
         },
         {
           "from": "2026-12-22",
-          "in": 1.8128,
-          "out": 9.064,
-          "cache_read": 0.09064,
-          "cache_write": 2.266,
+          "in": 1.7304,
+          "out": 8.652,
+          "cache_read": 0.08652,
+          "cache_write": 2.163,
           "tier_threshold": 272000,
-          "tier_in": 3.6256,
-          "tier_out": 13.596,
-          "tier_cache_read": 0.18128,
-          "tier_cache_write": 4.532,
+          "tier_in": 3.4608,
+          "tier_out": 12.978,
+          "tier_cache_read": 0.17304,
+          "tier_cache_write": 4.326,
           "source": "saygm"
         }
       ]
@@ -258422,32 +259472,6 @@
           "tier_cache_read": 0.0824,
           "tier_cache_write": 2.06,
           "source": "saygm"
-        },
-        {
-          "from": "2026-12-21",
-          "in": 0.515,
-          "out": 2.575,
-          "cache_read": 0.02575,
-          "cache_write": 0.64375,
-          "tier_threshold": 272000,
-          "tier_in": 1.03,
-          "tier_out": 3.8625,
-          "tier_cache_read": 0.0515,
-          "tier_cache_write": 1.2875,
-          "source": "saygm"
-        },
-        {
-          "from": "2026-12-22",
-          "in": 0.9064,
-          "out": 4.532,
-          "cache_read": 0.04532,
-          "cache_write": 1.133,
-          "tier_threshold": 272000,
-          "tier_in": 1.8128,
-          "tier_out": 6.798,
-          "tier_cache_read": 0.09064,
-          "tier_cache_write": 2.266,
-          "source": "saygm"
         }
       ]
     },
@@ -258491,32 +259515,6 @@
           "tier_out": 49.44,
           "tier_cache_read": 0.6592,
           "tier_cache_write": 16.48,
-          "source": "saygm"
-        },
-        {
-          "from": "2026-12-21",
-          "in": 4.12,
-          "out": 20.6,
-          "cache_read": 0.206,
-          "cache_write": 5.15,
-          "tier_threshold": 272000,
-          "tier_in": 8.24,
-          "tier_out": 30.9,
-          "tier_cache_read": 0.412,
-          "tier_cache_write": 10.3,
-          "source": "saygm"
-        },
-        {
-          "from": "2026-12-22",
-          "in": 7.2512,
-          "out": 36.256,
-          "cache_read": 0.36256,
-          "cache_write": 9.064,
-          "tier_threshold": 272000,
-          "tier_in": 14.5024,
-          "tier_out": 54.384,
-          "tier_cache_read": 0.72512,
-          "tier_cache_write": 18.128,
           "source": "saygm"
         }
       ]
@@ -258562,32 +259560,6 @@
           "tier_cache_read": 0.1648,
           "tier_cache_write": 4.12,
           "source": "saygm"
-        },
-        {
-          "from": "2026-12-21",
-          "in": 1.03,
-          "out": 5.15,
-          "cache_read": 0.0515,
-          "cache_write": 1.2875,
-          "tier_threshold": 272000,
-          "tier_in": 2.06,
-          "tier_out": 7.725,
-          "tier_cache_read": 0.103,
-          "tier_cache_write": 2.575,
-          "source": "saygm"
-        },
-        {
-          "from": "2026-12-22",
-          "in": 1.8128,
-          "out": 9.064,
-          "cache_read": 0.09064,
-          "cache_write": 2.266,
-          "tier_threshold": 272000,
-          "tier_in": 3.6256,
-          "tier_out": 13.596,
-          "tier_cache_read": 0.18128,
-          "tier_cache_write": 4.532,
-          "source": "saygm"
         }
       ]
     },
@@ -258609,15 +259581,15 @@
         },
         {
           "from": "2026-12-22",
-          "in": 7.2512,
-          "out": 36.256,
-          "cache_read": 0.36256,
-          "cache_write": 9.064,
+          "in": 6.592,
+          "out": 32.96,
+          "cache_read": 0.3296,
+          "cache_write": 8.24,
           "tier_threshold": 272000,
-          "tier_in": 14.5024,
-          "tier_out": 54.384,
-          "tier_cache_read": 0.72512,
-          "tier_cache_write": 18.128,
+          "tier_in": 13.184,
+          "tier_out": 49.44,
+          "tier_cache_read": 0.6592,
+          "tier_cache_write": 16.48,
           "source": "saygm"
         }
       ]
@@ -258817,6 +259789,19 @@
           "out": 1.4602104,
           "cache_read": 0.019469472,
           "cache_write": 0.19469472,
+          "source": "saygm"
+        }
+      ]
+    },
+    "saygm\u0000qwen3.8-27b-uncensored-tee": {
+      "id": "qwen3.8-27b-uncensored-tee",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.5,
+          "out": 3,
+          "cache_read": 0.1,
+          "cache_write": 0.5,
           "source": "saygm"
         }
       ]
@@ -263598,6 +264583,19 @@
         }
       ]
     },
+    "subq\u0000subq-savant-1.5": {
+      "id": "subq-savant-1.5",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.1,
+          "out": 0.5,
+          "cache_read": 0.01,
+          "cache_write": 0.1,
+          "source": "subq"
+        }
+      ]
+    },
     "superbot-gg\u0000superbot": {
       "id": "superbot",
       "rates": [
@@ -263642,6 +264640,19 @@
       "rates": [
         {
           "from": "2026-10-21",
+          "in": 0.6,
+          "out": 1.2,
+          "cache_read": 0.03,
+          "cache_write": 0.6,
+          "source": "synthetic"
+        }
+      ]
+    },
+    "synthetic\u0000deepseek-v4.1-flash-1214": {
+      "id": "deepseek-v4.1-flash-1214",
+      "rates": [
+        {
+          "from": "2026-12-22",
           "in": 0.6,
           "out": 1.2,
           "cache_read": 0.03,
@@ -263744,6 +264755,19 @@
         }
       ]
     },
+    "synthetic\u0000inkling-2-mini": {
+      "id": "inkling-2-mini",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.08,
+          "out": 0.4,
+          "cache_read": 0.02,
+          "cache_write": 0.08,
+          "source": "synthetic"
+        }
+      ]
+    },
     "synthetic\u0000kimi-k2.7-code": {
       "id": "kimi-k2.7-code",
       "rates": [
@@ -263838,6 +264862,14 @@
           "in": 0.45,
           "out": 3.6,
           "cache_read": 0.45,
+          "cache_write": 0.45,
+          "source": "synthetic"
+        },
+        {
+          "from": "2026-12-22",
+          "in": 0.45,
+          "out": 2.2,
+          "cache_read": 0.09,
           "cache_write": 0.45,
           "source": "synthetic"
         }
@@ -273176,10 +274208,10 @@
         },
         {
           "from": "2026-12-22",
-          "in": 0.100225,
-          "out": 0.300675,
-          "cache_read": 0.050113,
-          "cache_write": 0.100225,
+          "in": 0.10761,
+          "out": 0.520115,
+          "cache_read": 0,
+          "cache_write": 0.10761,
           "source": "trustedrouter"
         }
       ]
@@ -276061,6 +277093,19 @@
           "out": 0.6,
           "cache_read": 0.0075,
           "cache_write": 0.15,
+          "source": "venice"
+        }
+      ]
+    },
+    "venice\u0000deepseek-v4-1-flash-1214-unrestricted": {
+      "id": "deepseek-v4-1-flash-1214-unrestricted",
+      "rates": [
+        {
+          "from": "2026-12-22",
+          "in": 0.075,
+          "out": 0.3,
+          "cache_read": 0.00375,
+          "cache_write": 0.075,
           "source": "venice"
         }
       ]
@@ -294217,16 +295262,22 @@
     "anthropic-claude-opus-4p7": "anthropic-claude-opus-4.7",
     "anthropic-claude-opus-4p8": "anthropic-claude-opus-4.8",
     "anthropic-claude-opus-5-5": "anthropic-claude-opus-5.5",
+    "anthropic-claude-opus-5-6": "anthropic-claude-opus-5.6",
     "anthropic-claude-opus-5-latest": "anthropic-claude-opus-5",
     "anthropic-claude-opus-5.5-latest": "anthropic-claude-opus-5.5",
+    "anthropic-claude-opus-5.6-latest": "anthropic-claude-opus-5.6",
     "anthropic-claude-opus-5p5": "anthropic-claude-opus-5.5",
+    "anthropic-claude-opus-5p6": "anthropic-claude-opus-5.6",
     "anthropic-claude-sonnet-4-5-20250929-v1": "anthropic.claude-sonnet-4-5-20250929-v1",
     "anthropic-claude-sonnet-4-6": "anthropic.claude-sonnet-4-6",
     "anthropic-claude-sonnet-4-latest": "anthropic-claude-sonnet-4",
     "anthropic-claude-sonnet-5": "anthropic.claude-sonnet-5",
     "anthropic-claude-sonnet-5-5": "anthropic-claude-sonnet-5.5",
+    "anthropic-claude-sonnet-5-6": "anthropic-claude-sonnet-5.6",
     "anthropic-claude-sonnet-5.5-latest": "anthropic-claude-sonnet-5.5",
+    "anthropic-claude-sonnet-5.6-latest": "anthropic-claude-sonnet-5.6",
     "anthropic-claude-sonnet-5p5": "anthropic-claude-sonnet-5.5",
+    "anthropic-claude-sonnet-5p6": "anthropic-claude-sonnet-5.6",
     "anthropic.claude-fable-5-1-latest": "anthropic.claude-fable-5-1",
     "anthropic.claude-fable-5-2-latest": "anthropic.claude-fable-5-2",
     "anthropic.claude-fable-5-latest": "anthropic.claude-fable-5",
@@ -294586,6 +295637,7 @@
     "claude-opus-5-5@eu-latest": "claude-opus-5-5@eu",
     "claude-opus-5-5@us-latest": "claude-opus-5-5@us",
     "claude-opus-5-6-latest": "claude-opus-5-6",
+    "claude-opus-5-6:low-cost-latest": "claude-opus-5-6:low-cost",
     "claude-opus-5-6@default-latest": "claude-opus-5-6@default",
     "claude-opus-5-6@eu-latest": "claude-opus-5-6@eu",
     "claude-opus-5-fast-latest": "claude-opus-5-fast",
@@ -294658,6 +295710,7 @@
     "claude-sonnet-5-5@eu-latest": "claude-sonnet-5-5@eu",
     "claude-sonnet-5-5@us-latest": "claude-sonnet-5-5@us",
     "claude-sonnet-5-6-latest": "claude-sonnet-5-6",
+    "claude-sonnet-5-6:low-cost-latest": "claude-sonnet-5-6:low-cost",
     "claude-sonnet-5-6@default-latest": "claude-sonnet-5-6@default",
     "claude-sonnet-5-6@eu-latest": "claude-sonnet-5-6@eu",
     "claude-sonnet-5-free-latest": "claude-sonnet-5-free",
@@ -294974,6 +296027,7 @@
     "deepseek-v4-1-flash-1214-economy-261214-latest": "deepseek-v4-1-flash-1214-economy-261214",
     "deepseek-v4-1-flash-1214-fast-latest": "deepseek-v4-1-flash-1214-fast",
     "deepseek-v4-1-flash-1214-free": "deepseek-v4.1-flash-1214-free",
+    "deepseek-v4-1-flash-1214-honey": "deepseek-v4.1-flash-1214-honey",
     "deepseek-v4-1-flash-1214-latest": "deepseek-v4-1-flash-1214",
     "deepseek-v4-1-flash-1214-spot": "deepseek-v4.1-flash-1214-spot",
     "deepseek-v4-1-flash-1214-tee": "deepseek-v4.1-flash-1214-tee",
@@ -294981,6 +296035,7 @@
     "deepseek-v4-1-flash-1214-uncensored": "deepseek-v4.1-flash-1214-uncensored",
     "deepseek-v4-1-flash-1214-uncensored-tee": "deepseek-v4.1-flash-1214-uncensored-tee",
     "deepseek-v4-1-flash-1214-uncensored:thinking": "deepseek-v4.1-flash-1214-uncensored:thinking",
+    "deepseek-v4-1-flash-1214-unrestricted-latest": "deepseek-v4-1-flash-1214-unrestricted",
     "deepseek-v4-1-flash-1214:peft:262144": "deepseek-v4.1-flash-1214:peft:262144",
     "deepseek-v4-1-flash-1214:peft:262144:serving": "deepseek-v4.1-flash-1214:peft:262144:serving",
     "deepseek-v4-1-flash-1214:tee": "deepseek-v4.1-flash-1214:tee",
@@ -295085,6 +296140,7 @@
     "deepseek-v4.1-flash-1214-abliterated:thinking-latest": "deepseek-v4.1-flash-1214-abliterated:thinking",
     "deepseek-v4.1-flash-1214-fast-latest": "deepseek-v4.1-flash-1214-fast",
     "deepseek-v4.1-flash-1214-free-latest": "deepseek-v4.1-flash-1214-free",
+    "deepseek-v4.1-flash-1214-honey-latest": "deepseek-v4.1-flash-1214-honey",
     "deepseek-v4.1-flash-1214-latest": "deepseek-v4.1-flash-1214",
     "deepseek-v4.1-flash-1214-spot-latest": "deepseek-v4.1-flash-1214-spot",
     "deepseek-v4.1-flash-1214-tee-latest": "deepseek-v4.1-flash-1214-tee",
@@ -295160,6 +296216,7 @@
     "deepseek-v4p1-flash-1214-flex-latest": "deepseek-v4p1-flash-1214-flex",
     "deepseek-v4p1-flash-1214-flex-spot-latest": "deepseek-v4p1-flash-1214-flex-spot",
     "deepseek-v4p1-flash-1214-free": "deepseek-v4.1-flash-1214-free",
+    "deepseek-v4p1-flash-1214-honey": "deepseek-v4.1-flash-1214-honey",
     "deepseek-v4p1-flash-1214-latest": "deepseek-v4p1-flash-1214",
     "deepseek-v4p1-flash-1214-spot-latest": "deepseek-v4p1-flash-1214-spot",
     "deepseek-v4p1-flash-1214-tee": "deepseek-v4.1-flash-1214-tee",
@@ -295906,6 +296963,7 @@
     "gemma-4-31b-garnetv2-latest": "gemma-4-31b-garnetv2",
     "gemma-4-31b-gembrain-uncensored-heretic-latest": "gemma-4-31b-gembrain-uncensored-heretic",
     "gemma-4-31b-gembrain-x-core-latest": "gemma-4-31b-gembrain-x-core",
+    "gemma-4-31b-heretic-tee-latest": "gemma-4-31b-heretic-tee",
     "gemma-4-31b-isometry-rp-latest": "gemma-4-31b-isometry-rp",
     "gemma-4-31b-it-darkidol-latest": "gemma-4-31b-it-darkidol",
     "gemma-4-31b-it-fabled-latest": "gemma-4-31b-it-fabled",
@@ -296140,6 +297198,7 @@
     "glm-5-3-flash-flex": "glm-5.3-flash-flex",
     "glm-5-3-flash-fp4": "glm-5.3-flash-fp4",
     "glm-5-3-flash-free": "glm-5.3-flash-free",
+    "glm-5-3-flash-honey": "glm-5.3-flash-honey",
     "glm-5-3-flash-latest": "glm-5-3-flash",
     "glm-5-3-flash-nvfp4": "glm-5.3-flash-nvfp4",
     "glm-5-3-flash-tee": "glm-5.3-flash-tee",
@@ -296160,6 +297219,7 @@
     "glm-5-3-fp4": "glm-5.3-fp4",
     "glm-5-3-free": "glm-5.3-free",
     "glm-5-3-highspeed": "glm-5.3-highspeed",
+    "glm-5-3-honey": "glm-5.3-honey",
     "glm-5-3-latest": "glm-5-3",
     "glm-5-3-marathon": "glm-5.3-marathon",
     "glm-5-3-prime": "glm-5.3-prime",
@@ -296235,6 +297295,7 @@
     "glm-5.3-flash-flex-latest": "glm-5.3-flash-flex",
     "glm-5.3-flash-fp4-latest": "glm-5.3-flash-fp4",
     "glm-5.3-flash-free-latest": "glm-5.3-flash-free",
+    "glm-5.3-flash-honey-latest": "glm-5.3-flash-honey",
     "glm-5.3-flash-latest": "glm-5.3-flash",
     "glm-5.3-flash-nvfp4-latest": "glm-5.3-flash-nvfp4",
     "glm-5.3-flash-tee-latest": "glm-5.3-flash-tee",
@@ -296254,6 +297315,7 @@
     "glm-5.3-fp4-latest": "glm-5.3-fp4",
     "glm-5.3-free-latest": "glm-5.3-free",
     "glm-5.3-highspeed-latest": "glm-5.3-highspeed",
+    "glm-5.3-honey-latest": "glm-5.3-honey",
     "glm-5.3-latest": "glm-5.3",
     "glm-5.3-marathon-latest": "glm-5.3-marathon",
     "glm-5.3-prime-latest": "glm-5.3-prime",
@@ -296325,6 +297387,7 @@
     "glm-5p3-flash-flex-spot-latest": "glm-5p3-flash-flex-spot",
     "glm-5p3-flash-fp4": "glm-5.3-flash-fp4",
     "glm-5p3-flash-free": "glm-5.3-flash-free",
+    "glm-5p3-flash-honey": "glm-5.3-flash-honey",
     "glm-5p3-flash-latest": "glm-5p3-flash",
     "glm-5p3-flash-nvfp4": "glm-5.3-flash-nvfp4",
     "glm-5p3-flash-spot-latest": "glm-5p3-flash-spot",
@@ -296350,6 +297413,7 @@
     "glm-5p3-fp4": "glm-5.3-fp4",
     "glm-5p3-free": "glm-5.3-free",
     "glm-5p3-highspeed": "glm-5.3-highspeed",
+    "glm-5p3-honey": "glm-5.3-honey",
     "glm-5p3-latest": "glm-5p3",
     "glm-5p3-marathon": "glm-5.3-marathon",
     "glm-5p3-prime": "glm-5.3-prime",
@@ -296411,11 +297475,13 @@
     "global-anthropic-claude-opus-4-8": "global.anthropic.claude-opus-4-8",
     "global-anthropic-claude-opus-5": "global.anthropic.claude-opus-5",
     "global-anthropic-claude-opus-5-5": "global.anthropic.claude-opus-5-5",
+    "global-anthropic-claude-opus-5-6": "global.anthropic.claude-opus-5-6",
     "global-anthropic-claude-sonnet-4-20250514-v1": "global.anthropic.claude-sonnet-4-20250514-v1",
     "global-anthropic-claude-sonnet-4-5-20250929-v1": "global.anthropic.claude-sonnet-4-5-20250929-v1",
     "global-anthropic-claude-sonnet-4-6": "global.anthropic.claude-sonnet-4-6",
     "global-anthropic-claude-sonnet-5": "global.anthropic.claude-sonnet-5",
     "global-anthropic-claude-sonnet-5-5": "global.anthropic.claude-sonnet-5-5",
+    "global-anthropic-claude-sonnet-5-6": "global.anthropic.claude-sonnet-5-6",
     "global-moonshotai-kimi-k3": "global.moonshotai.kimi-k3",
     "global-moonshotai-kimi-k3-1": "global.moonshotai.kimi-k3.1",
     "global-openai-gpt-5-6-luna": "global.openai.gpt-5.6-luna",
@@ -296445,11 +297511,13 @@
     "global.anthropic.claude-opus-4-7-latest": "global.anthropic.claude-opus-4-7",
     "global.anthropic.claude-opus-4-8-latest": "global.anthropic.claude-opus-4-8",
     "global.anthropic.claude-opus-5-5-latest": "global.anthropic.claude-opus-5-5",
+    "global.anthropic.claude-opus-5-6-latest": "global.anthropic.claude-opus-5-6",
     "global.anthropic.claude-opus-5-latest": "global.anthropic.claude-opus-5",
     "global.anthropic.claude-sonnet-4-20250514-v1-latest": "global.anthropic.claude-sonnet-4-20250514-v1",
     "global.anthropic.claude-sonnet-4-5-20250929-v1-latest": "global.anthropic.claude-sonnet-4-5-20250929-v1",
     "global.anthropic.claude-sonnet-4-6-latest": "global.anthropic.claude-sonnet-4-6",
     "global.anthropic.claude-sonnet-5-5-latest": "global.anthropic.claude-sonnet-5-5",
+    "global.anthropic.claude-sonnet-5-6-latest": "global.anthropic.claude-sonnet-5-6",
     "global.anthropic.claude-sonnet-5-latest": "global.anthropic.claude-sonnet-5",
     "global.moonshotai.kimi-k3-latest": "global.moonshotai.kimi-k3",
     "global.moonshotai.kimi-k3.1-latest": "global.moonshotai.kimi-k3.1",
@@ -296481,11 +297549,13 @@
     "globalpanthropicpclaude-opus-4-8": "global.anthropic.claude-opus-4-8",
     "globalpanthropicpclaude-opus-5": "global.anthropic.claude-opus-5",
     "globalpanthropicpclaude-opus-5-5": "global.anthropic.claude-opus-5-5",
+    "globalpanthropicpclaude-opus-5-6": "global.anthropic.claude-opus-5-6",
     "globalpanthropicpclaude-sonnet-4-20250514-v1": "global.anthropic.claude-sonnet-4-20250514-v1",
     "globalpanthropicpclaude-sonnet-4-5-20250929-v1": "global.anthropic.claude-sonnet-4-5-20250929-v1",
     "globalpanthropicpclaude-sonnet-4-6": "global.anthropic.claude-sonnet-4-6",
     "globalpanthropicpclaude-sonnet-5": "global.anthropic.claude-sonnet-5",
     "globalpanthropicpclaude-sonnet-5-5": "global.anthropic.claude-sonnet-5-5",
+    "globalpanthropicpclaude-sonnet-5-6": "global.anthropic.claude-sonnet-5-6",
     "globalpmoonshotaipkimi-k3": "global.moonshotai.kimi-k3",
     "globalpmoonshotaipkimi-k3p1": "global.moonshotai.kimi-k3.1",
     "globalpopenaipgpt-5p6-luna": "global.openai.gpt-5.6-luna",
@@ -297183,6 +298253,7 @@
     "in-anthropic-claude-haiku-5-5": "in.anthropic.claude-haiku-5-5",
     "in-anthropic-claude-opus-5": "in.anthropic.claude-opus-5",
     "in-anthropic-claude-sonnet-5": "in.anthropic.claude-sonnet-5",
+    "in-anthropic-claude-sonnet-5-6": "in.anthropic.claude-sonnet-5-6",
     "in-moonshotai-kimi-k3": "in.moonshotai.kimi-k3",
     "in-moonshotai-kimi-k3-1": "in.moonshotai.kimi-k3.1",
     "in-openai-gpt-5-6-luna": "in.openai.gpt-5.6-luna",
@@ -297190,6 +298261,7 @@
     "in.anthropic.claude-haiku-4-5-20251001-v1-latest": "in.anthropic.claude-haiku-4-5-20251001-v1",
     "in.anthropic.claude-haiku-5-5-latest": "in.anthropic.claude-haiku-5-5",
     "in.anthropic.claude-opus-5-latest": "in.anthropic.claude-opus-5",
+    "in.anthropic.claude-sonnet-5-6-latest": "in.anthropic.claude-sonnet-5-6",
     "in.anthropic.claude-sonnet-5-latest": "in.anthropic.claude-sonnet-5",
     "in.moonshotai.kimi-k3-latest": "in.moonshotai.kimi-k3",
     "in.moonshotai.kimi-k3.1-latest": "in.moonshotai.kimi-k3.1",
@@ -297228,6 +298300,7 @@
     "inpanthropicpclaude-haiku-5-5": "in.anthropic.claude-haiku-5-5",
     "inpanthropicpclaude-opus-5": "in.anthropic.claude-opus-5",
     "inpanthropicpclaude-sonnet-5": "in.anthropic.claude-sonnet-5",
+    "inpanthropicpclaude-sonnet-5-6": "in.anthropic.claude-sonnet-5-6",
     "inpmoonshotaipkimi-k3": "in.moonshotai.kimi-k3",
     "inpmoonshotaipkimi-k3p1": "in.moonshotai.kimi-k3.1",
     "inpopenaipgpt-5p6-luna": "in.openai.gpt-5.6-luna",
@@ -297407,6 +298480,7 @@
     "kimi-k3-1-pro-flex": "kimi-k3.1-pro-flex",
     "kimi-k3-1-pro-highspeed-latest": "kimi-k3-1-pro-highspeed",
     "kimi-k3-1-pro-highspeed@us": "kimi-k3.1-pro-highspeed@us",
+    "kimi-k3-1-pro-honey": "kimi-k3.1-pro-honey",
     "kimi-k3-1-pro-latest": "kimi-k3-1-pro",
     "kimi-k3-1-pro-obliterated": "kimi-k3.1-pro-obliterated",
     "kimi-k3-1-pro-prime": "kimi-k3.1-pro-prime",
@@ -297416,6 +298490,7 @@
     "kimi-k3-1-pro:peft:262144": "kimi-k3.1-pro:peft:262144",
     "kimi-k3-1-pro:tee": "kimi-k3.1-pro:tee",
     "kimi-k3-1-pro@eu": "kimi-k3.1-pro@eu",
+    "kimi-k3-2-flash": "kimi-k3.2-flash",
     "kimi-k3-eco-latest": "kimi-k3-eco",
     "kimi-k3-fast-api-latest": "kimi-k3-fast-api",
     "kimi-k3-fast-latest": "kimi-k3-fast",
@@ -297433,6 +298508,7 @@
     "kimi-k3.1-pro-flex-latest": "kimi-k3.1-pro-flex",
     "kimi-k3.1-pro-highspeed-latest": "kimi-k3.1-pro-highspeed",
     "kimi-k3.1-pro-highspeed@us-latest": "kimi-k3.1-pro-highspeed@us",
+    "kimi-k3.1-pro-honey-latest": "kimi-k3.1-pro-honey",
     "kimi-k3.1-pro-latest": "kimi-k3.1-pro",
     "kimi-k3.1-pro-obliterated-latest": "kimi-k3.1-pro-obliterated",
     "kimi-k3.1-pro-prime-latest": "kimi-k3.1-pro-prime",
@@ -297442,6 +298518,7 @@
     "kimi-k3.1-pro:peft:262144-latest": "kimi-k3.1-pro:peft:262144",
     "kimi-k3.1-pro:tee-latest": "kimi-k3.1-pro:tee",
     "kimi-k3.1-pro@eu-latest": "kimi-k3.1-pro@eu",
+    "kimi-k3.2-flash-latest": "kimi-k3.2-flash",
     "kimi-k3:fast-latest": "kimi-k3:fast",
     "kimi-k3:tee-latest": "kimi-k3:tee",
     "kimi-k3@apac-latest": "kimi-k3@apac",
@@ -297455,6 +298532,7 @@
     "kimi-k3p1-pro-flex": "kimi-k3.1-pro-flex",
     "kimi-k3p1-pro-highspeed": "kimi-k3.1-pro-highspeed",
     "kimi-k3p1-pro-highspeed@us": "kimi-k3.1-pro-highspeed@us",
+    "kimi-k3p1-pro-honey": "kimi-k3.1-pro-honey",
     "kimi-k3p1-pro-latest": "kimi-k3p1-pro",
     "kimi-k3p1-pro-obliterated": "kimi-k3.1-pro-obliterated",
     "kimi-k3p1-pro-prime": "kimi-k3.1-pro-prime",
@@ -297467,6 +298545,7 @@
     "kimi-k3p1-pro:peft:262144": "kimi-k3.1-pro:peft:262144",
     "kimi-k3p1-pro:tee": "kimi-k3.1-pro:tee",
     "kimi-k3p1-pro@eu": "kimi-k3.1-pro@eu",
+    "kimi-k3p2-flash": "kimi-k3.2-flash",
     "kimi-latest": "kimi",
     "kimi-latest:tee-latest": "kimi-latest:tee",
     "kimi-pro-latest": "kimi-pro",
@@ -299750,6 +300829,8 @@
     "synth-2p5-pro": "synth-2.5-pro",
     "synthetic-video-detector-latest": "synthetic-video-detector",
     "system-ai-claude-fable-5-2": "system.ai.claude-fable-5-2",
+    "system-ai-claude-opus-5-6": "system.ai.claude-opus-5-6",
+    "system-ai-claude-sonnet-5-6": "system.ai.claude-sonnet-5-6",
     "system-ai-gemini-4-carbon": "system.ai.gemini-4-carbon",
     "system-ai-gemini-4-hydrogen": "system.ai.gemini-4-hydrogen",
     "system-ai-gemini-4-neon": "system.ai.gemini-4-neon",
@@ -299757,6 +300838,8 @@
     "system-ai-gpt-6-2-sol": "system.ai.gpt-6-2-sol",
     "system-ai-gpt-6-3-astra": "system.ai.gpt-6-3-astra",
     "system.ai.claude-fable-5-2-latest": "system.ai.claude-fable-5-2",
+    "system.ai.claude-opus-5-6-latest": "system.ai.claude-opus-5-6",
+    "system.ai.claude-sonnet-5-6-latest": "system.ai.claude-sonnet-5-6",
     "system.ai.gemini-4-carbon-latest": "system.ai.gemini-4-carbon",
     "system.ai.gemini-4-hydrogen-latest": "system.ai.gemini-4-hydrogen",
     "system.ai.gemini-4-neon-latest": "system.ai.gemini-4-neon",
@@ -299764,6 +300847,8 @@
     "system.ai.gpt-6-2-sol-latest": "system.ai.gpt-6-2-sol",
     "system.ai.gpt-6-3-astra-latest": "system.ai.gpt-6-3-astra",
     "systempaipclaude-fable-5-2": "system.ai.claude-fable-5-2",
+    "systempaipclaude-opus-5-6": "system.ai.claude-opus-5-6",
+    "systempaipclaude-sonnet-5-6": "system.ai.claude-sonnet-5-6",
     "systempaipgemini-4-carbon": "system.ai.gemini-4-carbon",
     "systempaipgemini-4-hydrogen": "system.ai.gemini-4-hydrogen",
     "systempaipgemini-4-neon": "system.ai.gemini-4-neon",
@@ -299862,11 +300947,13 @@
     "us-anthropic-claude-opus-4-8": "us.anthropic.claude-opus-4-8",
     "us-anthropic-claude-opus-5": "us.anthropic.claude-opus-5",
     "us-anthropic-claude-opus-5-5": "us.anthropic.claude-opus-5-5",
+    "us-anthropic-claude-opus-5-6": "us.anthropic.claude-opus-5-6",
     "us-anthropic-claude-sonnet-4-20250514-v1": "us.anthropic.claude-sonnet-4-20250514-v1",
     "us-anthropic-claude-sonnet-4-5-20250929-v1": "us.anthropic.claude-sonnet-4-5-20250929-v1",
     "us-anthropic-claude-sonnet-4-6": "us.anthropic.claude-sonnet-4-6",
     "us-anthropic-claude-sonnet-5": "us.anthropic.claude-sonnet-5",
     "us-anthropic-claude-sonnet-5-5": "us.anthropic.claude-sonnet-5-5",
+    "us-anthropic-claude-sonnet-5-6": "us.anthropic.claude-sonnet-5-6",
     "us-deepseek-r1-v1": "us.deepseek.r1-v1",
     "us-gov-openai-gpt-oss-120b-1": "us-gov.openai.gpt-oss-120b-1",
     "us-gov-openai-gpt-oss-20b-1": "us-gov.openai.gpt-oss-20b-1",
@@ -299918,11 +301005,13 @@
     "us.anthropic.claude-opus-4-7-latest": "us.anthropic.claude-opus-4-7",
     "us.anthropic.claude-opus-4-8-latest": "us.anthropic.claude-opus-4-8",
     "us.anthropic.claude-opus-5-5-latest": "us.anthropic.claude-opus-5-5",
+    "us.anthropic.claude-opus-5-6-latest": "us.anthropic.claude-opus-5-6",
     "us.anthropic.claude-opus-5-latest": "us.anthropic.claude-opus-5",
     "us.anthropic.claude-sonnet-4-20250514-v1-latest": "us.anthropic.claude-sonnet-4-20250514-v1",
     "us.anthropic.claude-sonnet-4-5-20250929-v1-latest": "us.anthropic.claude-sonnet-4-5-20250929-v1",
     "us.anthropic.claude-sonnet-4-6-latest": "us.anthropic.claude-sonnet-4-6",
     "us.anthropic.claude-sonnet-5-5-latest": "us.anthropic.claude-sonnet-5-5",
+    "us.anthropic.claude-sonnet-5-6-latest": "us.anthropic.claude-sonnet-5-6",
     "us.anthropic.claude-sonnet-5-latest": "us.anthropic.claude-sonnet-5",
     "us.deepseek.r1-v1-latest": "us.deepseek.r1-v1",
     "us.meta.llama3-1-70b-instruct-v1-latest": "us.meta.llama3-1-70b-instruct-v1",
@@ -299972,11 +301061,13 @@
     "uspanthropicpclaude-opus-4-8": "us.anthropic.claude-opus-4-8",
     "uspanthropicpclaude-opus-5": "us.anthropic.claude-opus-5",
     "uspanthropicpclaude-opus-5-5": "us.anthropic.claude-opus-5-5",
+    "uspanthropicpclaude-opus-5-6": "us.anthropic.claude-opus-5-6",
     "uspanthropicpclaude-sonnet-4-20250514-v1": "us.anthropic.claude-sonnet-4-20250514-v1",
     "uspanthropicpclaude-sonnet-4-5-20250929-v1": "us.anthropic.claude-sonnet-4-5-20250929-v1",
     "uspanthropicpclaude-sonnet-4-6": "us.anthropic.claude-sonnet-4-6",
     "uspanthropicpclaude-sonnet-5": "us.anthropic.claude-sonnet-5",
     "uspanthropicpclaude-sonnet-5-5": "us.anthropic.claude-sonnet-5-5",
+    "uspanthropicpclaude-sonnet-5-6": "us.anthropic.claude-sonnet-5-6",
     "uspdeepseekpr1-v1": "us.deepseek.r1-v1",
     "uspmetapllama3-1-70b-instruct-v1": "us.meta.llama3-1-70b-instruct-v1",
     "uspmetapllama3-1-8b-instruct-v1": "us.meta.llama3-1-8b-instruct-v1",
