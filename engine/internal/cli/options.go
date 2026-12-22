@@ -160,7 +160,7 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	}
 	if (cmd == "summary" || cmd == "card") && !allTime && f.From == "" && f.To == "" {
 		now := time.Now()
-		f.From = now.AddDate(0, 0, -29).Format("2006-01-02")
+		f.From = report.CalendarDay(now).AddDate(0, 0, -29).Format("2006-01-02")
 		f.To = now.Format("2006-01-02")
 		opts.defaultWindow = true
 	}
@@ -200,13 +200,13 @@ var systemZone = time.Local
 
 // lastPeriods is the first day of the current period and the n-1 before it
 func lastPeriods(cmd string, n int, now time.Time) string {
-	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	day := report.CalendarDay(now)
 	switch cmd {
 	case "weekly":
 		monday := day.AddDate(0, 0, -((int(day.Weekday()) + 6) % 7))
 		return monday.AddDate(0, 0, -7*(n-1)).Format("2006-01-02")
 	case "monthly":
-		first := time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, day.Location())
+		first := time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, time.UTC)
 		return first.AddDate(0, -(n - 1), 0).Format("2006-01-02")
 	}
 	return day.AddDate(0, 0, -(n - 1)).Format("2006-01-02")

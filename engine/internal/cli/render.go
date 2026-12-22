@@ -9,7 +9,6 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"time"
 	"unicode"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
@@ -18,15 +17,7 @@ import (
 )
 
 func planCharges(cfg plans.Config, rep *report.Report, agents []string) ([]plans.Charge, error) {
-	if cfg.Empty() || rep.WindowFrom == "" {
-		return nil, nil
-	}
-	from, err1 := time.ParseInLocation("2006-01-02", rep.WindowFrom, time.Local)
-	to, err2 := time.ParseInLocation("2006-01-02", rep.WindowTo, time.Local)
-	if err1 != nil || err2 != nil {
-		return nil, nil
-	}
-	return cfg.ChargesFor(from, to, agents)
+	return cfg.ChargesFor(rep.WindowFrom, rep.WindowTo, agents)
 }
 
 func timeline(cmd string) bool {

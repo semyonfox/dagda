@@ -172,8 +172,8 @@ type Period struct {
 
 // PreviousWindow is the equal-length run of days ending the day before from
 func PreviousWindow(from, to string) (string, string, bool) {
-	a, err1 := time.ParseInLocation("2006-01-02", from, time.Local)
-	b, err2 := time.ParseInLocation("2006-01-02", to, time.Local)
+	a, err1 := time.Parse("2006-01-02", from)
+	b, err2 := time.Parse("2006-01-02", to)
 	if err1 != nil || err2 != nil || b.Before(a) {
 		return "", "", false
 	}
@@ -444,10 +444,17 @@ func bucketKey(ts time.Time, g Granularity) string {
 	case Weekly:
 		// ISO week, anchored to the Monday, so a week key is also a real date.
 		wd := (int(local.Weekday()) + 6) % 7
-		return local.AddDate(0, 0, -wd).Format("2006-01-02")
+		return CalendarDay(local).AddDate(0, 0, -wd).Format("2006-01-02")
 	default:
 		return local.Format("2006-01-02")
 	}
+}
+
+// CalendarDay is midnight UTC on t's own date. Step days from it, because local
+// midnight doesn't exist where DST starts at midnight.
+func CalendarDay(t time.Time) time.Time {
+	y, m, d := t.Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 }
 
 func laterRepeatedHour(t time.Time) bool {
