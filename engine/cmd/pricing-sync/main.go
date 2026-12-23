@@ -291,7 +291,6 @@ func fetch(src string) ([]byte, error) {
 
 type candidate struct {
 	tier, rank int
-	provider   string
 	rate       pricing.Rate
 	// hasCacheRead separates a published cache-read price from a missing one,
 	// which toRate otherwise stores as a zero that bills cached tokens as free
@@ -353,7 +352,7 @@ func build(providers map[string]mdProvider, effective pricing.Date) *dataset {
 			ds.ByProvider[key] = &pricing.Model{ID: id, Rates: []pricing.Rate{rate}}
 
 			tier, rank := rankOf(provID)
-			cand := candidate{tier: tier, rank: rank, provider: provID, rate: rate, hasCacheRead: m.Cost.CacheRead != nil}
+			cand := candidate{tier: tier, rank: rank, rate: rate, hasCacheRead: m.Cost.CacheRead != nil}
 			if cur, seen := best[id]; !seen || cand.beats(cur) {
 				best[id] = cand
 			}

@@ -212,7 +212,7 @@ func scanCopilotSessionStore(ctx context.Context, dbPath string) (copilotLedger,
 			invalid[pair] = copilotInvalidPair{session: row.sessionID, model: row.model, reason: "request timestamp is missing or invalid"}
 			continue
 		}
-		usage, suspectCacheSplit, ok := normalizeCopilotUsage(row.input, row.output, row.cacheRead, row.cacheWrite, row.reasoning, false)
+		usage, suspectCacheSplit, ok := normalizeCopilotUsage(row.input, row.output, row.cacheRead, row.cacheWrite, row.reasoning)
 		if !ok {
 			if _, exists := invalid[pair]; !exists {
 				invalidOrder = append(invalidOrder, pair)
@@ -304,7 +304,7 @@ func copilotSQLiteDSN(dbPath string) string {
 
 // normalizeCopilotUsage turns Copilot's cache-inclusive input count into
 // disjoint buckets. The native records call reasoning a subset of output.
-func normalizeCopilotUsage(grossInput, output, cacheRead, cacheWrite, reasoning int64, aggregate bool) (model.Usage, bool, bool) {
+func normalizeCopilotUsage(grossInput, output, cacheRead, cacheWrite, reasoning int64) (model.Usage, bool, bool) {
 	for _, value := range []*int64{&grossInput, &output, &cacheRead, &cacheWrite, &reasoning} {
 		if *value < 0 {
 			*value = 0
@@ -313,21 +313,14 @@ func normalizeCopilotUsage(grossInput, output, cacheRead, cacheWrite, reasoning 
 	if cacheRead > grossInput || cacheWrite > grossInput-cacheRead || reasoning > output {
 		return model.Usage{}, false, false
 	}
-	usage := model.Usage{
+	usage, ok := (model.Usage{
 		Input:         grossInput - cacheRead - cacheWrite,
 		Output:        output,
 		CacheRead:     cacheRead,
 		CacheWrite:    cacheWrite,
 		Reasoning:     reasoning,
 		ContextTokens: grossInput,
-	}
-	var ok bool
-	if aggregate {
-		usage, ok = sanitizeAggregateUsage(usage)
-		usage.ContextTokens = 0
-	} else {
-		usage, ok = usage.Sanitize()
-	}
+	}).Sanitize()
 	if !ok {
 		return model.Usage{}, false, false
 	}

@@ -79,7 +79,7 @@ func cmdReport(cmd string, args []string) int {
 	rep.RecordedPayments = payments
 	rep.ImportedDuplicates, rep.ImportedUnkeyed = res.ImportedDuplicates, res.ImportedUnkeyed
 	if cmd == "summary" {
-		rep.Previous = previousPeriod(res.Turns, tbl, f, opts.dimensions, lineage)
+		rep.Previous = previousPeriod(res.Turns, tbl, f, lineage)
 		// only the overview shows plan windows, so only it pays for the lookup;
 		// expired ones are dropped here so JSON and the table agree
 		windows, planErrs := ingest.PlanWindows(ctx, scanners)
@@ -147,7 +147,7 @@ func printFilterMatches(matches []report.FilterMatch) {
 
 // previousPeriod totals the same filters over the window just before this
 // one. All-time and open-ended reports have nothing to compare against
-func previousPeriod(turns []model.Turn, tbl *pricing.Table, f report.Filter, dims []report.Dimension, lineage model.ProjectLineage) *report.Period {
+func previousPeriod(turns []model.Turn, tbl *pricing.Table, f report.Filter, lineage model.ProjectLineage) *report.Period {
 	to := f.To
 	if f.From != "" && to == "" {
 		to = time.Now().Format("2006-01-02")

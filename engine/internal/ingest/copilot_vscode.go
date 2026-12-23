@@ -805,26 +805,14 @@ func copilotVSCodeAddTokens(left, right int64) (int64, bool) {
 }
 
 func copilotVSCodeInteger(value any) (int64, bool) {
-	var text string
-	switch number := value.(type) {
-	case json.Number:
-		text = number.String()
-	case int64:
-		return number, number >= -copilotVSCodeMaxSafeInteger && number <= copilotVSCodeMaxSafeInteger
-	case int:
-		return int64(number), true
-	case float64:
-		if math.IsNaN(number) || math.IsInf(number, 0) || math.Trunc(number) != number || number < -float64(copilotVSCodeMaxSafeInteger) || number > float64(copilotVSCodeMaxSafeInteger) {
-			return 0, false
-		}
-		return int64(number), true
-	default:
+	number, ok := value.(json.Number)
+	if !ok {
 		return 0, false
 	}
-	if integer, err := strconv.ParseInt(text, 10, 64); err == nil {
+	if integer, err := number.Int64(); err == nil {
 		return integer, integer >= -copilotVSCodeMaxSafeInteger && integer <= copilotVSCodeMaxSafeInteger
 	}
-	decimal, err := strconv.ParseFloat(text, 64)
+	decimal, err := number.Float64()
 	if err != nil || math.IsNaN(decimal) || math.IsInf(decimal, 0) || math.Trunc(decimal) != decimal || decimal < -float64(copilotVSCodeMaxSafeInteger) || decimal > float64(copilotVSCodeMaxSafeInteger) {
 		return 0, false
 	}

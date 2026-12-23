@@ -411,9 +411,7 @@ type antigravityUsageEvent struct {
 
 type antigravityCandidate struct {
 	turn      model.Turn
-	aliases   []string
 	modelRank uint8
-	keyRank   uint8
 }
 
 func parseAntigravityGeneration(data []byte) (antigravityModel, uint64, time.Time, string, []antigravityUsage, bool) {
@@ -631,14 +629,16 @@ func antigravityCandidates(events []antigravityUsageEvent) []antigravityCandidat
 		if modelName.id == "" {
 			continue
 		}
-		fallback := identityKey("antigravity-row", event.sourceID, event.sourceTable, strconv.FormatInt(event.sourceIndex, 10), strconv.Itoa(event.usageOrdinal))
-		aliases, key, rank := event.usage.identities(fallback)
+		key := identityKey("antigravity-row", event.sourceID, event.sourceTable, strconv.FormatInt(event.sourceIndex, 10), strconv.Itoa(event.usageOrdinal))
+		if event.usage.responseID != "" {
+			key = identityKey("antigravity-response", event.usage.responseID)
+		}
 		candidates = append(candidates, antigravityCandidate{
 			turn: model.Turn{
 				Key: key, SessionID: event.sessionID, Agent: model.AgentAntigravity,
 				Timestamp: event.timestamp, Model: modelName.id, Provider: modelName.provider, Usage: event.usage.usage,
 			},
-			aliases: aliases, modelRank: modelName.rank, keyRank: rank,
+			modelRank: modelName.rank,
 		})
 	}
 	return candidates
@@ -657,87 +657,39 @@ func antigravityEventModel(event antigravityUsageEvent) antigravityModel {
 	return antigravityModel{}
 }
 
-func (u antigravityUsage) identities(fallback string) ([]string, string, uint8) {
-	if u.responseID != "" {
-		key := identityKey("antigravity-response", u.responseID)
-		return []string{key}, key, 3
-	}
-	return []string{fallback}, fallback, 0
-}
-
-type antigravityGroup struct {
-	turn      model.Turn
-	aliases   map[string]bool
-	modelRank uint8
-	keyRank   uint8
-	dead      bool
-}
-
 func mergeAntigravityCandidates(candidates []antigravityCandidate) []model.Turn {
-	byAlias := make(map[string]*antigravityGroup)
-	var groups []*antigravityGroup
+	byKey := make(map[string]*antigravityCandidate, len(candidates))
+	var merged []*antigravityCandidate
 	for _, candidate := range candidates {
-		var target *antigravityGroup
-		for _, alias := range candidate.aliases {
-			if existing := byAlias[alias]; existing != nil && !existing.dead {
-				if target == nil {
-					target = existing
-				} else if target != existing {
-					target = mergeAntigravityGroups(target, existing, byAlias)
-				}
-			}
-		}
+		target := byKey[candidate.turn.Key]
 		if target == nil {
-			target = &antigravityGroup{aliases: make(map[string]bool)}
-			groups = append(groups, target)
+			byKey[candidate.turn.Key] = &candidate
+			merged = append(merged, &candidate)
+			continue
 		}
-		mergeAntigravityTurn(target, candidate.turn, candidate.modelRank, candidate.keyRank)
-		for _, alias := range candidate.aliases {
-			target.aliases[alias] = true
-			byAlias[alias] = target
-		}
+		mergeAntigravityTurn(target, candidate)
 	}
 
-	turns := make([]model.Turn, 0, len(groups))
-	for _, group := range groups {
-		if !group.dead && !group.turn.Timestamp.IsZero() {
-			turns = append(turns, group.turn)
+	turns := make([]model.Turn, 0, len(merged))
+	for _, candidate := range merged {
+		if !candidate.turn.Timestamp.IsZero() {
+			turns = append(turns, candidate.turn)
 		}
 	}
 	return turns
 }
 
-func mergeAntigravityGroups(target, source *antigravityGroup, byAlias map[string]*antigravityGroup) *antigravityGroup {
-	mergeAntigravityTurn(target, source.turn, source.modelRank, source.keyRank)
-	for alias := range source.aliases {
-		target.aliases[alias] = true
-		byAlias[alias] = target
+func mergeAntigravityTurn(target *antigravityCandidate, candidate antigravityCandidate) {
+	if moreCompleteUsage(candidate.turn.Usage, target.turn.Usage) {
+		target.turn.Usage = candidate.turn.Usage
 	}
-	source.dead = true
-	return target
-}
-
-func mergeAntigravityTurn(target *antigravityGroup, candidate model.Turn, modelRank, keyRank uint8) {
-	if target.turn.Key == "" {
-		target.turn = candidate
-		target.modelRank = modelRank
-		target.keyRank = keyRank
-		return
+	if candidate.modelRank > target.modelRank {
+		target.turn.Model = candidate.turn.Model
+		target.turn.Provider = candidate.turn.Provider
+		target.modelRank = candidate.modelRank
 	}
-	if moreCompleteUsage(candidate.Usage, target.turn.Usage) {
-		target.turn.Usage = candidate.Usage
-	}
-	if modelRank > target.modelRank {
-		target.turn.Model = candidate.Model
-		target.turn.Provider = candidate.Provider
-		target.modelRank = modelRank
-	}
-	if keyRank > target.keyRank {
-		target.turn.Key = candidate.Key
-		target.keyRank = keyRank
-	}
-	if !candidate.Timestamp.IsZero() && (target.turn.Timestamp.IsZero() || candidate.Timestamp.Before(target.turn.Timestamp)) {
-		target.turn.Timestamp = candidate.Timestamp
+	if !candidate.turn.Timestamp.IsZero() && (target.turn.Timestamp.IsZero() || candidate.turn.Timestamp.Before(target.turn.Timestamp)) {
+		target.turn.Timestamp = candidate.turn.Timestamp
 	}
 }
 

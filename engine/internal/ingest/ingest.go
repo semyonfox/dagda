@@ -53,7 +53,6 @@ func RunCached(ctx context.Context, scanners []Scanner, cacheDir string) (*Resul
 type scanBatch struct {
 	turns []model.Turn
 	err   error
-	agent model.Agent
 	hit   bool
 	miss  bool
 }
@@ -175,7 +174,7 @@ func sortTurns(turns []model.Turn) {
 }
 
 func scanScanner(ctx context.Context, scanner Scanner, cacheDir string) scanBatch {
-	batch := scanBatch{agent: scanner.Agent()}
+	var batch scanBatch
 	if cacheDir == "" {
 		batch.turns, batch.err = scanFresh(ctx, scanner)
 		return batch

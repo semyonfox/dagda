@@ -76,7 +76,7 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 		}
 	}
 
-	section(w, th, title(cmd, rep))
+	section(w, th, title(cmd))
 
 	cols := []column{{title: label, align: alignLeft, max: colMax}}
 	if cmd == "model" {
@@ -277,7 +277,7 @@ func noMatch(w io.Writer, th theme, paid *plans.PaymentSummary) {
 	}
 }
 
-func title(cmd string, rep *report.Report) string {
+func title(cmd string) string {
 	switch cmd {
 	case "session":
 		return "Usage by session"
