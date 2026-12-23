@@ -108,7 +108,7 @@ function build() {
         name: "dagda",
         ...common,
         description:
-          "Local token and cost telemetry for AI coding agents. Reads logs already on disk and checks for pricing updates daily unless offline.",
+          "Local token and cost telemetry for AI coding agents. Reads logs already on disk and checks for pricing updates every six hours unless offline.",
         keywords: ["ai", "agents", "claude", "codex", "tokens", "cost", "observability", "ccusage"],
         bin: {
           dagda: "bin/dagda.js",
