@@ -35,7 +35,8 @@
 14	engine/internal/cost/cost_test.go
 1	engine/internal/ingest/amp.go
 1	engine/internal/ingest/amp_test.go
-6	engine/internal/ingest/antigravity.go
+3	engine/internal/ingest/antigravity.go
+3	engine/internal/ingest/antigravity_proto.go
 2	engine/internal/ingest/antigravity_stream.go
 6	engine/internal/ingest/antigravity_test.go
 13	engine/internal/ingest/cache.go
@@ -56,8 +57,12 @@
 5	engine/internal/ingest/codex_structured_test.go
 4	engine/internal/ingest/command_dir.go
 3	engine/internal/ingest/command_dir_test.go
-6	engine/internal/ingest/copilot.go
-12	engine/internal/ingest/copilot_vscode.go
+3	engine/internal/ingest/copilot.go
+2	engine/internal/ingest/copilot_shutdown.go
+1	engine/internal/ingest/copilot_store.go
+5	engine/internal/ingest/copilot_vscode.go
+4	engine/internal/ingest/copilot_vscode_journal.go
+3	engine/internal/ingest/copilot_vscode_paths.go
 3	engine/internal/ingest/copilot_vscode_test.go
 2	engine/internal/ingest/cursor_agent.go
 8	engine/internal/ingest/cursor_agent_sqlite.go
@@ -65,7 +70,9 @@
 4	engine/internal/ingest/cursor_local.go
 1	engine/internal/ingest/dsh.go
 4	engine/internal/ingest/gemini.go
-9	engine/internal/ingest/grok.go
+5	engine/internal/ingest/grok.go
+2	engine/internal/ingest/grok_legacy.go
+2	engine/internal/ingest/grok_lineage.go
 1	engine/internal/ingest/grok_test.go
 7	engine/internal/ingest/hermes.go
 7	engine/internal/ingest/hermes_logs.go
