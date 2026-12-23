@@ -530,34 +530,22 @@ func grokModelUsageReconciles(top grokUsageSummary) bool {
 		if _, ok := normalizeGrokUsage(row); !ok {
 			return false
 		}
-		var ok bool
-		sum.InputTokens, ok = addGrokInt(sum.InputTokens, row.InputTokens)
-		if !ok {
-			return false
-		}
-		sum.OutputTokens, ok = addGrokInt(sum.OutputTokens, row.OutputTokens)
-		if !ok {
-			return false
-		}
-		sum.CachedReadTokens, ok = addGrokInt(sum.CachedReadTokens, row.CachedReadTokens)
-		if !ok {
-			return false
-		}
-		sum.CacheCreationTokens, ok = addGrokInt(sum.CacheCreationTokens, row.CacheCreationTokens)
-		if !ok {
-			return false
-		}
-		sum.ReasoningTokens, ok = addGrokInt(sum.ReasoningTokens, row.ReasoningTokens)
-		if !ok {
-			return false
-		}
-		sum.TotalTokens, ok = addGrokInt(sum.TotalTokens, row.TotalTokens)
-		if !ok {
-			return false
-		}
-		sum.ModelCalls, ok = addGrokInt(sum.ModelCalls, row.ModelCalls)
-		if !ok {
-			return false
+		for _, count := range []struct {
+			total *int64
+			next  int64
+		}{
+			{&sum.InputTokens, row.InputTokens},
+			{&sum.OutputTokens, row.OutputTokens},
+			{&sum.CachedReadTokens, row.CachedReadTokens},
+			{&sum.CacheCreationTokens, row.CacheCreationTokens},
+			{&sum.ReasoningTokens, row.ReasoningTokens},
+			{&sum.TotalTokens, row.TotalTokens},
+			{&sum.ModelCalls, row.ModelCalls},
+		} {
+			var ok bool
+			if *count.total, ok = addGrokInt(*count.total, count.next); !ok {
+				return false
+			}
 		}
 	}
 	return grokUsageAccountingEqual(sum, top)

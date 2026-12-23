@@ -105,19 +105,21 @@ type claudeRecord struct {
 		ID      string          `json:"id"`
 		Model   string          `json:"model"`
 		Content []claudeToolUse `json:"content"`
-		Usage   struct {
-			Input         int64  `json:"input_tokens"`
-			Output        int64  `json:"output_tokens"`
-			CacheRead     int64  `json:"cache_read_input_tokens"`
-			CacheCreate   int64  `json:"cache_creation_input_tokens"`
-			ServiceTier   string `json:"service_tier"`
-			Speed         string `json:"speed"`
-			CacheCreation struct {
-				Ephemeral1h int64 `json:"ephemeral_1h_input_tokens"`
-			} `json:"cache_creation"`
-			Iterations []claudeIteration `json:"iterations"`
-		} `json:"usage"`
+		Usage   claudeUsage     `json:"usage"`
 	} `json:"message"`
+}
+
+type claudeUsage struct {
+	Input         int64  `json:"input_tokens"`
+	Output        int64  `json:"output_tokens"`
+	CacheRead     int64  `json:"cache_read_input_tokens"`
+	CacheCreate   int64  `json:"cache_creation_input_tokens"`
+	ServiceTier   string `json:"service_tier"`
+	Speed         string `json:"speed"`
+	CacheCreation struct {
+		Ephemeral1h int64 `json:"ephemeral_1h_input_tokens"`
+	} `json:"cache_creation"`
+	Iterations []claudeIteration `json:"iterations"`
 }
 
 type claudeIteration struct {
@@ -193,20 +195,9 @@ type claudeMetaRecord struct {
 	GitBranch   string `json:"gitBranch"`
 	IsSidechain bool   `json:"isSidechain"`
 	Message     struct {
-		ID    string `json:"id"`
-		Model string `json:"model"`
-		Usage struct {
-			Input         int64  `json:"input_tokens"`
-			Output        int64  `json:"output_tokens"`
-			CacheRead     int64  `json:"cache_read_input_tokens"`
-			CacheCreate   int64  `json:"cache_creation_input_tokens"`
-			ServiceTier   string `json:"service_tier"`
-			Speed         string `json:"speed"`
-			CacheCreation struct {
-				Ephemeral1h int64 `json:"ephemeral_1h_input_tokens"`
-			} `json:"cache_creation"`
-			Iterations []claudeIteration `json:"iterations"`
-		} `json:"usage"`
+		ID    string      `json:"id"`
+		Model string      `json:"model"`
+		Usage claudeUsage `json:"usage"`
 	} `json:"message"`
 }
 

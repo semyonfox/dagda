@@ -83,7 +83,7 @@
 1	engine/internal/ingest/openclaw.go
 4	engine/internal/ingest/opencode.go
 3	engine/internal/ingest/opencode_test.go
-2	engine/internal/ingest/parallel.go
+4	engine/internal/ingest/parallel.go
 2	engine/internal/ingest/parse_fuzz_test.go
 4	engine/internal/ingest/plan.go
 4	engine/internal/ingest/quickdesk.go

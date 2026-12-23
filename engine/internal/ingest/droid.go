@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -46,25 +45,7 @@ func (d *Droid) Scan(ctx context.Context, emit func(model.Turn)) error {
 	if len(roots) == 0 {
 		return nil
 	}
-	var paths []string
-	var scanErr error
-	err := filepath.WalkDir(roots[0], func(path string, e os.DirEntry, err error) error {
-		if err != nil {
-			scanErr = errors.Join(scanErr, err)
-			return nil
-		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".jsonl") {
-			paths = append(paths, path)
-		}
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-	return errors.Join(scanErr, mapFiles(ctx, paths, d.scanFile, emit))
+	return scanJSONL(ctx, roots[0], d.scanFile, emit)
 }
 
 func (d *Droid) scanFile(path string) []model.Turn {
