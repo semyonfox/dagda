@@ -6,8 +6,12 @@
   parent's rollout. A single copied call is no longer billed twice, and quick
   calls the fork made itself are no longer dropped as copies. Timing is only
   used when the parent is not on the machine.
-- Codex forks get new identities. Export again from every machine before using
-  `--import`, or those calls count twice.
+- Two stores on macOS or Windows whose paths differ only by case are counted
+  separately. They used to share an identity, so matching sessions were
+  dropped as duplicates.
+- Codex forks, and macOS or Windows stores with capitals in their path, get
+  new identities. Export again from every machine before using `--import`, or
+  those calls count twice.
 
 ## 0.7.1 (2026-12-14)
 

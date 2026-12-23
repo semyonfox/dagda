@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
@@ -143,6 +144,7 @@ func scanCodebuffChat(root, fallbackProject, path string) []model.Turn {
 	chatID := filepath.Base(dir)
 	session := filepath.Base(root) + "/" + chatID
 	fallbackTime := codebuffChatTime(chatID)
+	store := sync.OnceValue(func() string { return portablePath(dir) })
 	var turns []model.Turn
 	for i, msg := range messages {
 		variant := cmp.Or(msg.Variant, msg.Role)
@@ -167,7 +169,7 @@ func scanCodebuffChat(root, fallbackProject, path string) []model.Turn {
 		if id != "" {
 			key = identityKey("codebuff-message", id)
 		} else {
-			key = identityKey("codebuff-message", portablePath(dir), strconv.Itoa(i))
+			key = identityKey("codebuff-message", store(), strconv.Itoa(i))
 		}
 		stamp := parseTime(msg.Timestamp)
 		if stamp.IsZero() {

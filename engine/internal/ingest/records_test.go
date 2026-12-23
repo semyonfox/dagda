@@ -3,9 +3,11 @@ package ingest
 import (
 	"bytes"
 	"context"
+	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/semyonfox/dagda/engine/internal/model"
 	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
@@ -45,6 +47,26 @@ func TestExportMatchesCopiesAcrossHomesButNotPositionalKeys(t *testing.T) {
 	}
 	if input != 15 || server.ImportedDuplicates != 1 || server.ImportedUnkeyed != 1 {
 		t.Fatalf("input=%d imported duplicates=%d unkeyed=%d, want 15, 1 and 1", input, server.ImportedDuplicates, server.ImportedUnkeyed)
+	}
+}
+
+// macOS and Windows runners fold case and Linux does not, so between them the
+// CI machines cover both halves
+func TestStoreIdentityFollowsTheDisksCase(t *testing.T) {
+	base := t.TempDir()
+	upper, lower := filepath.Join(base, "Store"), filepath.Join(base, "store")
+	addHermesRow(t, hermesFixture(t, upper, true), model.Usage{Input: 100})
+	want := int64(100) // one store under two spellings
+	if _, err := os.Stat(lower); err != nil {
+		addHermesRow(t, hermesFixture(t, lower, true), model.Usage{Input: 40})
+		want = 140 // two stores holding the same session id
+	}
+	res, err := Run(context.Background(), []Scanner{&Hermes{root: upper}, &Hermes{root: lower}})
+	if err != nil || len(res.Errors) > 0 {
+		t.Fatalf("scan: %v %v", err, res.Errors)
+	}
+	if got := sumUsage(res.Turns).Input; got != want {
+		t.Fatalf("input = %d with %d duplicates, want %d", got, res.Duplicates, want)
 	}
 }
 

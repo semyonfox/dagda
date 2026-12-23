@@ -86,8 +86,8 @@
 2	engine/internal/ingest/parallel.go
 4	engine/internal/ingest/plan.go
 4	engine/internal/ingest/quickdesk.go
-4	engine/internal/ingest/records.go
-1	engine/internal/ingest/records_test.go
+11	engine/internal/ingest/records.go
+5	engine/internal/ingest/records_test.go
 3	engine/internal/ingest/registry.go
 1	engine/internal/ingest/roo.go
 3	engine/internal/ingest/source.go

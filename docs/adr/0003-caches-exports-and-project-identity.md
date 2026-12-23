@@ -8,7 +8,7 @@ The cache uses a compact binary format with repeated strings interned and a trai
 
 ## Export and import
 
-Export records as gzip-compressed gob to reduce transfer size and tolerate added or removed fields. The export carries measured usage and identity, and the receiving machine applies its own rate history and filters. Keep portable request identities and omit keys tied to just one machine. Retain the origin of an endpoint for billing attribution and discard the rest. Validate imported turns again. Different reader fingerprints trigger a compatibility warning because identity derivation may have changed.
+Export records as gzip-compressed gob to reduce transfer size and tolerate added or removed fields. The export carries measured usage and identity, and the receiving machine applies its own rate history and filters. Keep portable request identities and omit keys tied to just one machine. A key that names a store uses its place under the home directory in the case the disk records, because macOS and Windows can both host case-sensitive directories and folding would merge two stores. Retain the origin of an endpoint for billing attribution and discard the rest. Validate imported turns again. Different reader fingerprints trigger a compatibility warning because identity derivation may have changed.
 
 Only runtime accounting evidence can establish that one reader mirrors another. Re-evaluate the exclusion against the filtered records in the report so a wrapper-only selection still works, while unrelated exclusions remain in effect.
 
