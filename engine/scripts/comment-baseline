@@ -25,10 +25,10 @@
 2	engine/internal/cli/price.go
 2	engine/internal/cli/progress.go
 8	engine/internal/cli/render.go
-4	engine/internal/cli/render_test.go
+7	engine/internal/cli/render_test.go
 15	engine/internal/cli/report.go
 8	engine/internal/cli/table.go
-4	engine/internal/cli/theme.go
+6	engine/internal/cli/theme.go
 1	engine/internal/cli/width.go
 6	engine/internal/cost/classify.go
 13	engine/internal/cost/cost.go

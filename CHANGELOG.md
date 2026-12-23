@@ -12,6 +12,8 @@
 - Codex forks, and macOS or Windows stores with capitals in their path, get
   new identities. Export again from every machine before using `--import`, or
   those calls count twice.
+- Tables stay aligned around combining accents, flags and joined emoji, and
+  shortening a name no longer cuts an emoji apart.
 
 ## 0.7.1 (2026-12-14)
 
