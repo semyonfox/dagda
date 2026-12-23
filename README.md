@@ -221,7 +221,7 @@ evidence and contributor guidance.
 ## Price updates
 
 Models and prices update automatically when you run a report or `price`. The
-CLI checks the dataset published by daily CI at most once per day, with a
+CLI checks the published dataset at most every six hours, with a
 three-second timeout and a cached or bundled fallback. No manual sync is
 needed. Set `DAGDA_OFFLINE=1` to skip network checks. Your pricing overrides still
 take priority. Updates preserve recorded rate history, and newly observed

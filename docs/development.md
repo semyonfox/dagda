@@ -43,12 +43,16 @@ Whichever runs first publishes, and the other leaves the existing release alone.
 | --- | --- |
 | Command routing | `engine/internal/cli/cli.go` chooses a command and reports errors. |
 | Help and flags | `engine/internal/cli/help.go` defines commands and focused help. `options.go` parses and validates report flags. |
-| Command work | `report.go` scans and renders reports. `agents.go` lists catalog entries. `price.go` reads rate history. `output.go` selects terminal output behavior. |
+| Command work | `report.go` scans and renders reports. `agents.go` lists catalog entries. `price.go` reads rate history. `turns.go`, `export.go`, `card.go` and `mcp.go` hold the commands of the same name. |
+| Terminal output | `render.go` and `table.go` lay out tables, `overview.go` draws the summary charts, and `output.go` and `theme.go` decide colour. |
 | Provider registration and discovery | `engine/internal/ingest/registry.go` owns identifiers, constructors, coverage and source selection. Provider files keep their source-specific parsing and accounting contracts. |
 | Scan execution and reconciliation | `engine/internal/ingest/ingest.go` runs readers, removes duplicates and excludes proven runtime overlaps. |
 | Scan caching | `engine/internal/ingest/cache.go` stores parsed usage and checks source metadata before reuse. Prices and global reconciliation run again for each report. |
 | Reporting | `engine/internal/report/` filters normalized turns and builds report rows. |
-| Pricing | `engine/internal/pricing/` loads embedded effective-dated rates and local overrides. |
+| Pricing | `engine/internal/pricing/` loads embedded effective-dated rates and local overrides. `engine/cmd/pricing-sync/` builds the embedded dataset. |
+| Billing | `engine/internal/cost/` picks a rate and labels how a call was billed. `engine/internal/plans/` reads plan and payment files. |
+| Plan windows | `engine/internal/statusline/` handles the Claude Code hook and `engine/internal/planstore/` keeps the windows it reports. |
+| Project identity | `engine/internal/projectmeta/` reads moved and deleted worktrees from host apps such as T3 Code. `engine/internal/report/project.go` applies them. |
 
 The source contracts and limits behind each reader are in the
 [provider evidence notes](README.md).
