@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -56,25 +55,7 @@ func (o *OpenClaude) Scan(ctx context.Context, emit func(model.Turn)) error {
 	if o.root == "" {
 		return nil
 	}
-	var paths []string
-	var scanErr error
-	err := filepath.WalkDir(o.root, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			scanErr = errors.Join(scanErr, err)
-			return nil
-		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".jsonl") {
-			paths = append(paths, path)
-		}
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-	return errors.Join(scanErr, mapFiles(ctx, paths, scanOpenClaudeFile, emit))
+	return scanJSONL(ctx, o.root, scanOpenClaudeFile, emit)
 }
 
 func scanOpenClaudeFile(path string) []model.Turn {

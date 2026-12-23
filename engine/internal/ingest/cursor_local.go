@@ -2,7 +2,6 @@ package ingest
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,7 +11,7 @@ import (
 )
 
 func scanCursorDB(ctx context.Context, path string, emit func(model.Turn)) error {
-	db, err := sql.Open("sqlite", localSQLiteDSN(path))
+	db, err := openSQLite(path)
 	if err != nil {
 		return err
 	}

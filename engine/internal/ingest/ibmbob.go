@@ -42,24 +42,8 @@ func ibmBobRoots() []string {
 }
 
 func (b *IBMBob) Scan(ctx context.Context, emit func(model.Turn)) error {
-	var firstErr, panicked error
-	for _, root := range b.roots {
-		entries, err := os.ReadDir(filepath.Join(root, "tasks"))
-		if err != nil {
-			if !errors.Is(err, os.ErrNotExist) && firstErr == nil {
-				firstErr = err
-			}
-			continue
-		}
-		var paths []string
-		for _, e := range entries {
-			if e.IsDir() {
-				paths = append(paths, filepath.Join(root, "tasks", e.Name(), "ui_messages.json"))
-			}
-		}
-		panicked = errors.Join(panicked, mapFiles(ctx, paths, scanIBMBobTask, emit))
-	}
-	return errors.Join(firstErr, panicked)
+	paths, err := legacyClineTaskFiles(b.roots)
+	return errors.Join(err, mapFiles(ctx, paths, scanIBMBobTask, emit))
 }
 
 func scanIBMBobTask(path string) []model.Turn {

@@ -30,7 +30,7 @@ func (z *ZCode) Scan(ctx context.Context, emit func(model.Turn)) error {
 }
 
 func scanZCodeDB(ctx context.Context, path string) ([]model.Turn, error) {
-	db, err := sql.Open("sqlite", localSQLiteDSN(path))
+	db, err := openSQLite(path)
 	if err != nil {
 		return nil, err
 	}

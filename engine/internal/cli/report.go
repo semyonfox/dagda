@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -57,11 +56,7 @@ func cmdReport(cmd string, args []string) int {
 	}
 	if err != nil {
 		progress.Stop()
-		if errors.Is(err, errNoSources) {
-			err = errors.New(errNoLogs)
-		}
-		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-		return 1
+		return failed(err)
 	}
 	res, tbl, lineage, scanners := data.res, data.tbl, data.lineage, data.scanners
 
@@ -79,7 +74,7 @@ func cmdReport(cmd string, args []string) int {
 	rep.RecordedPayments = payments
 	rep.ImportedDuplicates, rep.ImportedUnkeyed = res.ImportedDuplicates, res.ImportedUnkeyed
 	if cmd == "summary" {
-		rep.Previous = previousPeriod(res.Turns, tbl, f, opts.dimensions, lineage)
+		rep.Previous = previousPeriod(res.Turns, tbl, f, lineage)
 		// only the overview shows plan windows, so only it pays for the lookup;
 		// expired ones are dropped here so JSON and the table agree
 		windows, planErrs := ingest.PlanWindows(ctx, scanners)
@@ -87,22 +82,14 @@ func cmdReport(cmd string, args []string) int {
 		res.Errors = append(res.Errors, planErrs...)
 	}
 	progress.Stop()
-	for _, e := range data.warnings(res) {
-		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", e)
-	}
+	printWarnings(data.warnings(res))
 	printFilterMatches(rep.FilterMatches)
 	if opts.verbose && data.cacheDir != "" {
 		fmt.Fprintf(os.Stderr, "dagda: scan cache: %d hit(s), %d miss(es)\n", res.CacheHits, res.CacheMisses)
 	}
 
 	if opts.asJSON {
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(view(cmd, rep)); err != nil {
-			fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-			return 1
-		}
-		return 0
+		return writeJSON(view(cmd, rep))
 	}
 	charges, err := planCharges(cfg, rep, agents)
 	if err != nil {
@@ -147,7 +134,7 @@ func printFilterMatches(matches []report.FilterMatch) {
 
 // previousPeriod totals the same filters over the window just before this
 // one. All-time and open-ended reports have nothing to compare against
-func previousPeriod(turns []model.Turn, tbl *pricing.Table, f report.Filter, dims []report.Dimension, lineage model.ProjectLineage) *report.Period {
+func previousPeriod(turns []model.Turn, tbl *pricing.Table, f report.Filter, lineage model.ProjectLineage) *report.Period {
 	to := f.To
 	if f.From != "" && to == "" {
 		to = time.Now().Format("2006-01-02")
@@ -207,9 +194,7 @@ func readImports(paths []string) ([]model.Turn, error) {
 	return all, nil
 }
 
-const errNoLogs = "no agent logs found on this machine (try `dagda agents --installed`)"
-
-var errNoSources = errors.New("no agent logs or imports")
+var errNoSources = errors.New("no agent logs found on this machine (try `dagda agents --installed`)")
 
 type collected struct {
 	res        *ingest.Result

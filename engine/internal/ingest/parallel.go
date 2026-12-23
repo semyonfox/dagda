@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
@@ -62,4 +64,28 @@ func mapFiles(ctx context.Context, paths []string, fn func(string) []model.Turn,
 		}
 	}
 	return errors.Join(failures...)
+}
+
+// scanJSONL reads every .jsonl file under root. An unreadable directory is
+// reported without stopping the rest of the walk.
+func scanJSONL(ctx context.Context, root string, fn func(string) []model.Turn, emit func(model.Turn)) error {
+	var paths []string
+	var scanErr error
+	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			scanErr = errors.Join(scanErr, err)
+			return nil
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".jsonl") {
+			paths = append(paths, path)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return errors.Join(scanErr, mapFiles(ctx, paths, fn, emit))
 }

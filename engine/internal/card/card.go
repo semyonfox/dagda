@@ -93,7 +93,6 @@ func loadFaces() (faces, error) {
 	return fs, nil
 }
 
-// Write encodes the card as a PNG
 func Write(w io.Writer, c Card, lightTheme bool) error {
 	img, err := Draw(c, lightTheme)
 	if err != nil {

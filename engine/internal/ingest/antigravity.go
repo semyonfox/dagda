@@ -7,19 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"math"
-	"net/url"
 	"os"
 	"path/filepath"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
-
-	"google.golang.org/protobuf/encoding/protowire"
-	_ "modernc.org/sqlite" // pure-Go driver: keeps CGO_ENABLED=0 cross-compiles working
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -175,18 +168,7 @@ var (
 )
 
 func scanAntigravityDB(ctx context.Context, path string) ([]antigravityCandidate, int64, error) {
-	// Keep the database strictly read-only while still observing a live WAL.
-	// The timeout lets a concurrent Antigravity write finish before the query.
-	uriPath := filepath.ToSlash(path)
-	if filepath.VolumeName(path) != "" && !strings.HasPrefix(uriPath, "/") {
-		uriPath = "/" + uriPath
-	}
-	dsn := (&url.URL{
-		Scheme:   "file",
-		Path:     uriPath,
-		RawQuery: "mode=ro&_pragma=busy_timeout(3000)&_pragma=query_only(ON)&_pragma=trusted_schema(OFF)",
-	}).String()
-	db, err := sql.Open("sqlite", dsn)
+	db, err := openSQLite(path, untrustedSQLite...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -235,23 +217,8 @@ func antigravityExpectedTable(ctx context.Context, db *sql.DB, table antigravity
 		return false, err
 	}
 
-	// table.name is selected exclusively from the two package constants above.
-	rows, err := db.QueryContext(ctx, "PRAGMA table_info("+table.name+")")
+	columns, err := sqliteColumns(ctx, db, table.name)
 	if err != nil {
-		return false, err
-	}
-	defer rows.Close()
-	columns := make(map[string]bool)
-	for rows.Next() {
-		var cid, notNull, primaryKey int
-		var name, typ string
-		var defaultValue sql.NullString
-		if err := rows.Scan(&cid, &name, &typ, &notNull, &defaultValue, &primaryKey); err != nil {
-			return false, err
-		}
-		columns[strings.ToLower(name)] = true
-	}
-	if err := rows.Err(); err != nil {
 		return false, err
 	}
 	for _, name := range required {
@@ -380,16 +347,6 @@ func scanAntigravityMetadataRows(ctx context.Context, db *sql.DB, table antigrav
 	return skipped, nil
 }
 
-type antigravityModel struct {
-	id       string
-	provider string
-	rank     uint8
-}
-
-func antigravityNumericModel(id uint64) antigravityModel {
-	return antigravityModel{id: "antigravity-model-" + strconv.FormatUint(id, 10)}
-}
-
 type antigravityUsage struct {
 	usage      model.Usage
 	modelID    uint64
@@ -411,217 +368,7 @@ type antigravityUsageEvent struct {
 
 type antigravityCandidate struct {
 	turn      model.Turn
-	aliases   []string
 	modelRank uint8
-	keyRank   uint8
-}
-
-func parseAntigravityGeneration(data []byte) (antigravityModel, uint64, time.Time, string, []antigravityUsage, bool) {
-	outer, ok := parseAntigravityProtoOnly(data, 1, 4)
-	if !ok {
-		return antigravityModel{}, 0, time.Time{}, "", nil, false
-	}
-	chatModelData, ok := antigravityProtoBytes(outer, 1)
-	if !ok {
-		return antigravityModel{}, 0, time.Time{}, "", nil, false
-	}
-	chatModel, ok := parseAntigravityProtoOnly(chatModelData, 3, 4, 9, 19)
-	if !ok {
-		return antigravityModel{}, 0, time.Time{}, "", nil, false
-	}
-
-	// response_model is the only descriptor-backed text model field. Do not
-	// promote unknown protobuf fields into a priceable model name.
-	modelName := antigravityProtoText(chatModel, 19, antigravityMaxModelBytes)
-	model := antigravityModelFromText(modelName)
-	modelID := antigravityModelID(chatModel, 3)
-	timestamp, _ := antigravityGenerationTimestamp(chatModel)
-	executionID := antigravityProtoText(outer, 4, antigravityMaxIDBytes)
-	var usages []antigravityUsage
-	if usageData, found := antigravityProtoBytes(chatModel, 4); found {
-		if usage, valid := parseAntigravityUsage(usageData); valid {
-			usages = append(usages, usage)
-		}
-	}
-	return model, modelID, timestamp, executionID, usages, true
-}
-
-func parseAntigravityStepTimestamp(data []byte) (antigravityStepTimeMetadata, bool) {
-	fields, ok := parseAntigravityProtoOnly(data, 1, 8, 9, 12)
-	if !ok {
-		return antigravityStepTimeMetadata{}, false
-	}
-	timestamp, ok := antigravityStepTimestamp(fields)
-	if !ok {
-		return antigravityStepTimeMetadata{}, false
-	}
-
-	var responseID string
-	if chatModelData, found := antigravityProtoBytes(fields, 9); found {
-		if chatModel, valid := parseAntigravityProtoOnly(chatModelData, 11); valid {
-			responseID = antigravityProtoText(chatModel, 11, antigravityMaxIDBytes)
-		}
-	}
-	executionID := antigravityProtoText(fields, 12, antigravityMaxIDBytes)
-	if responseID == "" && executionID == "" {
-		return antigravityStepTimeMetadata{}, false
-	}
-	return antigravityStepTimeMetadata{
-		timestamp: timestamp, responseID: responseID, executionID: executionID,
-	}, true
-}
-
-func parseAntigravityUsage(data []byte) (antigravityUsage, bool) {
-	fields, ok := parseAntigravityProtoOnly(data, 1, 2, 3, 4, 5, 11)
-	if !ok {
-		return antigravityUsage{}, false
-	}
-	input, ok := antigravityTokenCount(fields, 2)
-	if !ok {
-		return antigravityUsage{}, false
-	}
-	totalOutput, ok := antigravityTokenCount(fields, 3)
-	if !ok {
-		return antigravityUsage{}, false
-	}
-	cacheWrite, ok := antigravityTokenCount(fields, 4)
-	if !ok {
-		return antigravityUsage{}, false
-	}
-	cacheRead, ok := antigravityTokenCount(fields, 5)
-	if !ok {
-		return antigravityUsage{}, false
-	}
-
-	usage, valid := (model.Usage{
-		Input: input, Output: totalOutput, CacheWrite: cacheWrite, CacheRead: cacheRead,
-	}).Sanitize()
-	if !valid || usage.IsZero() {
-		return antigravityUsage{}, false
-	}
-	usage.ContextTokens = usage.PromptTokens()
-
-	modelID, _, ok := antigravityProtoVarint(fields, 1)
-	if !ok {
-		return antigravityUsage{}, false
-	}
-	return antigravityUsage{
-		usage: usage, modelID: modelID,
-		responseID: antigravityProtoText(fields, 11, antigravityMaxIDBytes),
-	}, true
-}
-
-func antigravityGenerationTimestamp(fields []antigravityProtoField) (time.Time, bool) {
-	wrapperData, ok := antigravityProtoBytes(fields, 9)
-	if !ok {
-		return time.Time{}, false
-	}
-	wrapper, ok := parseAntigravityProtoOnly(wrapperData, 4)
-	if !ok {
-		return time.Time{}, false
-	}
-	timestampData, ok := antigravityProtoBytes(wrapper, 4)
-	if !ok {
-		return time.Time{}, false
-	}
-	return antigravityTimestamp(timestampData)
-}
-
-func antigravityStepTimestamp(fields []antigravityProtoField) (time.Time, bool) {
-	for _, number := range [...]protowire.Number{8, 1} {
-		if data, ok := antigravityProtoBytes(fields, number); ok {
-			if timestamp, ok := antigravityTimestamp(data); ok {
-				return timestamp, true
-			}
-		}
-	}
-	return time.Time{}, false
-}
-
-func antigravityTimestamp(data []byte) (time.Time, bool) {
-	fields, ok := parseAntigravityProtoOnly(data, 1, 2)
-	if !ok {
-		return time.Time{}, false
-	}
-	seconds, found, ok := antigravityProtoVarint(fields, 1)
-	// google.protobuf.Timestamp is defined through 9999-12-31T23:59:59Z.
-	if !ok || !found || seconds == 0 || seconds > 253_402_300_799 {
-		return time.Time{}, false
-	}
-	nanos, found, ok := antigravityProtoVarint(fields, 2)
-	if !ok || (found && nanos >= uint64(time.Second)) {
-		return time.Time{}, false
-	}
-	return time.Unix(int64(seconds), int64(nanos)), true
-}
-
-func antigravityModelFromText(text string) antigravityModel {
-	text = strings.TrimSpace(text)
-	if text == "" {
-		return antigravityModel{}
-	}
-	lower := strings.ToLower(text)
-	if canonical, ok := antigravityGeminiModel(lower); ok {
-		return antigravityModel{id: canonical, provider: "google", rank: 2}
-	}
-
-	if base := strings.TrimSpace(strings.SplitN(lower, "(", 2)[0]); base != "" {
-		converted := strings.ReplaceAll(base, " ", "-")
-		if strings.HasPrefix(converted, "claude-") || strings.HasPrefix(converted, "gpt-") {
-			return antigravityModel{id: converted, rank: 2}
-		}
-	}
-	return antigravityModel{id: text, rank: 1}
-}
-
-func antigravityGeminiModel(lower string) (string, bool) {
-	if strings.HasPrefix(lower, "gemini-") {
-		for _, suffix := range [...]string{"-high", "-medium", "-low"} {
-			lower = strings.TrimSuffix(lower, suffix)
-		}
-		return lower, true
-	}
-
-	base := strings.TrimSpace(strings.SplitN(lower, "(", 2)[0])
-	parts := strings.Fields(base)
-	if len(parts) < 3 || parts[0] != "gemini" || !antigravityVersion(parts[1]) {
-		return "", false
-	}
-	family := parts[2]
-	consumed := 3
-	if family == "flash" && len(parts) > consumed && parts[consumed] == "lite" {
-		family += "-lite"
-		consumed++
-	}
-	if family != "flash" && family != "flash-lite" && family != "pro" {
-		return "", false
-	}
-	for _, suffix := range parts[consumed:] {
-		switch suffix {
-		case "thinking", "high", "medium", "low":
-		default:
-			return "", false
-		}
-	}
-	return "gemini-" + parts[1] + "-" + family, true
-}
-
-func antigravityVersion(value string) bool {
-	parts := strings.Split(value, ".")
-	if len(parts) == 0 || len(parts) > 3 {
-		return false
-	}
-	for _, part := range parts {
-		if part == "" {
-			return false
-		}
-		for _, r := range part {
-			if r < '0' || r > '9' {
-				return false
-			}
-		}
-	}
-	return true
 }
 
 func antigravityCandidates(events []antigravityUsageEvent) []antigravityCandidate {
@@ -631,14 +378,16 @@ func antigravityCandidates(events []antigravityUsageEvent) []antigravityCandidat
 		if modelName.id == "" {
 			continue
 		}
-		fallback := identityKey("antigravity-row", event.sourceID, event.sourceTable, strconv.FormatInt(event.sourceIndex, 10), strconv.Itoa(event.usageOrdinal))
-		aliases, key, rank := event.usage.identities(fallback)
+		key := identityKey("antigravity-row", event.sourceID, event.sourceTable, strconv.FormatInt(event.sourceIndex, 10), strconv.Itoa(event.usageOrdinal))
+		if event.usage.responseID != "" {
+			key = identityKey("antigravity-response", event.usage.responseID)
+		}
 		candidates = append(candidates, antigravityCandidate{
 			turn: model.Turn{
 				Key: key, SessionID: event.sessionID, Agent: model.AgentAntigravity,
 				Timestamp: event.timestamp, Model: modelName.id, Provider: modelName.provider, Usage: event.usage.usage,
 			},
-			aliases: aliases, modelRank: modelName.rank, keyRank: rank,
+			modelRank: modelName.rank,
 		})
 	}
 	return candidates
@@ -657,189 +406,38 @@ func antigravityEventModel(event antigravityUsageEvent) antigravityModel {
 	return antigravityModel{}
 }
 
-func (u antigravityUsage) identities(fallback string) ([]string, string, uint8) {
-	if u.responseID != "" {
-		key := identityKey("antigravity-response", u.responseID)
-		return []string{key}, key, 3
-	}
-	return []string{fallback}, fallback, 0
-}
-
-type antigravityGroup struct {
-	turn      model.Turn
-	aliases   map[string]bool
-	modelRank uint8
-	keyRank   uint8
-	dead      bool
-}
-
 func mergeAntigravityCandidates(candidates []antigravityCandidate) []model.Turn {
-	byAlias := make(map[string]*antigravityGroup)
-	var groups []*antigravityGroup
+	byKey := make(map[string]*antigravityCandidate, len(candidates))
+	var merged []*antigravityCandidate
 	for _, candidate := range candidates {
-		var target *antigravityGroup
-		for _, alias := range candidate.aliases {
-			if existing := byAlias[alias]; existing != nil && !existing.dead {
-				if target == nil {
-					target = existing
-				} else if target != existing {
-					target = mergeAntigravityGroups(target, existing, byAlias)
-				}
-			}
-		}
+		target := byKey[candidate.turn.Key]
 		if target == nil {
-			target = &antigravityGroup{aliases: make(map[string]bool)}
-			groups = append(groups, target)
+			byKey[candidate.turn.Key] = &candidate
+			merged = append(merged, &candidate)
+			continue
 		}
-		mergeAntigravityTurn(target, candidate.turn, candidate.modelRank, candidate.keyRank)
-		for _, alias := range candidate.aliases {
-			target.aliases[alias] = true
-			byAlias[alias] = target
-		}
+		mergeAntigravityTurn(target, candidate)
 	}
 
-	turns := make([]model.Turn, 0, len(groups))
-	for _, group := range groups {
-		if !group.dead && !group.turn.Timestamp.IsZero() {
-			turns = append(turns, group.turn)
+	turns := make([]model.Turn, 0, len(merged))
+	for _, candidate := range merged {
+		if !candidate.turn.Timestamp.IsZero() {
+			turns = append(turns, candidate.turn)
 		}
 	}
 	return turns
 }
 
-func mergeAntigravityGroups(target, source *antigravityGroup, byAlias map[string]*antigravityGroup) *antigravityGroup {
-	mergeAntigravityTurn(target, source.turn, source.modelRank, source.keyRank)
-	for alias := range source.aliases {
-		target.aliases[alias] = true
-		byAlias[alias] = target
+func mergeAntigravityTurn(target *antigravityCandidate, candidate antigravityCandidate) {
+	if moreCompleteUsage(candidate.turn.Usage, target.turn.Usage) {
+		target.turn.Usage = candidate.turn.Usage
 	}
-	source.dead = true
-	return target
-}
-
-func mergeAntigravityTurn(target *antigravityGroup, candidate model.Turn, modelRank, keyRank uint8) {
-	if target.turn.Key == "" {
-		target.turn = candidate
-		target.modelRank = modelRank
-		target.keyRank = keyRank
-		return
+	if candidate.modelRank > target.modelRank {
+		target.turn.Model = candidate.turn.Model
+		target.turn.Provider = candidate.turn.Provider
+		target.modelRank = candidate.modelRank
 	}
-	if moreCompleteUsage(candidate.Usage, target.turn.Usage) {
-		target.turn.Usage = candidate.Usage
+	if !candidate.turn.Timestamp.IsZero() && (target.turn.Timestamp.IsZero() || candidate.turn.Timestamp.Before(target.turn.Timestamp)) {
+		target.turn.Timestamp = candidate.turn.Timestamp
 	}
-	if modelRank > target.modelRank {
-		target.turn.Model = candidate.Model
-		target.turn.Provider = candidate.Provider
-		target.modelRank = modelRank
-	}
-	if keyRank > target.keyRank {
-		target.turn.Key = candidate.Key
-		target.keyRank = keyRank
-	}
-	if !candidate.Timestamp.IsZero() && (target.turn.Timestamp.IsZero() || candidate.Timestamp.Before(target.turn.Timestamp)) {
-		target.turn.Timestamp = candidate.Timestamp
-	}
-}
-
-func antigravityTokenCount(fields []antigravityProtoField, number protowire.Number) (int64, bool) {
-	value, found, ok := antigravityProtoVarint(fields, number)
-	if !ok {
-		return 0, false
-	}
-	if !found {
-		return 0, true
-	}
-	if value > math.MaxInt64 {
-		return 0, false
-	}
-	return int64(value), true
-}
-
-func antigravityModelID(fields []antigravityProtoField, number protowire.Number) uint64 {
-	value, found, ok := antigravityProtoVarint(fields, number)
-	if !ok || !found {
-		return 0
-	}
-	return value
-}
-
-type antigravityProtoField struct {
-	number protowire.Number
-	wire   protowire.Type
-	varint uint64
-	bytes  []byte
-}
-
-func parseAntigravityProtoOnly(data []byte, keep ...protowire.Number) ([]antigravityProtoField, bool) {
-	fields := make([]antigravityProtoField, 0, 8)
-	for fieldCount := 0; len(data) > 0; fieldCount++ {
-		if fieldCount == antigravityMaxProtoFields {
-			return nil, false
-		}
-		number, wire, tagLen := protowire.ConsumeTag(data)
-		if tagLen < 0 || !number.IsValid() {
-			return nil, false
-		}
-		data = data[tagLen:]
-		field := antigravityProtoField{number: number, wire: wire}
-		var valueLen int
-		switch wire {
-		case protowire.VarintType:
-			field.varint, valueLen = protowire.ConsumeVarint(data)
-		case protowire.BytesType:
-			field.bytes, valueLen = protowire.ConsumeBytes(data)
-		case protowire.Fixed32Type, protowire.Fixed64Type:
-			valueLen = protowire.ConsumeFieldValue(number, wire, data)
-		default:
-			return nil, false
-		}
-		if valueLen < 0 {
-			return nil, false
-		}
-		data = data[valueLen:]
-		if slices.Contains(keep, number) {
-			fields = append(fields, field)
-		}
-	}
-	return fields, true
-}
-
-func antigravityProtoBytes(fields []antigravityProtoField, number protowire.Number) ([]byte, bool) {
-	var value []byte
-	found := false
-	for _, field := range fields {
-		if field.number != number {
-			continue
-		}
-		if field.wire != protowire.BytesType {
-			return nil, false
-		}
-		value = field.bytes
-		found = true
-	}
-	return value, found
-}
-
-func antigravityProtoVarint(fields []antigravityProtoField, number protowire.Number) (uint64, bool, bool) {
-	var value uint64
-	found := false
-	for _, field := range fields {
-		if field.number != number {
-			continue
-		}
-		if field.wire != protowire.VarintType {
-			return 0, false, false
-		}
-		value = field.varint
-		found = true
-	}
-	return value, found, true
-}
-
-func antigravityProtoText(fields []antigravityProtoField, number protowire.Number, limit int) string {
-	value, ok := antigravityProtoBytes(fields, number)
-	if !ok || len(value) == 0 || len(value) > limit || !utf8.Valid(value) {
-		return ""
-	}
-	return strings.TrimSpace(string(value))
 }

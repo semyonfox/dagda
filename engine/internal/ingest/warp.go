@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -72,7 +71,7 @@ func (w *Warp) Scan(ctx context.Context, emit func(model.Turn)) error {
 	if w.dbPath == "" {
 		return nil
 	}
-	db, err := sql.Open("sqlite", warpReadOnlyDSN(w.dbPath))
+	db, err := openSQLite(w.dbPath)
 	if err != nil {
 		return err
 	}
@@ -166,14 +165,6 @@ func warpTokenCount(raw json.RawMessage) (int64, bool) {
 		return 0, false
 	}
 	return count, true
-}
-
-func warpReadOnlyDSN(path string) string {
-	uriPath := filepath.ToSlash(path)
-	if filepath.VolumeName(path) != "" && !strings.HasPrefix(uriPath, "/") {
-		uriPath = "/" + uriPath
-	}
-	return (&url.URL{Scheme: "file", Path: uriPath, RawQuery: "mode=ro&_pragma=busy_timeout(3000)"}).String()
 }
 
 func parseWarpTime(raw string) time.Time {

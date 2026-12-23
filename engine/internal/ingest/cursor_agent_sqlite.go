@@ -100,7 +100,7 @@ func cursorSDKStateHash(name string) bool {
 }
 
 func scanCursorAgentSDKStore(ctx context.Context, path string, emit func(model.Turn)) error {
-	db, err := sql.Open("sqlite", localSQLiteDSN(path))
+	db, err := openSQLite(path)
 	if err != nil {
 		return err
 	}

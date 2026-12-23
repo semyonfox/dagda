@@ -73,7 +73,7 @@ type zedThread struct {
 }
 
 func scanZedDB(ctx context.Context, path string) ([]model.Turn, error) {
-	db, e := sql.Open("sqlite", localSQLiteDSN(path))
+	db, e := openSQLite(path)
 	if e != nil {
 		return nil, e
 	}

@@ -82,7 +82,7 @@ func copilotTurnFromOTelSpan(span copilotOTelSpan) (model.Turn, bool) {
 	if !inputOK || !outputOK || !readOK || !writeOK {
 		return model.Turn{}, false
 	}
-	usage, _, ok := normalizeCopilotUsage(input, output, cacheRead, cacheWrite, 0, false)
+	usage, _, ok := normalizeCopilotUsage(input, output, cacheRead, cacheWrite, 0)
 	if !ok || usage.IsZero() {
 		return model.Turn{}, false
 	}
