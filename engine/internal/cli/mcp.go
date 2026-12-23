@@ -68,12 +68,10 @@ func cmdMCP(args []string) int {
 	}
 	self, err := os.Executable()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-		return 1
+		return failed(err)
 	}
 	if err := serveMCP(context.Background(), os.Stdin, os.Stdout, runSelf(self)); err != nil {
-		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-		return 1
+		return failed(err)
 	}
 	return 0
 }

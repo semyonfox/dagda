@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"runtime/debug"
@@ -92,4 +93,24 @@ func commandError(command string, err error) int {
 	}
 	fmt.Fprintf(os.Stderr, "Run `%s` for usage.\n", hint)
 	return 2
+}
+
+func failed(err error) int {
+	fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
+	return 1
+}
+
+func printWarnings(errs []error) {
+	for _, err := range errs {
+		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", err)
+	}
+}
+
+func writeJSON(v any) int {
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(v); err != nil {
+		return failed(err)
+	}
+	return 0
 }

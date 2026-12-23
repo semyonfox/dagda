@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
-	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -31,11 +30,7 @@ func cmdTurns(args []string) int {
 	data, err := collect(ctx, opts, progress)
 	if err != nil {
 		progress.Stop()
-		if errors.Is(err, errNoSources) {
-			err = errors.New(errNoLogs)
-		}
-		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-		return 1
+		return failed(err)
 	}
 	if opts.jsonl {
 		progress.Stop()
@@ -50,27 +45,17 @@ func cmdTurns(args []string) int {
 	progress.Update("Comparing calls...")
 	rep := report.Turns(data.res.Turns, data.tbl, opts.filter, data.lineage, opts.limit)
 	progress.Stop()
-	for _, e := range data.warnings(data.res) {
-		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", e)
-	}
+	printWarnings(data.warnings(data.res))
 	printFilterMatches(rep.FilterMatches)
 	if opts.asJSON {
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(rep); err != nil {
-			fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-			return 1
-		}
-		return 0
+		return writeJSON(rep)
 	}
 	renderTurns(os.Stdout, rep, theme{on: colorEnabled(opts.noColor), hideCost: opts.noCost})
 	return 0
 }
 
 func writeCalls(data *collected, opts reportOptions) int {
-	for _, e := range data.warnings(data.res) {
-		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", e)
-	}
+	printWarnings(data.warnings(data.res))
 	w := bufio.NewWriter(os.Stdout)
 	enc := json.NewEncoder(w)
 	var encErr error
@@ -84,8 +69,7 @@ func writeCalls(data *collected, opts reportOptions) int {
 		encErr = w.Flush()
 	}
 	if encErr != nil {
-		fmt.Fprintf(os.Stderr, "dagda: %v\n", encErr)
-		return 1
+		return failed(encErr)
 	}
 	return 0
 }
@@ -96,9 +80,7 @@ func sendCalls(ctx context.Context, data *collected, opts reportOptions) int {
 		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
 		return 2
 	}
-	for _, e := range data.warnings(data.res) {
-		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", e)
-	}
+	printWarnings(data.warnings(data.res))
 	var sendErr error
 	matches := report.Calls(data.res.Turns, data.tbl, opts.filter, data.lineage, func(c report.Call) {
 		if sendErr == nil {

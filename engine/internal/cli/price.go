@@ -30,8 +30,7 @@ func cmdPrice(args []string) int {
 	}
 	tbl, err := pricing.Load()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-		return 1
+		return failed(err)
 	}
 	th := theme{on: colorEnabled(*noColor)}
 

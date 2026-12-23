@@ -50,20 +50,16 @@ func cmdExport(args []string) int {
 	}
 	scanners := ingest.Available(agents...)
 	if len(scanners) == 0 {
-		fmt.Fprintln(os.Stderr, "dagda: "+errNoLogs)
-		return 1
+		return failed(errNoSources)
 	}
 	progress := startProgress(os.Stderr, progressEnabled(false), "Finding agent logs...")
 	defer progress.Stop()
 	res, _, err := scanLocal(context.Background(), progress, scanners, *noCache)
 	progress.Stop()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-		return 1
+		return failed(err)
 	}
-	for _, e := range res.Errors {
-		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", e)
-	}
+	printWarnings(res.Errors)
 	lineage, lineageErr := projectmeta.LoadProjectLineage(context.Background())
 	if lineageErr != nil {
 		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", lineageErr)
@@ -75,8 +71,7 @@ func cmdExport(args []string) int {
 		err = writeRecordsFile(output, res.Turns)
 	}
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-		return 1
+		return failed(err)
 	}
 	return 0
 }

@@ -3,7 +3,6 @@ package cli
 import (
 	"cmp"
 	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -39,17 +38,11 @@ func cmdCard(args []string) int {
 	data, err := collect(ctx, opts, progress)
 	if err != nil {
 		progress.Stop()
-		if errors.Is(err, errNoSources) {
-			err = errors.New(errNoLogs)
-		}
-		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-		return 1
+		return failed(err)
 	}
 	rep := report.BuildWithProjectLineage(data.res.Turns, data.tbl, opts.filter, report.Daily, data.res.Duplicates, nil, data.lineage)
 	progress.Stop()
-	for _, e := range data.warnings(data.res) {
-		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", e)
-	}
+	printWarnings(data.warnings(data.res))
 	printFilterMatches(rep.FilterMatches)
 	if rep.MatchedTurns == 0 {
 		fmt.Fprintln(os.Stderr, "dagda: no usage matched those filters")
@@ -68,8 +61,7 @@ func cmdCard(args []string) int {
 		os.Remove(tmp.Name())
 	}
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-		return 1
+		return failed(err)
 	}
 	fmt.Fprintln(os.Stderr, "dagda: wrote "+output)
 	return 0

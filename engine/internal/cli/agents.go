@@ -1,11 +1,9 @@
 package cli
 
 import (
-	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
-	"os"
 	"strings"
 
 	"github.com/semyonfox/dagda/engine/internal/ingest"
@@ -31,13 +29,7 @@ func cmdAgents(args []string) int {
 	}
 	rows := filterAgents(ingest.Catalog(), names, *installed)
 	if *asJSON {
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(rows); err != nil {
-			fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-			return 1
-		}
-		return 0
+		return writeJSON(rows)
 	}
 	if len(rows) == 0 {
 		fmt.Println("No matching agent sources found.")

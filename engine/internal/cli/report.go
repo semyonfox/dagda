@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -57,11 +56,7 @@ func cmdReport(cmd string, args []string) int {
 	}
 	if err != nil {
 		progress.Stop()
-		if errors.Is(err, errNoSources) {
-			err = errors.New(errNoLogs)
-		}
-		fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-		return 1
+		return failed(err)
 	}
 	res, tbl, lineage, scanners := data.res, data.tbl, data.lineage, data.scanners
 
@@ -87,22 +82,14 @@ func cmdReport(cmd string, args []string) int {
 		res.Errors = append(res.Errors, planErrs...)
 	}
 	progress.Stop()
-	for _, e := range data.warnings(res) {
-		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", e)
-	}
+	printWarnings(data.warnings(res))
 	printFilterMatches(rep.FilterMatches)
 	if opts.verbose && data.cacheDir != "" {
 		fmt.Fprintf(os.Stderr, "dagda: scan cache: %d hit(s), %d miss(es)\n", res.CacheHits, res.CacheMisses)
 	}
 
 	if opts.asJSON {
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(view(cmd, rep)); err != nil {
-			fmt.Fprintf(os.Stderr, "dagda: %v\n", err)
-			return 1
-		}
-		return 0
+		return writeJSON(view(cmd, rep))
 	}
 	charges, err := planCharges(cfg, rep, agents)
 	if err != nil {
@@ -207,9 +194,7 @@ func readImports(paths []string) ([]model.Turn, error) {
 	return all, nil
 }
 
-const errNoLogs = "no agent logs found on this machine (try `dagda agents --installed`)"
-
-var errNoSources = errors.New("no agent logs or imports")
+var errNoSources = errors.New("no agent logs found on this machine (try `dagda agents --installed`)")
 
 type collected struct {
 	res        *ingest.Result

@@ -7,7 +7,6 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
@@ -166,13 +165,15 @@ func normalizeMovedRoots(roots map[string]string) []projectRootMapping {
 		}
 		out = append(out, projectRootMapping{path: projectPath, root: projectRoot})
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if len(out[i].path) != len(out[j].path) {
-			return len(out[i].path) > len(out[j].path)
-		}
-		return out[i].path < out[j].path
-	})
+	sortLongestPathFirst(out)
 	return out
+}
+
+// lookups take the first match, so the most specific mapping has to come first
+func sortLongestPathFirst(mappings []projectRootMapping) {
+	slices.SortFunc(mappings, func(a, b projectRootMapping) int {
+		return cmp.Or(cmp.Compare(len(b.path), len(a.path)), cmp.Compare(a.path, b.path))
+	})
 }
 
 func localDirExists(normalized string) bool {
@@ -262,12 +263,7 @@ func normalizeProjectRoots(roots map[string]string) []projectRootMapping {
 			out = append(out, projectRootMapping{path: candidates.path, root: root})
 		}
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if len(out[i].path) != len(out[j].path) {
-			return len(out[i].path) > len(out[j].path)
-		}
-		return out[i].path < out[j].path
-	})
+	sortLongestPathFirst(out)
 	return out
 }
 
