@@ -312,6 +312,24 @@ func TestCopilotVSCodeAcceptsLegacyCompletedSnapshotWithoutModelState(t *testing
 	}
 }
 
+func TestCopilotVSCodeSumsRepeatedModelTotals(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "globalStorage", "emptyWindowChatSessions", "repeated.json"), `{"sessionId":"repeated","requests":[
+		{"requestId":"sum","responseId":"sum-response","responseTimestamp":1789812000000,"agent":{"id":"github.copilot.chat"},"modelState":{"value":1},"response":[],"modelTotals":[
+			{"model":"gpt-5","inputTokens":100,"cachedTokens":40,"outputTokens":5},
+			{"model":"gpt-5","inputTokens":50,"cachedTokens":10,"outputTokens":7}
+		]}
+	]}`)
+	turns, _, err := collectCopilotVSCode(t, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 150 gross input less 50 cached, and 5+7 output
+	if len(turns) != 1 || turns[0].Usage != (model.Usage{Input: 100, CacheRead: 50, Output: 12}) {
+		t.Fatalf("turns = %+v, want one with input 100, cache read 50 and output 12", turns)
+	}
+}
+
 func TestCopilotVSCodeReportsNoStoreWhenRootsHaveNoSessionFiles(t *testing.T) {
 	root := t.TempDir()
 	turns, found, err := collectCopilotVSCode(t, root)

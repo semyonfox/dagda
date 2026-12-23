@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -92,5 +93,18 @@ func TestTimezoneLastsOneParse(t *testing.T) {
 	}
 	if time.Local != systemZone {
 		t.Fatalf("zone stayed %s after a parse without --timezone", time.Local)
+	}
+}
+
+func TestLooseProjectFilterSaysWhatItMatched(t *testing.T) {
+	isolatedMachine(t, `{"type":"assistant","timestamp":"2026-08-01T10:00:00Z","requestId":"r1","sessionId":"s1","cwd":"/proj","message":{"id":"m1","model":"claude-sonnet-4-5","usage":{"input_tokens":1,"output_tokens":1}}}`)
+	for query, warns := range map[string]bool{"proj": false, "pro": true} {
+		code, _, stderr := runCapturedCLI(t, "project", "-a", query, "--json")
+		if code != 0 {
+			t.Fatalf("%s: exit %d: %s", query, code, stderr)
+		}
+		if got := strings.Contains(stderr, `project "`+query+`" matched proj`); got != warns {
+			t.Errorf("%s: warned = %v, want %v: %s", query, got, warns, stderr)
+		}
 	}
 }

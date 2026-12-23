@@ -255,3 +255,24 @@ func TestLongContextScalesOneHourCacheWrite(t *testing.T) {
 	turn.Aggregate = true
 	near(t, Of(turn, tbl).USD, 6)
 }
+
+func TestSpeedCardPricesCacheWrites(t *testing.T) {
+	tbl := table()
+	rate := &tbl.Models["m1"].Rates[0]
+	rate.In, rate.CacheWrite, rate.CacheWrite1h = 2, 2.5, 8
+	rate.Priority = &pricing.SpeedRate{In: 4, Out: 20}
+	rate.Ultrafast = &pricing.SpeedRate{In: 6, Out: 30, CacheWrite: 9}
+	write := func(tier string, oneHour int64) float64 {
+		return Of(model.Turn{Model: "m1", Timestamp: at("2026-06-01"), ServiceTier: tier,
+			Usage: model.Usage{CacheWrite: 1_000_000, CacheWrite1h: oneHour}}, tbl).USD
+	}
+	// priority input is 4/2 of standard, so the $8 one-hour write is $16
+	near(t, write("priority", 1_000_000), 16)
+	// the published $9, not $2.50 scaled by 6/2
+	near(t, write("ultrafast", 0), 9)
+
+	// a card with no input price is incomplete, so the standard $100 output holds
+	rate.Ultrafast = &pricing.SpeedRate{Out: 1}
+	near(t, Of(model.Turn{Model: "m1", Timestamp: at("2026-06-01"), ServiceTier: "ultrafast",
+		Usage: model.Usage{Output: 1_000_000}}, tbl).USD, 100)
+}
