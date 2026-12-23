@@ -96,8 +96,8 @@ func FuzzCodexJSONL(f *testing.F) {
 		path := filepath.Join(fuzzDir(t), "archived_sessions", "rollout.jsonl")
 		writeFuzz(t, path, data)
 		codex := &Codex{}
-		first := codex.scanFile(path)
-		second := codex.scanFile(path)
+		first := codex.scanFile(path, nil)
+		second := codex.scanFile(path, nil)
 		assertParsedUsage(t, first)
 		sameParse(t, first, second)
 	})

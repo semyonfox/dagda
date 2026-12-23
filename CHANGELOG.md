@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- A forked Codex session without per-response records is compared with its
+  parent's rollout. A single copied call is no longer billed twice, and quick
+  calls the fork made itself are no longer dropped as copies. Timing is only
+  used when the parent is not on the machine.
+- Codex forks get new identities. Export again from every machine before using
+  `--import`, or those calls count twice.
+
 ## 0.7.1 (2026-12-14)
 
 - Warm reports and `dagda price` run roughly 4-9x faster by caching the
