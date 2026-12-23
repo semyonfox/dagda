@@ -6,8 +6,10 @@
 1	engine/.gitattributes
 1	engine/cmd/dagda/main.go
 8	engine/cmd/pricing-sync/backfill.go
-28	engine/cmd/pricing-sync/main.go
+2	engine/cmd/pricing-sync/main.go
 5	engine/cmd/pricing-sync/main_test.go
+10	engine/cmd/pricing-sync/merge.go
+16	engine/cmd/pricing-sync/models_dev.go
 10	engine/internal/card/card.go
 1	engine/internal/cli/card.go
 1	engine/internal/cli/cli.go
