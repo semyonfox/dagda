@@ -114,7 +114,6 @@ func (e *Exporter) Add(ctx context.Context, c report.Call) error {
 	return nil
 }
 
-// Flush sends whatever is queued
 func (e *Exporter) Flush(ctx context.Context) error {
 	if len(e.batch) == 0 {
 		return nil

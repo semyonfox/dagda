@@ -198,6 +198,8 @@ func copilotVSCodeLogStorageSetting(path string) bool {
 	return enabled
 }
 
+// VS Code allows comments and trailing commas in settings.json, which
+// encoding/json rejects, so blank them out first
 func copilotVSCodeJSONC(raw []byte) ([]byte, bool) {
 	withoutComments := make([]byte, 0, len(raw))
 	inString, escaped := false, false

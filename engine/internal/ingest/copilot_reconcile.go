@@ -9,6 +9,7 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
+// ADR-0002
 func reconcileCopilotUsage(ledger copilotLedger, shutdown []model.Turn) ([]model.Turn, error) {
 	ledgerByPair := make(map[string][]model.Turn)
 	ledgerBySession := make(map[string][]model.Turn)

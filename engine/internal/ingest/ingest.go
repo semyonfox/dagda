@@ -26,7 +26,7 @@ type Scanner interface {
 type Result struct {
 	Turns []model.Turn
 	// CacheHits and CacheMisses count provider-level parsed scan cache lookups.
-	// File-level reuse inside Claude and Codex is intentionally not included.
+	// File-level reuse inside Claude, Codex and Amp is intentionally not included.
 	CacheHits   int `json:"-"`
 	CacheMisses int `json:"-"`
 	// Duplicates counts calls dropped because an identical call had already

@@ -54,6 +54,7 @@ type change struct {
 	from, to string
 }
 
+// ADR-0001
 func merge(prev, next *dataset, effective pricing.Date) []change {
 	var changes []change
 	if prev == nil {

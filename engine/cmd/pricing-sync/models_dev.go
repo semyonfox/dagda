@@ -198,8 +198,8 @@ func toRate(c mdCost, modelID, provID string, effective pricing.Date) (pricing.R
 	if v, ok := sane(c.CacheWrite); ok {
 		r.CacheWrite = v
 	} else if anthropicFamily {
-		// Anthropic bills a 5-minute cache write at 1.25x input. Applied only
-		// to Anthropic; the old code applied it to every provider.
+		// Anthropic bills a 5-minute cache write at 1.25x input. nobody else
+		// gets that guess, they fall back to the input rate
 		r.CacheWrite = in * 1.25
 	} else {
 		r.CacheWrite = in

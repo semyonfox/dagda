@@ -10,7 +10,7 @@
 5	engine/cmd/pricing-sync/main_test.go
 10	engine/cmd/pricing-sync/merge.go
 16	engine/cmd/pricing-sync/models_dev.go
-10	engine/internal/card/card.go
+9	engine/internal/card/card.go
 1	engine/internal/cli/card.go
 1	engine/internal/cli/cli.go
 2	engine/internal/cli/cli_test.go
@@ -64,14 +64,14 @@
 1	engine/internal/ingest/copilot_store.go
 5	engine/internal/ingest/copilot_vscode.go
 4	engine/internal/ingest/copilot_vscode_journal.go
-3	engine/internal/ingest/copilot_vscode_paths.go
+5	engine/internal/ingest/copilot_vscode_paths.go
 3	engine/internal/ingest/copilot_vscode_test.go
 2	engine/internal/ingest/cursor_agent.go
 8	engine/internal/ingest/cursor_agent_sqlite.go
 2	engine/internal/ingest/cursor_agent_sqlite_test.go
 4	engine/internal/ingest/cursor_local.go
 1	engine/internal/ingest/dsh.go
-4	engine/internal/ingest/gemini.go
+3	engine/internal/ingest/gemini.go
 5	engine/internal/ingest/grok.go
 2	engine/internal/ingest/grok_legacy.go
 2	engine/internal/ingest/grok_lineage.go
@@ -110,7 +110,7 @@
 3	engine/internal/ingest/zerostack.go
 2	engine/internal/model/source.go
 29	engine/internal/model/types.go
-7	engine/internal/otlp/otlp.go
+6	engine/internal/otlp/otlp.go
 2	engine/internal/otlp/otlp_test.go
 2	engine/internal/plans/payments.go
 5	engine/internal/plans/plans.go

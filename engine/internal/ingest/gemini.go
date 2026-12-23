@@ -86,8 +86,7 @@ func (g *Gemini) Scan(ctx context.Context, emit func(model.Turn)) error {
 		if !p.IsDir() {
 			continue
 		}
-		// Hashes projects.json doesn't know are Antigravity's, not Gemini
-		// CLI's — see knownSlugs.
+		// a hash projects.json doesn't know is Antigravity's, not Gemini CLI's
 		if _, ok := known[p.Name()]; !ok {
 			continue
 		}
