@@ -10,18 +10,49 @@ import (
 	"strings"
 	"time"
 
+	_ "modernc.org/sqlite" // pure-Go driver: keeps CGO_ENABLED=0 cross-compiles working
+
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-func localSQLiteDSN(path string) string {
-	p := filepath.ToSlash(path)
-	if filepath.VolumeName(path) != "" && !strings.HasPrefix(p, "/") {
-		p = "/" + p
+// openSQLite opens an agent's database without writing to it. mode=ro still
+// reads a live WAL, and the timeout lets a write in progress finish first.
+func openSQLite(path string, pragmas ...string) (*sql.DB, error) {
+	uriPath := filepath.ToSlash(path)
+	if filepath.VolumeName(path) != "" && !strings.HasPrefix(uriPath, "/") {
+		uriPath = "/" + uriPath
 	}
-	return (&url.URL{Scheme: "file", Path: p, RawQuery: "mode=ro&_pragma=busy_timeout(3000)"}).String()
+	query := "mode=ro&_pragma=busy_timeout(3000)"
+	for _, pragma := range pragmas {
+		query += "&_pragma=" + pragma
+	}
+	return sql.Open("sqlite", (&url.URL{Scheme: "file", Path: uriPath, RawQuery: query}).String())
 }
 
-func localColumns(ctx context.Context, db *sql.DB, table string) (map[string]bool, error) {
+// untrustedSQLite stops a private schema that mixes accounting with
+// conversation content from running its own functions or changing anything.
+var untrustedSQLite = []string{"query_only(ON)", "trusted_schema(OFF)"}
+
+func sqliteTables(ctx context.Context, db *sql.DB) (map[string]bool, error) {
+	rows, err := db.QueryContext(ctx, `SELECT name FROM sqlite_schema WHERE type = 'table'`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	tables := map[string]bool{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		tables[strings.ToLower(name)] = true
+	}
+	return tables, rows.Err()
+}
+
+// table goes into the query as is, so it must be a name from the code and
+// never from a log.
+func sqliteColumns(ctx context.Context, db *sql.DB, table string) (map[string]bool, error) {
 	rows, err := db.QueryContext(ctx, "PRAGMA table_info("+table+")")
 	if err != nil {
 		return nil, err
@@ -41,7 +72,7 @@ func localColumns(ctx context.Context, db *sql.DB, table string) (map[string]boo
 }
 
 func requireLocalColumns(ctx context.Context, db *sql.DB, table string, required ...string) error {
-	cols, err := localColumns(ctx, db, table)
+	cols, err := sqliteColumns(ctx, db, table)
 	if err != nil {
 		return err
 	}

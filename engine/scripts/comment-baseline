@@ -35,7 +35,7 @@
 14	engine/internal/cost/cost_test.go
 1	engine/internal/ingest/amp.go
 1	engine/internal/ingest/amp_test.go
-10	engine/internal/ingest/antigravity.go
+6	engine/internal/ingest/antigravity.go
 2	engine/internal/ingest/antigravity_stream.go
 6	engine/internal/ingest/antigravity_test.go
 13	engine/internal/ingest/cache.go
@@ -67,7 +67,7 @@
 4	engine/internal/ingest/gemini.go
 9	engine/internal/ingest/grok.go
 1	engine/internal/ingest/grok_test.go
-10	engine/internal/ingest/hermes.go
+7	engine/internal/ingest/hermes.go
 7	engine/internal/ingest/hermes_logs.go
 4	engine/internal/ingest/hermes_test.go
 2	engine/internal/ingest/hosts.go
@@ -92,6 +92,7 @@
 3	engine/internal/ingest/registry.go
 1	engine/internal/ingest/roo.go
 3	engine/internal/ingest/source.go
+7	engine/internal/ingest/sqlite.go
 3	engine/internal/ingest/t3.go
 3	engine/internal/ingest/vercel.go
 2	engine/internal/ingest/vercel_test.go

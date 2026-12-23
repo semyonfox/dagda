@@ -3,17 +3,12 @@ package ingest
 import (
 	"context"
 	"crypto/sha256"
-	"database/sql"
 	"errors"
 	"fmt"
 	"math"
-	"net/url"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
-
-	_ "modernc.org/sqlite"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -92,30 +87,24 @@ LEFT JOIN sessions s ON s.id = u.session_id
 `
 
 func (h *Hermes) scanDB(ctx context.Context, path string) ([]model.Turn, error) {
-	// Read-only, and immutable=false so a live WAL is still read correctly.
-	// A busy timeout keeps a concurrently-writing Hermes from failing the scan.
-	uriPath := filepath.ToSlash(path)
-	if filepath.VolumeName(path) != "" && !strings.HasPrefix(uriPath, "/") {
-		uriPath = "/" + uriPath
-	}
-	dsn := (&url.URL{Scheme: "file", Path: uriPath, RawQuery: "mode=ro&_pragma=busy_timeout(3000)"}).String()
-	db, err := sql.Open("sqlite", dsn)
+	db, err := openSQLite(path)
 	if err != nil {
 		return nil, err
 	}
 	defer db.Close()
 
-	cols, err := hermesTableColumns(ctx, db, "session_model_usage")
+	cols, err := sqliteColumns(ctx, db, "session_model_usage")
 	if err != nil {
 		return nil, err
 	}
+	// Older schemas lack some of these columns.
 	optional := func(name, fallback string) string {
 		if cols[name] {
 			return "COALESCE(u." + name + ", " + fallback + ")"
 		}
 		return fallback
 	}
-	sessionCols, err := hermesTableColumns(ctx, db, "sessions")
+	sessionCols, err := sqliteColumns(ctx, db, "sessions")
 	if err != nil {
 		return nil, err
 	}
@@ -192,27 +181,6 @@ func unixFloat(v float64) time.Time {
 func fileExists(p string) bool {
 	fi, err := os.Stat(p)
 	return err == nil && !fi.IsDir()
-}
-
-// Optional columns support older five-part keys and pre-call-count schemas.
-func hermesTableColumns(ctx context.Context, db *sql.DB, table string) (map[string]bool, error) {
-	// table is one of the two compile-time names above, never user input.
-	rows, err := db.QueryContext(ctx, "PRAGMA table_info("+table+")")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	cols := map[string]bool{}
-	for rows.Next() {
-		var cid, notnull, pk int
-		var name, typ string
-		var def sql.NullString
-		if err := rows.Scan(&cid, &name, &typ, &notnull, &def, &pk); err != nil {
-			return nil, err
-		}
-		cols[strings.ToLower(name)] = true
-	}
-	return cols, rows.Err()
 }
 
 // Aggregate records can legitimately exceed any per-call token limit. Keep

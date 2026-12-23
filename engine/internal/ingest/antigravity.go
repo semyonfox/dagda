@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io/fs"
 	"math"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -19,7 +18,6 @@ import (
 	"unicode/utf8"
 
 	"google.golang.org/protobuf/encoding/protowire"
-	_ "modernc.org/sqlite" // pure-Go driver: keeps CGO_ENABLED=0 cross-compiles working
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -175,18 +173,7 @@ var (
 )
 
 func scanAntigravityDB(ctx context.Context, path string) ([]antigravityCandidate, int64, error) {
-	// Keep the database strictly read-only while still observing a live WAL.
-	// The timeout lets a concurrent Antigravity write finish before the query.
-	uriPath := filepath.ToSlash(path)
-	if filepath.VolumeName(path) != "" && !strings.HasPrefix(uriPath, "/") {
-		uriPath = "/" + uriPath
-	}
-	dsn := (&url.URL{
-		Scheme:   "file",
-		Path:     uriPath,
-		RawQuery: "mode=ro&_pragma=busy_timeout(3000)&_pragma=query_only(ON)&_pragma=trusted_schema(OFF)",
-	}).String()
-	db, err := sql.Open("sqlite", dsn)
+	db, err := openSQLite(path, untrustedSQLite...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -235,23 +222,8 @@ func antigravityExpectedTable(ctx context.Context, db *sql.DB, table antigravity
 		return false, err
 	}
 
-	// table.name is selected exclusively from the two package constants above.
-	rows, err := db.QueryContext(ctx, "PRAGMA table_info("+table.name+")")
+	columns, err := sqliteColumns(ctx, db, table.name)
 	if err != nil {
-		return false, err
-	}
-	defer rows.Close()
-	columns := make(map[string]bool)
-	for rows.Next() {
-		var cid, notNull, primaryKey int
-		var name, typ string
-		var defaultValue sql.NullString
-		if err := rows.Scan(&cid, &name, &typ, &notNull, &defaultValue, &primaryKey); err != nil {
-			return false, err
-		}
-		columns[strings.ToLower(name)] = true
-	}
-	if err := rows.Err(); err != nil {
 		return false, err
 	}
 	for _, name := range required {

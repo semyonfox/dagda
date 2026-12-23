@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -245,12 +244,7 @@ func firstPositive(primary, legacy int64) int64 {
 }
 
 func scanOpenClawDB(ctx context.Context, path string, codexBindings map[string]string, emit func(model.Turn)) error {
-	uriPath := filepath.ToSlash(path)
-	if filepath.VolumeName(path) != "" && !strings.HasPrefix(uriPath, "/") {
-		uriPath = "/" + uriPath
-	}
-	dsn := (&url.URL{Scheme: "file", Path: uriPath, RawQuery: "mode=ro&_pragma=busy_timeout(3000)"}).String()
-	db, err := sql.Open("sqlite", dsn)
+	db, err := openSQLite(path)
 	if err != nil {
 		return err
 	}
@@ -312,12 +306,12 @@ func loadOpenClawCodexBindings(ctx context.Context, path string) (map[string]str
 	if path == "" || !fileExists(path) {
 		return bindings, nil
 	}
-	db, err := sql.Open("sqlite", kiloSQLiteDSN(path))
+	db, err := openSQLite(path)
 	if err != nil {
 		return bindings, err
 	}
 	defer db.Close()
-	tables, err := kiloTables(ctx, db)
+	tables, err := sqliteTables(ctx, db)
 	if err != nil || !tables["plugin_state_entries"] {
 		return bindings, err
 	}

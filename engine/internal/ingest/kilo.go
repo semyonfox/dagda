@@ -6,11 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -180,13 +178,13 @@ func preferKiloCandidate(next, previous kiloCandidate) bool {
 }
 
 func scanKiloDB(ctx context.Context, path string) ([]kiloCandidate, error) {
-	db, err := sql.Open("sqlite", kiloSQLiteDSN(path))
+	db, err := openSQLite(path)
 	if err != nil {
 		return nil, err
 	}
 	defer db.Close()
 
-	tables, err := kiloTables(ctx, db)
+	tables, err := sqliteTables(ctx, db)
 	if err != nil {
 		return nil, err
 	}
@@ -229,52 +227,9 @@ func scanKiloDB(ctx context.Context, path string) ([]kiloCandidate, error) {
 	return candidates, formatErr
 }
 
-func kiloSQLiteDSN(path string) string {
-	uriPath := filepath.ToSlash(path)
-	if filepath.VolumeName(path) != "" && !strings.HasPrefix(uriPath, "/") {
-		uriPath = "/" + uriPath
-	}
-	return (&url.URL{
-		Scheme:   "file",
-		Path:     uriPath,
-		RawQuery: "mode=ro&_pragma=busy_timeout(3000)",
-	}).String()
-}
-
-func kiloTables(ctx context.Context, db *sql.DB) (map[string]bool, error) {
-	rows, err := db.QueryContext(ctx, `SELECT name FROM sqlite_schema WHERE type = 'table'`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	tables := map[string]bool{}
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			return nil, err
-		}
-		tables[strings.ToLower(name)] = true
-	}
-	return tables, rows.Err()
-}
-
 func requireKiloColumns(ctx context.Context, db *sql.DB, table string, required ...string) error {
-	rows, err := db.QueryContext(ctx, "PRAGMA table_info("+table+")")
+	columns, err := sqliteColumns(ctx, db, table)
 	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	columns := map[string]bool{}
-	for rows.Next() {
-		var cid, notnull, primaryKey int
-		var name, kind string
-		var defaultValue sql.NullString
-		if err := rows.Scan(&cid, &name, &kind, &notnull, &defaultValue, &primaryKey); err != nil {
-			return err
-		}
-		columns[strings.ToLower(name)] = true
-	}
-	if err := rows.Err(); err != nil {
 		return err
 	}
 	for _, name := range required {

@@ -106,12 +106,12 @@ func (o *OpenCode) Scan(ctx context.Context, emit func(model.Turn)) error {
 }
 
 func scanOpenCodeDB(ctx context.Context, path string, emit func(model.Turn)) error {
-	db, err := sql.Open("sqlite", kiloSQLiteDSN(path))
+	db, err := openSQLite(path)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
-	tables, err := kiloTables(ctx, db)
+	tables, err := sqliteTables(ctx, db)
 	if err != nil {
 		return err
 	}

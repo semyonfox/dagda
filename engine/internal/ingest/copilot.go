@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -131,7 +130,7 @@ func scanCopilotSessionStore(ctx context.Context, dbPath string) (copilotLedger,
 	if !fileExists(dbPath) {
 		return empty, nil
 	}
-	db, err := sql.Open("sqlite", copilotSQLiteDSN(dbPath))
+	db, err := openSQLite(dbPath, untrustedSQLite...)
 	if err != nil {
 		return empty, fmt.Errorf("open Copilot session store: %w", err)
 	}
@@ -269,37 +268,11 @@ func copilotUsageColumns(ctx context.Context, db *sql.DB) (map[string]bool, bool
 	if err != nil {
 		return nil, false, err
 	}
-	rows, err := db.QueryContext(ctx, "PRAGMA table_info(assistant_usage_events)")
+	columns, err := sqliteColumns(ctx, db, "assistant_usage_events")
 	if err != nil {
 		return nil, false, err
 	}
-	defer rows.Close()
-	columns := make(map[string]bool)
-	for rows.Next() {
-		var cid, notNull, primaryKey int
-		var name, typ string
-		var defaultValue sql.NullString
-		if err := rows.Scan(&cid, &name, &typ, &notNull, &defaultValue, &primaryKey); err != nil {
-			return nil, false, err
-		}
-		columns[strings.ToLower(name)] = true
-	}
-	if err := rows.Err(); err != nil {
-		return nil, false, err
-	}
 	return columns, true, nil
-}
-
-func copilotSQLiteDSN(dbPath string) string {
-	uriPath := filepath.ToSlash(dbPath)
-	if filepath.VolumeName(dbPath) != "" && !strings.HasPrefix(uriPath, "/") {
-		uriPath = "/" + uriPath
-	}
-	return (&url.URL{
-		Scheme:   "file",
-		Path:     uriPath,
-		RawQuery: "mode=ro&_pragma=busy_timeout(3000)&_pragma=query_only(ON)&_pragma=trusted_schema(OFF)",
-	}).String()
 }
 
 // normalizeCopilotUsage turns Copilot's cache-inclusive input count into
