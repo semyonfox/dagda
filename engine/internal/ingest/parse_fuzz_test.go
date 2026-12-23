@@ -3,6 +3,7 @@ package ingest
 import (
 	"bytes"
 	"context"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -290,16 +291,17 @@ func FuzzReadRecords(f *testing.F) {
 
 func TestJSONLinesKeepsALongLineAndTheLineAfterAnOversizeOne(t *testing.T) {
 	long := bytes.Repeat([]byte("a"), 300<<10)
-	over := bytes.Repeat([]byte("b"), maxLine+8)
+	// the limit is checked while a line is buffered and again on its tail, so
+	// one line goes over early and the other only at the end
+	over := bytes.Repeat([]byte("b"), maxLine+(512<<10))
 	next := []byte(`{"ok":true}`)
-	var buf bytes.Buffer
-	buf.Write(long)
-	buf.WriteByte('\n')
-	buf.Write(over)
-	buf.WriteByte('\n')
-	buf.Write(next)
+	nl := []byte{'\n'}
+	var parts []io.Reader
+	for _, part := range [][]byte{long, nl, over, nl, over[:maxLine+8], nl, next} {
+		parts = append(parts, bytes.NewReader(part))
+	}
 	var lines [][]byte
-	for line := range jsonLines(&buf) {
+	for line := range jsonLines(io.MultiReader(parts...)) {
 		lines = append(lines, append([]byte(nil), line...))
 	}
 	if len(lines) != 2 || !bytes.Equal(lines[0], long) || !bytes.Equal(lines[1], next) {

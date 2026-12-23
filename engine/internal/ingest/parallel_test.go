@@ -2,10 +2,13 @@ package ingest
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
 func TestUnreadableFileIsReportedAndOthersAreKept(t *testing.T) {
@@ -29,5 +32,30 @@ func TestUnreadableFileIsReportedAndOthersAreKept(t *testing.T) {
 	}
 	if len(res.Errors) != 1 || !strings.Contains(res.Errors[0].Error(), bad) {
 		t.Fatalf("errors = %v, want one naming %s", res.Errors, bad)
+	}
+}
+
+type planReporter struct {
+	Scanner
+	windows []model.PlanWindow
+	err     error
+}
+
+func (p planReporter) Agent() model.Agent { return "plan-test" }
+func (p planReporter) PlanWindows(context.Context) ([]model.PlanWindow, error) {
+	return p.windows, p.err
+}
+
+func TestOneFailedPlanReporterDoesNotHideTheNext(t *testing.T) {
+	want := model.PlanWindow{Agent: model.AgentCodex, Window: "7d", UsedPercent: 20}
+	broken := errors.New("snapshot unreadable")
+	windows, errs := PlanWindows(context.Background(), []Scanner{
+		planReporter{err: broken}, planReporter{windows: []model.PlanWindow{want}},
+	})
+	if len(windows) != 1 || windows[0] != want {
+		t.Errorf("windows = %+v, want the second reporter's", windows)
+	}
+	if len(errs) != 1 || !errors.Is(errs[0], broken) {
+		t.Errorf("errs = %v, want the first reporter's failure", errs)
 	}
 }

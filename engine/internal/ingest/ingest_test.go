@@ -496,7 +496,7 @@ func TestGeminiNetsCachedInputAndBillsThoughtsAsOutput(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "projects.json"), `{"projects":{"/home/u/proj":"project"}}`)
 	writeFile(t, filepath.Join(root, "tmp", "project", "chats", "session-1.json"),
-		`{"sessionId":"s1","projectHash":"project","kind":"main","messages":[{"type":"gemini","timestamp":"2026-08-01T10:00:00Z","model":"gemini-2.5-pro","tokens":{"input":10000,"output":500,"cached":8000,"thoughts":300,"tool":0,"total":10800}}]}`)
+		`{"sessionId":"s1","projectHash":"project","kind":"main","messages":[{"type":"gemini","timestamp":"2026-08-01T10:00:00Z","model":"gemini-2.5-pro","tokens":{"input":10000,"output":500,"cached":8000,"thoughts":300,"tool":40,"total":10800}}]}`)
 
 	turns := scan(t, newGeminiAt(root))
 	if got, want := len(turns), 1; got != want {

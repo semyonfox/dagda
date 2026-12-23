@@ -32,7 +32,7 @@
 1	engine/internal/cli/width.go
 6	engine/internal/cost/classify.go
 13	engine/internal/cost/cost.go
-11	engine/internal/cost/cost_test.go
+14	engine/internal/cost/cost_test.go
 1	engine/internal/ingest/amp.go
 1	engine/internal/ingest/amp_test.go
 10	engine/internal/ingest/antigravity.go
@@ -58,7 +58,7 @@
 3	engine/internal/ingest/command_dir_test.go
 6	engine/internal/ingest/copilot.go
 12	engine/internal/ingest/copilot_vscode.go
-2	engine/internal/ingest/copilot_vscode_test.go
+3	engine/internal/ingest/copilot_vscode_test.go
 2	engine/internal/ingest/cursor_agent.go
 8	engine/internal/ingest/cursor_agent_sqlite.go
 2	engine/internal/ingest/cursor_agent_sqlite_test.go
@@ -84,6 +84,7 @@
 4	engine/internal/ingest/opencode.go
 3	engine/internal/ingest/opencode_test.go
 2	engine/internal/ingest/parallel.go
+2	engine/internal/ingest/parse_fuzz_test.go
 4	engine/internal/ingest/plan.go
 4	engine/internal/ingest/quickdesk.go
 11	engine/internal/ingest/records.go
