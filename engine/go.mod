@@ -3,6 +3,7 @@ module github.com/semyonfox/dagda/engine
 go 1.27.5
 
 require (
+	github.com/clipperhouse/displaywidth v0.11.0
 	github.com/klauspost/compress v1.21.0
 	github.com/mattn/go-isatty v0.0.24
 	golang.org/x/image v0.49.0
@@ -12,6 +13,7 @@ require (
 )
 
 require (
+	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/ncruces/go-strftime v1.2.0 // indirect

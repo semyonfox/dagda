@@ -161,9 +161,10 @@ logs, Claude Code through the `dagda-statusline` hook described in the
 
 Accuracy has limits:
 
-- Codex JSONL readers prefer structured per-response usage identities. Legacy
-  turns without those records retain timing-based fork replay detection,
-  disclosed in the report.
+- Codex JSONL readers prefer structured per-response usage identities. A fork
+  without those records is compared with its parent's rollout to tell copied
+  history from its own calls. When the parent is not on the machine, replay
+  detection falls back to timing, disclosed in the report.
 - Hermes uses per-call log timestamps only when usage fully reconciles with an
   unambiguous database row. Otherwise it preserves the aggregate, labels its
   dates and cost as approximate, and uses base context rates. Auxiliary tasks,

@@ -14,7 +14,7 @@ func TestCodexLegacyNegativeCacheDoesNotCreateInput(t *testing.T) {
 		`{"timestamp":"2026-08-01T10:00:02Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":100,"cached_input_tokens":1000,"cache_write_input_tokens":0,"output_tokens":5,"reasoning_output_tokens":0}}}}`,
 		codexTokens("2026-08-01T10:00:03Z", 100, 40, 7),
 	)
-	turns := (&Codex{}).scanFile(path)
+	turns := (&Codex{}).scanFile(path, nil)
 	if len(turns) != 1 {
 		t.Fatalf("kept %d turns, want the one consistent snapshot: %+v", len(turns), turns)
 	}

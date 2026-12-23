@@ -381,6 +381,60 @@ func TestCodexKeepsLoneFirstCallOnFork(t *testing.T) {
 	}
 }
 
+// timing alone can't tell a copied call from a quick one, so a parent on disk
+// decides. The parent spends 100+200+300 = 600 output tokens
+func TestCodexForkIsJudgedAgainstItsParent(t *testing.T) {
+	count := func(ts string, out, totalOut int64) string {
+		return codexSnapshotLine("2026-08-02T"+ts+"Z", codexUsage{Input: 10, Output: out}, &codexUsage{Input: 1_000 + totalOut, Output: totalOut})
+	}
+	parent := []string{
+		codexMeta("p", "", "user", "gpt-5.6-terra"),
+		count("22:00:00.000", 100, 100), count("22:01:00.000", 200, 300), count("22:02:00.000", 300, 600),
+	}
+	for name, tc := range map[string]struct {
+		child []string
+		want  int64 // the child's own output
+	}{
+		"one copied call":             {[]string{count("22:48:11.650", 300, 600), count("22:53:00.000", 42, 642)}, 42},
+		"quick calls after the copy":  {[]string{count("22:48:11.650", 200, 300), count("22:48:11.651", 300, 600), count("22:48:12.100", 7, 607), count("22:48:12.600", 11, 618)}, 18},
+		"quick calls, nothing copied": {[]string{count("22:48:12.100", 7, 7), count("22:48:12.600", 11, 18)}, 18},
+		"nothing but the copy":        {[]string{count("22:48:11.650", 100, 100), count("22:48:11.651", 200, 300)}, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root, cache := t.TempDir(), t.TempDir()
+			dir := filepath.Join(root, "sessions", "2026", "08", "02")
+			writeFile(t, filepath.Join(dir, "rollout-2026-08-02T22-48-11-c.jsonl"),
+				append([]string{codexMeta("c", "p", "user", "gpt-5.6-terra")}, tc.child...)...)
+			run := func() []model.Turn {
+				t.Helper()
+				res, err := RunCached(context.Background(), []Scanner{newCodexAt(root)}, cache)
+				if err != nil || len(res.Errors) > 0 {
+					t.Fatalf("scan: %v %v", err, res.Errors)
+				}
+				return res.Turns
+			}
+			alone := map[string]time.Time{}
+			for _, turn := range run() {
+				alone[turn.Key] = turn.Timestamp
+			}
+			// the parent turning up later has to replace what was cached
+			writeFile(t, filepath.Join(dir, "rollout-2026-08-02T22-00-00-p.jsonl"), parent...)
+			turns := run()
+			if got := totalOut(turns); got != 600+tc.want {
+				t.Errorf("output = %d, want the parent's 600 and the fork's %d", got, tc.want)
+			}
+			for _, turn := range turns {
+				if turn.ReplayHeuristic {
+					t.Errorf("%s was matched to its parent but is marked as judged on timing", turn.Key)
+				}
+				if ts, ok := alone[turn.Key]; ok && !ts.Equal(turn.Timestamp) {
+					t.Errorf("%s names a different call when the parent is missing", turn.Key)
+				}
+			}
+		})
+	}
+}
+
 func TestCodexPlainSessionKeepsEverything(t *testing.T) {
 	root := t.TempDir()
 	ts := "2026-08-01T10:00:02.000Z"
@@ -634,7 +688,7 @@ func BenchmarkCodexScanFile(b *testing.B) {
 	c := &Codex{}
 	b.ReportAllocs()
 	for b.Loop() {
-		if got := c.scanFile(path); len(got) != 1000 {
+		if got := c.scanFile(path, nil); len(got) != 1000 {
 			b.Fatalf("got %d turns", len(got))
 		}
 	}

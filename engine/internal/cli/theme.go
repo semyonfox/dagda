@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/clipperhouse/displaywidth"
 )
 
 // ANSI codes. Kept to the 16-colour basic set so the output looks right on a
@@ -55,56 +57,17 @@ func (t theme) money(s string) string  { return t.wrap(ansiGreen, s) }
 func (t theme) strong(s string) string { return t.wrap(ansiBold, s) }
 func (t theme) label(s string) string  { return t.wrap(ansiCyan, s) }
 
-func displayWidth(s string) int {
-	w := 0
-	inEscape := false
-	for _, r := range s {
-		if inEscape {
-			if r == 'm' {
-				inEscape = false
-			}
-			continue
-		}
-		if r == 0x1b {
-			inEscape = true
-			continue
-		}
-		w += runeWidth(r)
-	}
-	return w
-}
+// cells measures what a terminal draws, one grapheme cluster at a time, with
+// styling escapes taking no room.
+var cells = displaywidth.Options{ControlSequences: true}
 
-func runeWidth(r rune) int {
-	switch {
-	case r < 0x1100:
-		return 1
-	case r >= 0x1100 && r <= 0x115F,
-		r >= 0x2E80 && r <= 0xA4CF,
-		r >= 0xAC00 && r <= 0xD7A3,
-		r >= 0xF900 && r <= 0xFAFF,
-		r >= 0xFE30 && r <= 0xFE6F,
-		r >= 0xFF00 && r <= 0xFF60,
-		r >= 0xFFE0 && r <= 0xFFE6,
-		r >= 0x1F300 && r <= 0x1F64F,
-		r >= 0x1F900 && r <= 0x1F9FF,
-		r >= 0x20000 && r <= 0x3FFFD:
-		return 2
-	}
-	return 1
-}
+func displayWidth(s string) int { return cells.String(s) }
 
 func truncate(s string, width int) string {
-	if displayWidth(s) <= width || width <= 1 {
+	if width <= 1 {
 		return s
 	}
-	w := 0
-	for i, r := range s {
-		w += runeWidth(r)
-		if w > width-1 {
-			return s[:i] + "…"
-		}
-	}
-	return s
+	return cells.TruncateString(s, width, "…")
 }
 
 func pad(s string, width int, right bool) string {

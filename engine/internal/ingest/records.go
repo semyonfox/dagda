@@ -7,8 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
@@ -34,19 +34,48 @@ func localKey(kind string, parts ...string) string {
 	return identityKey(localKeyPrefix+kind, parts...)
 }
 
+// portablePath names a store the same way on every machine it is copied to,
+// as its place under the home dir in the spelling the disk uses.
 func portablePath(path string) string {
-	path = filepath.Clean(path)
-	home := homeDir()
-	if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
-		path, home = strings.ToLower(path), strings.ToLower(home)
-	}
+	path, home := diskSpelling(filepath.Clean(path)), homeDir()
 	if home != "" {
-		if rel, err := filepath.Rel(home, path); err == nil && !filepath.IsAbs(rel) &&
+		if rel, err := filepath.Rel(diskSpelling(home), path); err == nil && !filepath.IsAbs(rel) &&
 			rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 			return "~/" + filepath.ToSlash(rel)
 		}
 	}
 	return filepath.ToSlash(path)
+}
+
+// diskSpelling gives each part of path the case its directory entry has, so
+// two spellings of one store agree and two stores never do. macOS and Windows
+// can both host case-sensitive directories, so the platform can't decide.
+func diskSpelling(path string) string {
+	dir, name := filepath.Dir(path), filepath.Base(path)
+	if dir == path {
+		return strings.ToLower(path) // a drive letter or share has no case
+	}
+	entries, _ := os.ReadDir(dir) // an unlisted part keeps the case it was given
+	folded := ""
+	for _, e := range entries {
+		if e.Name() == name {
+			folded = ""
+			break
+		}
+		if strings.EqualFold(e.Name(), name) {
+			folded = e.Name()
+		}
+	}
+	if folded != "" && sameFile(filepath.Join(dir, folded), path) {
+		name = folded
+	}
+	return filepath.Join(diskSpelling(dir), name)
+}
+
+func sameFile(a, b string) bool {
+	x, errX := os.Stat(a)
+	y, errY := os.Stat(b)
+	return errX == nil && errY == nil && os.SameFile(x, y)
 }
 
 func WriteRecords(w io.Writer, turns []model.Turn) error {

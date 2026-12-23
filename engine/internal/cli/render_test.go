@@ -66,6 +66,10 @@ func TestDisplayWidth(t *testing.T) {
 		"\x1b[1mabc\x1b[0m": 3,
 		"日本語":               6,
 		"a日":                3,
+		"cafe\u0301":        4,
+		"👩\u200d👩\u200d👧":   2, // three emoji joined into one
+		"❤\ufe0f":           2, // a text symbol asked to draw as emoji
+		"🇮🇪":                2,
 	} {
 		if got := displayWidth(in); got != want {
 			t.Errorf("displayWidth(%q) = %d, want %d", in, got, want)
@@ -79,6 +83,17 @@ func TestTruncate(t *testing.T) {
 	}
 	if got := truncate("short", 10); got != "short" {
 		t.Errorf("truncate widened a short string to %q", got)
+	}
+	for in, want := range map[string]string{
+		"ab👩\u200d👩\u200d👧cd":  "ab…", // two cells, but only one is left
+		"cafe\u0301s":          "caf…",
+		"cafe\u0301":           "cafe\u0301",
+		"日本語":                  "日…",
+		"\x1b[1mabcdef\x1b[0m": "\x1b[1mabc…\x1b[0m",
+	} {
+		if got := truncate(in, 4); got != want {
+			t.Errorf("truncate(%q, 4) = %q, want %q", in, got, want)
+		}
 	}
 }
 

@@ -165,8 +165,17 @@ func (c *Codex) Scan(ctx context.Context, emit func(model.Turn)) error {
 		paths = append(paths, f.path)
 	}
 	sort.Strings(paths)
+	parents := newCodexParents(files)
 	return mapFiles(ctx, paths, func(path string) []model.Turn {
-		return cachedParsedFile(ctx, path, "codex-rollout-v2", func() []model.Turn { return c.scanFile(path) })
+		// a fork's turns depend on its parent, so the cache has to watch both
+		var evidence []string
+		parent := parents.of(path)
+		if parent != "" {
+			evidence = []string{parent}
+		}
+		return cachedParsedFile(ctx, path, "codex-rollout-v3", func() []model.Turn {
+			return c.scanFile(path, func() []codexCount { return parents.counts(parent) })
+		}, evidence...)
 	}, emit)
 }
 
@@ -175,7 +184,7 @@ type codexFile struct {
 	size int64
 }
 
-func (c *Codex) scanFile(path string) []model.Turn {
+func (c *Codex) scanFile(path string, parent func() []codexCount) []model.Turn {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil
@@ -227,7 +236,7 @@ func (c *Codex) scanFile(path string) []model.Turn {
 		}
 	}
 	legacy, exact := codexStructured(records)
-	turns := scanCodexLegacy(legacy)
+	turns := scanCodexLegacy(legacy, parent)
 	return append(turns, exact...)
 }
 
@@ -326,7 +335,7 @@ func codexLeadingType(b []byte) (value, rest []byte, ok bool) {
 	return codexTypeValue(b)
 }
 
-func scanCodexLegacy(records []codexRecord) []model.Turn {
+func scanCodexLegacy(records []codexRecord, parent func() []codexCount) []model.Turn {
 	var (
 		sessionID string
 		project   string
@@ -339,7 +348,10 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 		replay    codexReplay
 
 		lastSig codexSig
+		counts  int // token counts read, for the inherited prefix
+		seq     int // position a call's key is built from
 	)
+	inherited, proven := codexInherited(records, parent)
 
 	for _, r := range records {
 		if r.Type == "session_meta" {
@@ -355,7 +367,7 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 				}
 				subagent = r.Payload.ThreadSource == "subagent"
 				forked = subagent || r.Payload.ForkedFromID != "" || r.Payload.ParentThreadID != ""
-				if forked {
+				if forked && !proven {
 					replay.open()
 				}
 			}
@@ -381,12 +393,19 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 		sig := codexSignature(r.Payload.Info.Total, lu)
 		repeat := sig == lastSig
 		lastSig = sig
+		counts++
 		if r.covered {
 			continue
 		}
 		// Skip a snapshot whose cache is negative or larger than gross input.
 		usage, ok := structuredCodexUsage(lu)
 		if !ok {
+			continue
+		}
+		// dropped history still takes a position, so a call has the same key on
+		// a machine that has the parent and one that does not
+		seq++
+		if counts <= inherited {
 			continue
 		}
 
@@ -401,16 +420,14 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 			CommandDir:      r.commandDir,
 			Usage:           usage,
 			Subagent:        subagent,
-			ReplayHeuristic: forked,
+			ReplayHeuristic: forked && !proven,
 			ServiceTier:     r.tier,
-		}, repeat: repeat}
+		}, seq: seq, repeat: repeat}
 
 		turns = append(turns, replay.admit(turn)...)
 	}
 	turns = append(turns, replay.settle()...)
 
-	// repeats stay in the sequence until keys are assigned, so dropping them
-	// leaves the keys of the kept turns unchanged
 	all := make([]model.Turn, len(turns))
 	for i := range turns {
 		all[i] = turns[i].Turn
@@ -418,7 +435,7 @@ func scanCodexLegacy(records []codexRecord) []model.Turn {
 	backfillModels(all)
 	n := 0
 	for i := range all {
-		all[i].Key = codexKey(sessionID, i+1)
+		all[i].Key = codexKey(sessionID, turns[i].seq)
 		if !turns[i].repeat {
 			all[n] = all[i]
 			n++
@@ -480,6 +497,7 @@ func (r *codexReplay) settle() []codexSnapshot {
 
 type codexSnapshot struct {
 	model.Turn
+	seq    int
 	repeat bool
 }
 

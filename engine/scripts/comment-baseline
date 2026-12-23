@@ -25,10 +25,10 @@
 2	engine/internal/cli/price.go
 2	engine/internal/cli/progress.go
 8	engine/internal/cli/render.go
-4	engine/internal/cli/render_test.go
+7	engine/internal/cli/render_test.go
 15	engine/internal/cli/report.go
 8	engine/internal/cli/table.go
-4	engine/internal/cli/theme.go
+6	engine/internal/cli/theme.go
 1	engine/internal/cli/width.go
 6	engine/internal/cost/classify.go
 13	engine/internal/cost/cost.go
@@ -38,7 +38,7 @@
 10	engine/internal/ingest/antigravity.go
 2	engine/internal/ingest/antigravity_stream.go
 6	engine/internal/ingest/antigravity_test.go
-12	engine/internal/ingest/cache.go
+13	engine/internal/ingest/cache.go
 2	engine/internal/ingest/cache_codec.go
 8	engine/internal/ingest/cache_test.go
 1	engine/internal/ingest/catalog_test.go
@@ -48,7 +48,8 @@
 2	engine/internal/ingest/cline_cli.go
 3	engine/internal/ingest/cline_legacy.go
 4	engine/internal/ingest/codebuff.go
-30	engine/internal/ingest/codex.go
+33	engine/internal/ingest/codex.go
+14	engine/internal/ingest/codex_fork.go
 1	engine/internal/ingest/codex_plan.go
 1	engine/internal/ingest/codex_plan_test.go
 4	engine/internal/ingest/codex_structured.go
@@ -72,7 +73,7 @@
 2	engine/internal/ingest/hosts.go
 1	engine/internal/ingest/ibmbob.go
 20	engine/internal/ingest/ingest.go
-25	engine/internal/ingest/ingest_test.go
+29	engine/internal/ingest/ingest_test.go
 3	engine/internal/ingest/kilo.go
 5	engine/internal/ingest/kilo_test.go
 3	engine/internal/ingest/kimicode.go
@@ -85,8 +86,8 @@
 2	engine/internal/ingest/parallel.go
 4	engine/internal/ingest/plan.go
 4	engine/internal/ingest/quickdesk.go
-4	engine/internal/ingest/records.go
-1	engine/internal/ingest/records_test.go
+11	engine/internal/ingest/records.go
+5	engine/internal/ingest/records_test.go
 3	engine/internal/ingest/registry.go
 1	engine/internal/ingest/roo.go
 3	engine/internal/ingest/source.go

@@ -319,12 +319,13 @@ func withFileCache(ctx context.Context, cacheDir, namespace string, agent model.
 	return context.WithValue(ctx, fileCacheContextKey{}, fileCacheContext{dir: cacheDir, namespace: namespace, agent: agent})
 }
 
-func cachedParsedFile(ctx context.Context, path, parser string, parse func() []model.Turn) []model.Turn {
+// evidence names other files the parsed turns depend on
+func cachedParsedFile(ctx context.Context, path, parser string, parse func() []model.Turn, evidence ...string) []model.Turn {
 	cache, ok := ctx.Value(fileCacheContextKey{}).(fileCacheContext)
 	if !ok || cache.dir == "" {
 		return parse()
 	}
-	inputs := []string{path}
+	inputs := append([]string{path}, evidence...)
 	before, stable, err := sourceFingerprint(inputs)
 	if err != nil || !stable {
 		return parse()
