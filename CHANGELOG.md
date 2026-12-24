@@ -21,6 +21,9 @@
   A git config over 4 KB used to hide the origin URL.
 - The MCP `model_price` tool returns the prices it has and says which models
   have none. One unknown model used to fail the whole call.
+- A `~/.dagda/pricing.json` that cannot be read or parsed stops the report
+  with an error. It used to be ignored, so reports silently went back to the
+  bundled prices.
 
 ## 0.7.1 (2026-12-14)
 

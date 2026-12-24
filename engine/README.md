@@ -406,7 +406,8 @@ go run ./cmd/pricing-sync
 
 Pricing sync fetches current data over the network.
 Override rates using `~/.dagda/pricing.json` in the same schema, or set
-`DAGDA_PRICING_FILE` to an override file.
+`DAGDA_PRICING_FILE` to an override file. A file that cannot be read or parsed
+stops the report with an error.
 
 The same file can map an agent's opaque model id to a released model for both
 display and list-rate accounting. For example, Z.ai revealed Ox Alpha as
