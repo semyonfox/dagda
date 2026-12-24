@@ -14,6 +14,9 @@
   those calls count twice.
 - Tables stay aligned around combining accents, flags and joined emoji, and
   shortening a name no longer cuts an emoji apart.
+- Pi usage in a directory with a hyphen in its path is reported under that
+  directory. It used to show as a separate project at a path that does not
+  exist.
 
 ## 0.7.1 (2026-12-14)
 

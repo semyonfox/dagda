@@ -94,6 +94,7 @@
 3	engine/internal/ingest/opencode_test.go
 4	engine/internal/ingest/parallel.go
 2	engine/internal/ingest/parse_fuzz_test.go
+2	engine/internal/ingest/pi.go
 4	engine/internal/ingest/plan.go
 4	engine/internal/ingest/quickdesk.go
 11	engine/internal/ingest/records.go

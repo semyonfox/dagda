@@ -549,6 +549,20 @@ func TestDecodePiDirTrimsBoundarySeparators(t *testing.T) {
 	}
 }
 
+func TestPiProjectComesFromTheSessionRecord(t *testing.T) {
+	root := t.TempDir()
+	call := `{"type":"message","id":"m","timestamp":"2026-09-01T10:00:00Z","message":{"role":"assistant","model":"example","usage":{"input":100}}}`
+	writeFile(t, filepath.Join(root, "--code-my-app--", "t_new.jsonl"), `{"type":"session","id":"new","cwd":"/code/my-app"}`, call)
+	writeFile(t, filepath.Join(root, "--code-old--", "t_old.jsonl"), call)
+	got := map[string]string{}
+	for _, turn := range scan(t, &Pi{root: root}) {
+		got[turn.SessionID] = turn.Project
+	}
+	if got["new"] != "/code/my-app" || got["old"] != "/code/old" {
+		t.Fatalf("projects = %v", got)
+	}
+}
+
 // Very long lines are routine: transcripts embed whole files and tool outputs.
 // bufio.Scanner would silently stop the scan at 64KB.
 func TestHandlesVeryLongLines(t *testing.T) {
