@@ -12,7 +12,11 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-const maxGitMetadataBytes = 4096
+const (
+	maxGitPointerBytes = 4096
+	// git adds a section per tracked branch, so a busy clone's config is large
+	maxGitConfigBytes = 1 << 20
+)
 
 type projectRef struct {
 	key string
@@ -428,7 +432,7 @@ func linkedWorktreeRoot(dotGit string) (string, bool) {
 		return "", false
 	}
 
-	commonDir, ok := readSmallFile(filepath.Join(gitDir, "commondir"))
+	commonDir, ok := readSmallFile(filepath.Join(gitDir, "commondir"), maxGitPointerBytes)
 	if !ok {
 		return "", false
 	}
@@ -456,7 +460,7 @@ func validGitPointer(dotGit string) bool {
 }
 
 func gitDirFromFile(dotGit string) (string, bool) {
-	pointer, ok := readSmallFile(dotGit)
+	pointer, ok := readSmallFile(dotGit, maxGitPointerBytes)
 	if !ok {
 		return "", false
 	}
@@ -475,15 +479,15 @@ func gitDirFromFile(dotGit string) (string, bool) {
 	return filepath.Clean(gitDir), true
 }
 
-func readSmallFile(name string) (string, bool) {
+func readSmallFile(name string, limit int) (string, bool) {
 	f, err := os.Open(name)
 	if err != nil {
 		return "", false
 	}
 	defer f.Close()
 
-	b, err := io.ReadAll(io.LimitReader(f, maxGitMetadataBytes+1))
-	if err != nil || len(b) > maxGitMetadataBytes {
+	b, err := io.ReadAll(io.LimitReader(f, int64(limit)+1))
+	if err != nil || len(b) > limit {
 		return "", false
 	}
 	return string(b), true

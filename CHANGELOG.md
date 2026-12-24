@@ -17,6 +17,8 @@
 - Pi usage in a directory with a hyphen in its path is reported under that
   directory. It used to show as a separate project at a path that does not
   exist.
+- `--import` joins clones of one repository when either tracks many branches.
+  A git config over 4 KB used to hide the origin URL.
 
 ## 0.7.1 (2026-12-14)
 
