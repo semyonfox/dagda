@@ -216,6 +216,8 @@ func applyOverride(tbl *Table) error {
 		sortRates(m)
 		key := Normalize(id)
 		tbl.Models[key] = m
+		// lookup follows aliases first, so a bundled one would hide this price
+		delete(tbl.Aliases, key)
 		// drop bundled provider rates when overriding a model so provider-first lookup respects the override
 		for pk := range tbl.ByProvider {
 			if i := strings.Index(pk, providerSep); i >= 0 && pk[i+1:] == key {

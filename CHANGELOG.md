@@ -24,6 +24,8 @@
 - A `~/.dagda/pricing.json` that cannot be read or parsed stops the report
   with an error. It used to be ignored, so reports silently went back to the
   bundled prices.
+- A price override for an id that is also a bundled alias, such as
+  `gpt-6-1-sol`, takes effect.
 
 ## 0.7.1 (2026-12-14)
 
