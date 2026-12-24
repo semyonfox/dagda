@@ -91,6 +91,13 @@ func sendCalls(ctx context.Context, data *collected, opts reportOptions) int {
 	if sendErr == nil {
 		sendErr = exp.Flush(ctx)
 	}
+	if exp.Rejected > 0 {
+		msg := fmt.Sprintf("dagda: the collector rejected %s calls", humanInt(exp.Rejected))
+		if exp.RejectReason != "" {
+			msg += ": " + exp.RejectReason
+		}
+		fmt.Fprintln(os.Stderr, msg)
+	}
 	if sendErr != nil {
 		fmt.Fprintf(os.Stderr, "dagda: %v (%s sent before it)\n", sendErr, humanInt(exp.Sent))
 		return 1
@@ -100,6 +107,9 @@ func sendCalls(ctx context.Context, data *collected, opts reportOptions) int {
 		msg += fmt.Sprintf("; %s undated calls left out", humanInt(exp.Undated))
 	}
 	fmt.Fprintln(os.Stderr, msg)
+	if exp.Rejected > 0 {
+		return 1
+	}
 	return 0
 }
 

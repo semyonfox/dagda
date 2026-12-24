@@ -52,7 +52,7 @@ func originRemote(root string) string {
 			return ""
 		}
 	}
-	config, ok := readSmallFile(filepath.Join(gitDir, "config"))
+	config, ok := readSmallFile(filepath.Join(gitDir, "config"), maxGitConfigBytes)
 	if !ok {
 		return ""
 	}

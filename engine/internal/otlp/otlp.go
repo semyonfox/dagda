@@ -25,6 +25,9 @@ type Exporter struct {
 	client   *http.Client
 	batch    []logRecord
 	Sent     int
+	// Rejected counts calls refused in a reply that was otherwise a success
+	Rejected     int
+	RejectReason string
 	// Undated counts calls left out because a log record needs a time
 	Undated int
 }
@@ -143,7 +146,32 @@ func (e *Exporter) Flush(ctx context.Context) error {
 		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
 		return fmt.Errorf("send to %s: %s %s", e.endpoint, resp.Status, strings.TrimSpace(string(msg)))
 	}
-	e.Sent += len(e.batch)
+	rejected, reason := partialSuccess(resp.Body, len(e.batch))
+	e.Sent += len(e.batch) - rejected
+	e.Rejected += rejected
+	if rejected > 0 && e.RejectReason == "" {
+		e.RejectReason = reason
+	}
 	e.batch = e.batch[:0]
 	return nil
+}
+
+// partialSuccess reads the rejections in a 2xx reply. An empty or non-JSON
+// body rejects nothing
+func partialSuccess(body io.Reader, sent int) (int, string) {
+	var reply struct {
+		PartialSuccess struct {
+			// json.Number takes both spellings of a 64-bit integer in OTLP JSON
+			RejectedLogRecords json.Number `json:"rejectedLogRecords"`
+			ErrorMessage       string      `json:"errorMessage"`
+		} `json:"partialSuccess"`
+	}
+	if json.NewDecoder(io.LimitReader(body, 64<<10)).Decode(&reply) != nil {
+		return 0, ""
+	}
+	n, err := reply.PartialSuccess.RejectedLogRecords.Int64()
+	if err != nil || n <= 0 {
+		return 0, ""
+	}
+	return int(min(n, int64(sent))), strings.TrimSpace(reply.PartialSuccess.ErrorMessage)
 }

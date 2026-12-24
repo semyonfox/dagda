@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -294,11 +295,47 @@ func TestUserOverrideBeatsProviderKeyedRate(t *testing.T) {
 		ByProvider: map[string]*Model{"anthropic\x00m1": {ID: "m1", Rates: []Rate{{From: MustParseDate("2026-01-01"), In: 2, Out: 2}}}},
 		Aliases:    map[string]string{},
 	}
-	applyOverride(tbl)
+	if err := applyOverride(tbl); err != nil {
+		t.Fatal(err)
+	}
 
 	r, _, ok := tbl.Lookup("m1", "anthropic", day("2026-06-01"))
 	if !ok || r.Out != 99 {
 		t.Errorf("output rate = %v (ok=%v), want 99 from the override, not the provider table", r.Out, ok)
+	}
+}
+
+func TestBrokenUserOverrideIsAnError(t *testing.T) {
+	path := t.TempDir() + "/pricing.json"
+	if err := os.WriteFile(path, []byte(`{"models":{"m1":{"rates":[{"from":"2026-01-01","in":9}]},}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("DAGDA_PRICING_FILE", path)
+	if _, err := load(); err == nil || !strings.Contains(err.Error(), path) {
+		t.Errorf("err = %v, want one naming %s", err, path)
+	}
+}
+
+func TestUserOverrideBeatsBundledAlias(t *testing.T) {
+	path := t.TempDir() + "/pricing.json"
+	body := `{"schema":2,"models":{"m-1":{"rates":[{"from":"2026-01-01","in":9,"out":99}]}}}`
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("DAGDA_PRICING_FILE", path)
+
+	tbl := &Table{
+		Models:     map[string]*Model{"m.1": {ID: "m.1", Rates: []Rate{{From: MustParseDate("2026-01-01"), In: 1, Out: 1}}}},
+		ByProvider: map[string]*Model{},
+		Aliases:    map[string]string{"m-1": "m.1"},
+	}
+	if err := applyOverride(tbl); err != nil {
+		t.Fatal(err)
+	}
+
+	r, _, ok := tbl.Lookup("m-1", "", day("2026-06-01"))
+	if !ok || r.Out != 99 {
+		t.Errorf("output rate = %v (ok=%v), want 99 from the override, not the alias target", r.Out, ok)
 	}
 }
 
@@ -364,7 +401,9 @@ func TestUserOverrideWithNegativeRateKeepsBundledRate(t *testing.T) {
 		ByProvider: map[string]*Model{},
 		Aliases:    map[string]string{},
 	}
-	applyOverride(tbl)
+	if err := applyOverride(tbl); err != nil {
+		t.Fatal(err)
+	}
 
 	r, _, ok := tbl.Lookup("m1", "", day("2026-06-01"))
 	if !ok || r.In != 1 || r.Out != 2 {

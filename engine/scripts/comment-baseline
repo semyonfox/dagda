@@ -17,7 +17,7 @@
 5	engine/internal/cli/cursor_integration_test.go
 4	engine/internal/cli/export_test.go
 1	engine/internal/cli/help.go
-12	engine/internal/cli/mcp.go
+14	engine/internal/cli/mcp.go
 2	engine/internal/cli/mcp_test.go
 11	engine/internal/cli/options.go
 6	engine/internal/cli/overview.go
@@ -94,6 +94,7 @@
 3	engine/internal/ingest/opencode_test.go
 4	engine/internal/ingest/parallel.go
 2	engine/internal/ingest/parse_fuzz_test.go
+2	engine/internal/ingest/pi.go
 4	engine/internal/ingest/plan.go
 4	engine/internal/ingest/quickdesk.go
 11	engine/internal/ingest/records.go
@@ -110,7 +111,7 @@
 3	engine/internal/ingest/zerostack.go
 2	engine/internal/model/source.go
 29	engine/internal/model/types.go
-6	engine/internal/otlp/otlp.go
+10	engine/internal/otlp/otlp.go
 2	engine/internal/otlp/otlp_test.go
 2	engine/internal/plans/payments.go
 5	engine/internal/plans/plans.go
@@ -118,7 +119,7 @@
 4	engine/internal/planstore/planstore.go
 2	engine/internal/pricing/codec.go
 2	engine/internal/pricing/date.go
-7	engine/internal/pricing/load.go
+8	engine/internal/pricing/load.go
 11	engine/internal/pricing/pricing_test.go
 6	engine/internal/pricing/refresh.go
 14	engine/internal/pricing/table.go
@@ -129,7 +130,7 @@
 1	engine/internal/projectmeta/t3_test.go
 2	engine/internal/report/dimension.go
 7	engine/internal/report/filter_match.go
-16	engine/internal/report/project.go
+17	engine/internal/report/project.go
 5	engine/internal/report/project_resolve_test.go
 3	engine/internal/report/project_test.go
 10	engine/internal/report/remote.go

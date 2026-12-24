@@ -177,7 +177,9 @@ func callTool(ctx context.Context, tool mcpTool, arguments map[string]any, run r
 		return fail(err.Error())
 	}
 	stdout, stderr, ok := run(ctx, args)
-	if !ok {
+	// failures explain themselves on stderr. Output with nothing there is still
+	// an answer: price exits 1 when any one model has no rate
+	if !ok && (len(stdout) == 0 || len(stderr) > 0) {
 		return fail(cmp.Or(strings.TrimSpace(string(stderr)), "dagda failed without a message"))
 	}
 	text := string(stdout)

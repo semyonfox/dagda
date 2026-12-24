@@ -99,7 +99,8 @@ OpenTelemetry log record over OTLP/HTTP JSON, with `service.name=dagda`,
 `dagda.unpriced`), agent, session, project and branch. A base URL gets
 `/v1/logs` appended. Loki drops a call sent twice with the same content, but
 other backends may not, and many refuse old timestamps, so send recent ranges
-with `--since` or `--last`.
+with `--since` or `--last`. Calls the collector says it rejected are counted
+apart from the sent ones and make the command exit 1.
 
 ## MCP server
 
@@ -361,8 +362,8 @@ times and how long ago they were seen. They are the agent's figures, not an
 estimate from token counts, and an agent that has reported none shows nothing.
 `--json` carries them as `plan_windows`.
 
-- Codex writes its windows into its session logs, so the newest snapshot is
-  used without any setup.
+- Codex writes its windows into its session logs, so the newest snapshot
+  across every Codex home is used without any setup.
 - Claude Code only hands them to a status line command. Configure
   `~/.claude/settings.json`:
 
@@ -406,7 +407,8 @@ go run ./cmd/pricing-sync
 
 Pricing sync fetches current data over the network.
 Override rates using `~/.dagda/pricing.json` in the same schema, or set
-`DAGDA_PRICING_FILE` to an override file.
+`DAGDA_PRICING_FILE` to an override file. A file that cannot be read or parsed
+stops the report with an error.
 
 The same file can map an agent's opaque model id to a released model for both
 display and list-rate accounting. For example, Z.ai revealed Ox Alpha as

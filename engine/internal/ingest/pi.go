@@ -35,6 +35,7 @@ type piRecord struct {
 	Type      string `json:"type"`
 	ID        string `json:"id"`
 	Timestamp string `json:"timestamp"`
+	CWD       string `json:"cwd"`
 	Message   struct {
 		Role     string `json:"role"`
 		Provider string `json:"provider"`
@@ -77,12 +78,18 @@ func (p *Pi) scanFile(path string) []model.Turn {
 	if i := strings.LastIndex(sessionID, "_"); i >= 0 {
 		sessionID = sessionID[i+1:]
 	}
+	// the directory name turns both / and - into -, so it only stands in when
+	// the session record has no cwd
 	project := decodePiDir(filepath.Base(filepath.Dir(path)))
 
 	var turns []model.Turn
 	for line := range jsonLines(f) {
 		var r piRecord
 		if err := json.Unmarshal(line, &r); err != nil {
+			continue
+		}
+		if r.Type == "session" && r.CWD != "" {
+			project = r.CWD
 			continue
 		}
 		if r.Type != "message" || r.Message.Role != "assistant" || r.Message.Usage == nil {

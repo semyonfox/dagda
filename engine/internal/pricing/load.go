@@ -84,7 +84,9 @@ func load() (*Table, error) {
 	for _, m := range tbl.ByProvider {
 		sortRates(m)
 	}
-	applyOverride(tbl)
+	if err := applyOverride(tbl); err != nil {
+		return nil, err
+	}
 	return tbl, nil
 }
 
@@ -186,22 +188,25 @@ func writeDecoded(path, key string, data fileFormat) {
 	}
 }
 
-func applyOverride(tbl *Table) {
+func applyOverride(tbl *Table) error {
 	path := os.Getenv("DAGDA_PRICING_FILE")
 	if path == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return
+			return nil
 		}
 		path = filepath.Join(home, ".dagda", "pricing.json")
 	}
 	raw, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
 	if err != nil {
-		return
+		return err
 	}
 	var f fileFormat
 	if err := json.Unmarshal(raw, &f); err != nil {
-		return
+		return fmt.Errorf("%s: %w", path, err)
 	}
 	for id, m := range f.Models {
 		if m == nil || len(m.Rates) == 0 || hasNegativeRate(m) {
@@ -211,6 +216,8 @@ func applyOverride(tbl *Table) {
 		sortRates(m)
 		key := Normalize(id)
 		tbl.Models[key] = m
+		// lookup follows aliases first, so a bundled one would hide this price
+		delete(tbl.Aliases, key)
 		// drop bundled provider rates when overriding a model so provider-first lookup respects the override
 		for pk := range tbl.ByProvider {
 			if i := strings.Index(pk, providerSep); i >= 0 && pk[i+1:] == key {
@@ -228,6 +235,7 @@ func applyOverride(tbl *Table) {
 	for from, to := range f.Aliases {
 		tbl.Aliases[Normalize(from)] = Normalize(to)
 	}
+	return nil
 }
 
 func sortRates(m *Model) {

@@ -14,6 +14,22 @@
   those calls count twice.
 - Tables stay aligned around combining accents, flags and joined emoji, and
   shortening a name no longer cuts an emoji apart.
+- Pi usage in a directory with a hyphen in its path is reported under that
+  directory. It used to show as a separate project at a path that does not
+  exist.
+- `--import` joins clones of one repository when either tracks many branches.
+  A git config over 4 KB used to hide the origin URL.
+- The MCP `model_price` tool returns the prices it has and says which models
+  have none. One unknown model used to fail the whole call.
+- A `~/.dagda/pricing.json` that cannot be read or parsed stops the report
+  with an error. It used to be ignored, so reports silently went back to the
+  bundled prices.
+- A price override for an id that is also a bundled alias, such as
+  `gpt-6-1-sol`, takes effect.
+- Codex plan windows come from the newest reading in any Codex home, not only
+  `~/.codex`.
+- `dagda turns --otlp` says how many calls the collector rejected and exits 1.
+  They used to count as sent.
 
 ## 0.7.1 (2026-12-14)
 
