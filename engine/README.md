@@ -361,8 +361,8 @@ times and how long ago they were seen. They are the agent's figures, not an
 estimate from token counts, and an agent that has reported none shows nothing.
 `--json` carries them as `plan_windows`.
 
-- Codex writes its windows into its session logs, so the newest snapshot is
-  used without any setup.
+- Codex writes its windows into its session logs, so the newest snapshot
+  across every Codex home is used without any setup.
 - Claude Code only hands them to a status line command. Configure
   `~/.claude/settings.json`:
 

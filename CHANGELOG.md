@@ -26,6 +26,8 @@
   bundled prices.
 - A price override for an id that is also a bundled alias, such as
   `gpt-6-1-sol`, takes effect.
+- Codex plan windows come from the newest reading in any Codex home, not only
+  `~/.codex`.
 
 ## 0.7.1 (2026-12-14)
 

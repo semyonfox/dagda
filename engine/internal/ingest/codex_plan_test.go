@@ -113,6 +113,19 @@ func TestCodexPlanWindowsLatestRecordWinsAcrossFiles(t *testing.T) {
 	}
 }
 
+func TestCodexPlanWindowsReadsEveryHome(t *testing.T) {
+	root, other := t.TempDir(), t.TempDir()
+	base := time.Date(2026, 10, 9, 12, 0, 0, 0, time.UTC)
+	writeRollout(t, root, "rollout-a.jsonl", base.Add(-time.Hour),
+		codexRateLimitsLine("2026-10-09T10:00:00Z", `{"primary":{"used_percent":12,"window_minutes":300}}`))
+	writeRollout(t, other, "rollout-b.jsonl", base,
+		codexRateLimitsLine("2026-10-09T11:00:00Z", `{"primary":{"used_percent":91,"window_minutes":300}}`))
+	got, err := (&Codex{root: root, extra: []string{other}}).PlanWindows(context.Background())
+	if err != nil || len(got) != 1 || got[0].UsedPercent != 91 {
+		t.Fatalf("windows = %+v, %v", got, err)
+	}
+}
+
 func TestCodexPlanWindowsReadsOnlyNewestFiles(t *testing.T) {
 	root := t.TempDir()
 	base := time.Date(2026, 10, 9, 12, 0, 0, 0, time.UTC)

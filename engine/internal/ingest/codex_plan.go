@@ -41,33 +41,31 @@ type codexRateRecord struct {
 }
 
 func (c *Codex) PlanWindows(ctx context.Context) ([]model.PlanWindow, error) {
-	roots := c.Roots()
-	if len(roots) == 0 {
-		return nil, nil
-	}
 	type rollout struct {
 		path  string
 		mtime time.Time
 	}
 	var files []rollout
-	err := filepath.WalkDir(roots[0], func(path string, d fs.DirEntry, err error) error {
+	for _, root := range c.Roots() {
+		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return nil
+			}
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			name := d.Name()
+			if d.IsDir() || !strings.HasPrefix(name, "rollout-") || !strings.HasSuffix(name, ".jsonl") {
+				return nil
+			}
+			if info, err := d.Info(); err == nil {
+				files = append(files, rollout{path, info.ModTime()})
+			}
+			return nil
+		})
 		if err != nil {
-			return nil
+			return nil, err
 		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		name := d.Name()
-		if d.IsDir() || !strings.HasPrefix(name, "rollout-") || !strings.HasSuffix(name, ".jsonl") {
-			return nil
-		}
-		if info, err := d.Info(); err == nil {
-			files = append(files, rollout{path, info.ModTime()})
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
 	}
 	slices.SortFunc(files, func(a, b rollout) int { return b.mtime.Compare(a.mtime) })
 	files = files[:min(len(files), codexPlanFiles)]
