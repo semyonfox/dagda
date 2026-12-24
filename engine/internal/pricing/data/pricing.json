@@ -21,7 +21,7 @@
     }
   },
   "schema": 2,
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "sources": [
     "https://models.dev/api.json",
     "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
@@ -9464,6 +9464,14 @@
           "cache_read": 0.077,
           "cache_write": 0.55,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.21,
+          "out": 1.1,
+          "cache_read": 0.0021,
+          "cache_write": 0.21,
+          "source": "kilo"
         }
       ]
     },
@@ -12310,6 +12318,14 @@
           "cache_read": 0.006,
           "cache_write": 0.3,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.21,
+          "out": 1.1,
+          "cache_read": 0.0021,
+          "cache_write": 0.21,
+          "source": "kilo"
         }
       ]
     },
@@ -12656,6 +12672,14 @@
           "out": 1.4,
           "cache_read": 0.077,
           "cache_write": 0.55,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.21,
+          "out": 1.1,
+          "cache_read": 0.0021,
+          "cache_write": 0.21,
           "source": "kilo"
         }
       ]
@@ -20065,6 +20089,14 @@
           "out": 0.225,
           "cache_read": 0.0375,
           "cache_write": 0.075,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.06375,
+          "out": 0.19125,
+          "cache_read": 0.031875,
+          "cache_write": 0.06375,
           "source": "nano-gpt"
         }
       ]
@@ -45399,6 +45431,19 @@
         }
       ]
     },
+    "nemotron-3.5-super": {
+      "id": "nemotron-3.5-super",
+      "rates": [
+        {
+          "from": "2026-12-24",
+          "in": 0.19,
+          "out": 0.63,
+          "cache_read": 0.025,
+          "cache_write": 0.19,
+          "source": "ollama-cloud"
+        }
+      ]
+    },
     "nemotron-3.5-super-120b-a12b": {
       "id": "nemotron-3.5-super-120b-a12b",
       "rates": [
@@ -49526,6 +49571,19 @@
           "out": 1.6,
           "cache_read": 0.15,
           "cache_write": 0.8,
+          "source": "nano-gpt"
+        }
+      ]
+    },
+    "orcacyber-glm-5.4": {
+      "id": "orcacyber-glm-5.4",
+      "rates": [
+        {
+          "from": "2026-12-24",
+          "in": 2.1,
+          "out": 6.6,
+          "cache_read": 0.39,
+          "cache_write": 2.1,
           "source": "nano-gpt"
         }
       ]
@@ -66975,6 +67033,19 @@
           "out": 0.5,
           "cache_read": 0.03,
           "cache_write": 0.15,
+          "source": "abacus"
+        }
+      ]
+    },
+    "abacus\u0000glm-5.4": {
+      "id": "glm-5.4",
+      "rates": [
+        {
+          "from": "2026-12-24",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.26,
+          "cache_write": 1.4,
           "source": "abacus"
         }
       ]
@@ -136108,6 +136179,14 @@
           "cache_read": 0.2,
           "cache_write": 0.79613,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.62375,
+          "out": 1.5016,
+          "cache_read": 0.22,
+          "cache_write": 0.62375,
+          "source": "huggingface"
         }
       ]
     },
@@ -136531,6 +136610,14 @@
           "cache_read": 0.02275,
           "cache_write": 0.0455,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.06375,
+          "out": 0.19125,
+          "cache_read": 0.031875,
+          "cache_write": 0.06375,
+          "source": "huggingface"
         }
       ]
     },
@@ -136812,6 +136899,14 @@
           "cache_read": 0.105,
           "cache_write": 0.5625,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.643,
+          "out": 1.978,
+          "cache_read": 0.217,
+          "cache_write": 0.643,
+          "source": "huggingface"
         }
       ]
     },
@@ -136933,6 +137028,19 @@
           "out": 0.184,
           "cache_read": 0.041,
           "cache_write": 0.042,
+          "source": "huggingface"
+        }
+      ]
+    },
+    "huggingface\u0000glm-5.4": {
+      "id": "glm-5.4",
+      "rates": [
+        {
+          "from": "2026-12-24",
+          "in": 1.2,
+          "out": 4,
+          "cache_read": 0.22,
+          "cache_write": 1.2,
           "source": "huggingface"
         }
       ]
@@ -137480,6 +137588,14 @@
           "out": 4.87,
           "cache_read": 0.068,
           "cache_write": 0.89,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.95,
+          "out": 4.96,
+          "cache_read": 0.082,
+          "cache_write": 0.95,
           "source": "huggingface"
         }
       ]
@@ -138499,14 +138615,6 @@
           "cache_read": 0,
           "cache_write": 0.12,
           "source": "huggingface"
-        },
-        {
-          "from": "2026-12-23",
-          "in": 0.17,
-          "out": 0.34,
-          "cache_read": 0,
-          "cache_write": 0.17,
-          "source": "huggingface"
         }
       ]
     },
@@ -139158,14 +139266,6 @@
           "in": 0.1,
           "out": 0.89,
           "cache_read": 0.035,
-          "cache_write": 0.1,
-          "source": "huggingface"
-        },
-        {
-          "from": "2026-12-22",
-          "in": 0.1,
-          "out": 0.88,
-          "cache_read": 0.045,
           "cache_write": 0.1,
           "source": "huggingface"
         }
@@ -151602,6 +151702,14 @@
           "cache_read": 0.077,
           "cache_write": 0.55,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.21,
+          "out": 1.1,
+          "cache_read": 0.0021,
+          "cache_write": 0.21,
+          "source": "kilo"
         }
       ]
     },
@@ -153262,6 +153370,14 @@
           "cache_read": 0.006,
           "cache_write": 0.3,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.21,
+          "out": 1.1,
+          "cache_read": 0.0021,
+          "cache_write": 0.21,
+          "source": "kilo"
         }
       ]
     },
@@ -153345,6 +153461,14 @@
           "out": 1.4,
           "cache_read": 0.077,
           "cache_write": 0.55,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.21,
+          "out": 1.1,
+          "cache_read": 0.0021,
+          "cache_write": 0.21,
           "source": "kilo"
         }
       ]
@@ -162274,14 +162398,6 @@
           "cache_read": 0.004,
           "cache_write": 0.1,
           "source": "kilo"
-        },
-        {
-          "from": "2026-12-23",
-          "in": 0.1,
-          "out": 0.5,
-          "cache_read": 0.004,
-          "cache_write": 0.125,
-          "source": "kilo"
         }
       ]
     },
@@ -164374,6 +164490,14 @@
           "out": 1,
           "cache_read": 0.05,
           "cache_write": 0.15,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.14,
+          "out": 1,
+          "cache_read": 0.05,
+          "cache_write": 0.14,
           "source": "kilo"
         }
       ]
@@ -190252,6 +190376,14 @@
           "cache_read": 0.00686,
           "cache_write": 0.238238,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.238245,
+          "out": 0.7147,
+          "cache_read": 0.00686,
+          "cache_write": 0.238245,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -193157,6 +193289,14 @@
           "out": 0.225,
           "cache_read": 0.0375,
           "cache_write": 0.075,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.06375,
+          "out": 0.19125,
+          "cache_read": 0.031875,
+          "cache_write": 0.06375,
           "source": "nano-gpt"
         }
       ]
@@ -200744,6 +200884,19 @@
           "out": 1.6,
           "cache_read": 0.15,
           "cache_write": 0.8,
+          "source": "nano-gpt"
+        }
+      ]
+    },
+    "nano-gpt\u0000orcacyber-glm-5.4": {
+      "id": "orcacyber-glm-5.4",
+      "rates": [
+        {
+          "from": "2026-12-24",
+          "in": 2.1,
+          "out": 6.6,
+          "cache_read": 0.39,
+          "cache_write": 2.1,
           "source": "nano-gpt"
         }
       ]
@@ -211994,6 +212147,15 @@
           "cache_write": 2.925,
           "cache_write_1h": 4.68,
           "source": "obscurify"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 2.6,
+          "out": 13,
+          "cache_read": 0.13,
+          "cache_write": 3.25,
+          "cache_write_1h": 5.2,
+          "source": "obscurify"
         }
       ]
     },
@@ -212072,6 +212234,14 @@
           "out": 4.3875,
           "cache_read": 0.08775,
           "cache_write": 0.8775,
+          "source": "obscurify"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.975,
+          "out": 4.875,
+          "cache_read": 0.0975,
+          "cache_write": 0.975,
           "source": "obscurify"
         }
       ]
@@ -212308,6 +212478,14 @@
           "cache_read": 0,
           "cache_write": 0.117,
           "source": "obscurify"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.767,
+          "out": 1.027,
+          "cache_read": 0,
+          "cache_write": 0.767,
+          "source": "obscurify"
         }
       ]
     },
@@ -212446,6 +212624,14 @@
           "cache_read": 0,
           "cache_write": 0.351,
           "source": "obscurify"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.39,
+          "out": 1.3,
+          "cache_read": 0,
+          "cache_write": 0.39,
+          "source": "obscurify"
         }
       ]
     },
@@ -212474,6 +212660,14 @@
           "out": 0.819,
           "cache_read": 0.0468,
           "cache_write": 0.1755,
+          "source": "obscurify"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.26,
+          "out": 1.82,
+          "cache_read": 0.195,
+          "cache_write": 0.26,
           "source": "obscurify"
         }
       ]
@@ -216079,6 +216273,19 @@
           "out": 3,
           "cache_read": 0.1,
           "cache_write": 0.1,
+          "source": "ollama-cloud"
+        }
+      ]
+    },
+    "ollama-cloud\u0000nemotron-3.5-super": {
+      "id": "nemotron-3.5-super",
+      "rates": [
+        {
+          "from": "2026-12-24",
+          "in": 0.19,
+          "out": 0.63,
+          "cache_read": 0.025,
+          "cache_write": 0.19,
           "source": "ollama-cloud"
         }
       ]
@@ -222540,6 +222747,14 @@
           "cache_read": 0.018,
           "cache_write": 0.02,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.012,
+          "out": 0.12,
+          "cache_read": 0.01,
+          "cache_write": 0.012,
+          "source": "openrouter"
         }
       ]
     },
@@ -222568,6 +222783,14 @@
           "out": 1.4,
           "cache_read": 0.077,
           "cache_write": 0.55,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.21,
+          "out": 1.1,
+          "cache_read": 0.0021,
+          "cache_write": 0.21,
           "source": "openrouter"
         }
       ]
@@ -223928,6 +224151,14 @@
           "cache_read": 0.00686,
           "cache_write": 0.2156,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.2156,
+          "out": 0.6468,
+          "cache_read": 0.0069,
+          "cache_write": 0.2156,
+          "source": "openrouter"
         }
       ]
     },
@@ -224332,6 +224563,14 @@
           "out": 1.5652,
           "cache_read": 0.2,
           "cache_write": 0.78599,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.89,
+          "out": 1.5016,
+          "cache_read": 0.2,
+          "cache_write": 0.89,
           "source": "openrouter"
         }
       ]
@@ -225004,6 +225243,14 @@
           "cache_read": 0.00294,
           "cache_write": 0.098,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.098,
+          "out": 0.294,
+          "cache_read": 0.0029,
+          "cache_write": 0.098,
+          "source": "openrouter"
         }
       ]
     },
@@ -225016,6 +225263,14 @@
           "out": 1.2,
           "cache_read": 0.006,
           "cache_write": 0.3,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.21,
+          "out": 1.1,
+          "cache_read": 0.0021,
+          "cache_write": 0.21,
           "source": "openrouter"
         }
       ]
@@ -225078,6 +225333,14 @@
           "cache_read": 0.018,
           "cache_write": 0.02,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.012,
+          "out": 0.12,
+          "cache_read": 0.01,
+          "cache_write": 0.012,
+          "source": "openrouter"
         }
       ]
     },
@@ -225098,6 +225361,14 @@
           "out": 1.4,
           "cache_read": 0.077,
           "cache_write": 0.55,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.21,
+          "out": 1.1,
+          "cache_read": 0.0021,
+          "cache_write": 0.21,
           "source": "openrouter"
         }
       ]
@@ -226319,6 +226590,14 @@
           "cache_read": 0.0375,
           "cache_write": 0.075,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.06375,
+          "out": 0.19125,
+          "cache_read": 0.031875,
+          "cache_write": 0.06375,
+          "source": "openrouter"
         }
       ]
     },
@@ -227155,14 +227434,6 @@
           "out": 3.036,
           "cache_read": 0.1794,
           "cache_write": 0.966,
-          "source": "openrouter"
-        },
-        {
-          "from": "2026-12-23",
-          "in": 1.25,
-          "out": 4,
-          "cache_read": 0.2,
-          "cache_write": 1.25,
           "source": "openrouter"
         }
       ]
@@ -230439,14 +230710,6 @@
           "cache_read": 0.01176,
           "cache_write": 0.02475,
           "source": "openrouter"
-        },
-        {
-          "from": "2026-12-23",
-          "in": 0.06,
-          "out": 0.24,
-          "cache_read": 0.012,
-          "cache_write": 0.06,
-          "source": "openrouter"
         }
       ]
     },
@@ -233714,14 +233977,6 @@
           "cache_read": 0.004,
           "cache_write": 0.1,
           "source": "openrouter"
-        },
-        {
-          "from": "2026-12-23",
-          "in": 0.1,
-          "out": 0.5,
-          "cache_read": 0.004,
-          "cache_write": 0.125,
-          "source": "openrouter"
         }
       ]
     },
@@ -234171,6 +234426,14 @@
           "out": 1.2,
           "cache_read": 0.06,
           "cache_write": 0.3,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.25,
+          "out": 2,
+          "cache_read": 0.1,
+          "cache_write": 0.25,
           "source": "openrouter"
         }
       ]
@@ -235806,6 +236069,14 @@
           "out": 1,
           "cache_read": 0.05,
           "cache_write": 0.15,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.14,
+          "out": 1,
+          "cache_read": 0.05,
+          "cache_write": 0.14,
           "source": "openrouter"
         }
       ]
@@ -255877,6 +256148,14 @@
           "cache_read": 0,
           "cache_write": 0.80627,
           "source": "respan"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.89,
+          "out": 1.5016,
+          "cache_read": 0,
+          "cache_write": 0.89,
+          "source": "respan"
         }
       ]
     },
@@ -259582,6 +259861,14 @@
           "cache_read": 0.0692778,
           "cache_write": 0.11742,
           "source": "saygm"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.12,
+          "out": 0.37,
+          "cache_read": 0.0708,
+          "cache_write": 0.12,
+          "source": "saygm"
         }
       ]
     },
@@ -259623,6 +259910,14 @@
           "out": 3.98816,
           "cache_read": 0.235664,
           "cache_write": 1.26896,
+          "source": "saygm"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 1.2978,
+          "out": 4.0788,
+          "cache_read": 0.24102,
+          "cache_write": 1.2978,
           "source": "saygm"
         }
       ]
@@ -273581,6 +273876,14 @@
           "cache_read": 0.01,
           "cache_write": 0.049585,
           "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.049585,
+          "out": 0.18568,
+          "cache_read": 0.01,
+          "cache_write": 0.049585,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -274130,6 +274433,14 @@
           "cache_read": 0.026375,
           "cache_write": 0.026375,
           "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.05275,
+          "out": 0.211,
+          "cache_read": 0.03165,
+          "cache_write": 0.05275,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -274168,6 +274479,14 @@
           "out": 4.642,
           "cache_read": 0.2743,
           "cache_write": 1.477,
+          "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 0.7385,
+          "out": 2.321,
+          "cache_read": 0.15825,
+          "cache_write": 0.7385,
           "source": "trustedrouter"
         }
       ]
@@ -277990,6 +278309,14 @@
           "out": 12.5,
           "cache_read": 0.375,
           "cache_write": 3.75,
+          "source": "venice"
+        },
+        {
+          "from": "2026-12-24",
+          "in": 1.875,
+          "out": 6.25,
+          "cache_read": 0.1875,
+          "cache_write": 1.875,
           "source": "venice"
         }
       ]
@@ -290377,6 +290704,32 @@
         }
       ]
     },
+    "wafer.ai\u0000deepseek-v4.1-flash-1214": {
+      "id": "deepseek-v4.1-flash-1214",
+      "rates": [
+        {
+          "from": "2026-12-24",
+          "in": 0.066,
+          "out": 0.5,
+          "cache_read": 0.0065,
+          "cache_write": 0.066,
+          "source": "wafer.ai"
+        }
+      ]
+    },
+    "wafer.ai\u0000ergo": {
+      "id": "ergo",
+      "rates": [
+        {
+          "from": "2026-12-24",
+          "in": 1,
+          "out": 3,
+          "cache_read": 0.03,
+          "cache_write": 1,
+          "source": "wafer.ai"
+        }
+      ]
+    },
     "wafer.ai\u0000glm-5.1": {
       "id": "glm-5.1",
       "rates": [
@@ -301048,6 +301401,7 @@
     "nemotron-3-5-lightning:free": "nemotron-3.5-lightning:free",
     "nemotron-3-5-lightning:free-latest": "nemotron-3-5-lightning:free",
     "nemotron-3-5-lightning:thinking": "nemotron-3.5-lightning:thinking",
+    "nemotron-3-5-super": "nemotron-3.5-super",
     "nemotron-3-5-super-120b-a12b": "nemotron-3.5-super-120b-a12b",
     "nemotron-3-5-super-vl": "nemotron-3.5-super-vl",
     "nemotron-3-5-super-vl-120b-a12b": "nemotron-3.5-super-vl-120b-a12b",
@@ -301093,6 +301447,7 @@
     "nemotron-3.5-lightning:free-latest": "nemotron-3.5-lightning:free",
     "nemotron-3.5-lightning:thinking-latest": "nemotron-3.5-lightning:thinking",
     "nemotron-3.5-super-120b-a12b-latest": "nemotron-3.5-super-120b-a12b",
+    "nemotron-3.5-super-latest": "nemotron-3.5-super",
     "nemotron-3.5-super-vl-120b-a12b-latest": "nemotron-3.5-super-vl-120b-a12b",
     "nemotron-3.5-super-vl-free-latest": "nemotron-3.5-super-vl-free",
     "nemotron-3.5-super-vl-latest": "nemotron-3.5-super-vl",
@@ -301109,6 +301464,7 @@
     "nemotron-3p5-lightning-nvfp4": "nemotron-3.5-lightning-nvfp4",
     "nemotron-3p5-lightning:free": "nemotron-3.5-lightning:free",
     "nemotron-3p5-lightning:thinking": "nemotron-3.5-lightning:thinking",
+    "nemotron-3p5-super": "nemotron-3.5-super",
     "nemotron-3p5-super-120b-a12b": "nemotron-3.5-super-120b-a12b",
     "nemotron-3p5-super-vl": "nemotron-3.5-super-vl",
     "nemotron-3p5-super-vl-120b-a12b": "nemotron-3.5-super-vl-120b-a12b",
@@ -301464,10 +301820,13 @@
     "orcacyber-flash-1p0:thinking": "orcacyber-flash-1.0:thinking",
     "orcacyber-glm-5-3": "orcacyber-glm-5.3",
     "orcacyber-glm-5-3-flash": "orcacyber-glm-5.3-flash",
+    "orcacyber-glm-5-4": "orcacyber-glm-5.4",
     "orcacyber-glm-5.3-flash-latest": "orcacyber-glm-5.3-flash",
     "orcacyber-glm-5.3-latest": "orcacyber-glm-5.3",
+    "orcacyber-glm-5.4-latest": "orcacyber-glm-5.4",
     "orcacyber-glm-5p3": "orcacyber-glm-5.3",
     "orcacyber-glm-5p3-flash": "orcacyber-glm-5.3-flash",
+    "orcacyber-glm-5p4": "orcacyber-glm-5.4",
     "orcacyber-hy4-flash-latest": "orcacyber-hy4-flash",
     "orcacyber-hy4-latest": "orcacyber-hy4",
     "orcacyber-inkling-2-mini-latest": "orcacyber-inkling-2-mini",
