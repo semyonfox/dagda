@@ -99,7 +99,8 @@ OpenTelemetry log record over OTLP/HTTP JSON, with `service.name=dagda`,
 `dagda.unpriced`), agent, session, project and branch. A base URL gets
 `/v1/logs` appended. Loki drops a call sent twice with the same content, but
 other backends may not, and many refuse old timestamps, so send recent ranges
-with `--since` or `--last`.
+with `--since` or `--last`. Calls the collector says it rejected are counted
+apart from the sent ones and make the command exit 1.
 
 ## MCP server
 

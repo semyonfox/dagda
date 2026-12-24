@@ -28,6 +28,8 @@
   `gpt-6-1-sol`, takes effect.
 - Codex plan windows come from the newest reading in any Codex home, not only
   `~/.codex`.
+- `dagda turns --otlp` says how many calls the collector rejected and exits 1.
+  They used to count as sent.
 
 ## 0.7.1 (2026-12-14)
 

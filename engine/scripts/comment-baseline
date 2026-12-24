@@ -111,7 +111,7 @@
 3	engine/internal/ingest/zerostack.go
 2	engine/internal/model/source.go
 29	engine/internal/model/types.go
-6	engine/internal/otlp/otlp.go
+10	engine/internal/otlp/otlp.go
 2	engine/internal/otlp/otlp_test.go
 2	engine/internal/plans/payments.go
 5	engine/internal/plans/plans.go

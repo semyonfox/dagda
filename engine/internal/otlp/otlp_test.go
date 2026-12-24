@@ -92,6 +92,35 @@ func TestExporterReportsCollectorErrors(t *testing.T) {
 	}
 }
 
+func TestExporterCountsRejectedRecords(t *testing.T) {
+	replies := []string{
+		`{"partialSuccess":{"rejectedLogRecords":"1","errorMessage":"timestamp too old"}}`,
+		`{"partialSuccess":{"rejectedLogRecords":1}}`,
+		`{"partialSuccess":{}}`,
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, replies[0])
+		replies = replies[1:]
+	}))
+	defer srv.Close()
+	exp, err := New(srv.URL, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	for range 3 {
+		for range 2 {
+			_ = exp.Add(ctx, report.Call{TurnRow: report.TurnRow{Timestamp: time.Now(), Agent: "codex"}})
+		}
+		if err := exp.Flush(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if exp.Sent != 4 || exp.Rejected != 2 || exp.RejectReason != "timestamp too old" {
+		t.Fatalf("sent=%d rejected=%d reason=%q", exp.Sent, exp.Rejected, exp.RejectReason)
+	}
+}
+
 func attr(list any, key string) map[string]any {
 	for _, kv := range list.([]any) {
 		m := kv.(map[string]any)
