@@ -19,6 +19,8 @@
   exist.
 - `--import` joins clones of one repository when either tracks many branches.
   A git config over 4 KB used to hide the origin URL.
+- The MCP `model_price` tool returns the prices it has and says which models
+  have none. One unknown model used to fail the whole call.
 
 ## 0.7.1 (2026-12-14)
 

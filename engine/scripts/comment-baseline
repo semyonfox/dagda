@@ -17,7 +17,7 @@
 5	engine/internal/cli/cursor_integration_test.go
 4	engine/internal/cli/export_test.go
 1	engine/internal/cli/help.go
-12	engine/internal/cli/mcp.go
+14	engine/internal/cli/mcp.go
 2	engine/internal/cli/mcp_test.go
 11	engine/internal/cli/options.go
 6	engine/internal/cli/overview.go
