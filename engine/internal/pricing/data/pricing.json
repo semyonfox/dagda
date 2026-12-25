@@ -21,7 +21,7 @@
     }
   },
   "schema": 2,
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "sources": [
     "https://models.dev/api.json",
     "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
@@ -20095,6 +20095,14 @@
           "cache_read": 0.0375,
           "cache_write": 0.075,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.06375,
+          "out": 0.19125,
+          "cache_read": 0.031875,
+          "cache_write": 0.06375,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -24366,6 +24374,19 @@
       ],
       "first_party": true
     },
+    "glm-5.4-abliterated": {
+      "id": "glm-5.4-abliterated",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 1,
+          "out": 2,
+          "cache_read": 0.156,
+          "cache_write": 1,
+          "source": "nano-gpt"
+        }
+      ]
+    },
     "glm-5.4-economy": {
       "id": "glm-5.4-economy",
       "rates": [
@@ -24667,6 +24688,19 @@
           "out": 3.3,
           "cache_read": 0.195,
           "cache_write": 1.05,
+          "source": "fireworks-ai"
+        }
+      ]
+    },
+    "glm-5p4": {
+      "id": "glm-5p4",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.26,
+          "cache_write": 1.4,
           "source": "fireworks-ai"
         }
       ]
@@ -32525,6 +32559,19 @@
           "cache_read": 0.042,
           "cache_write": 0.834,
           "source": "deepinfra"
+        }
+      ]
+    },
+    "hy4-1-flash": {
+      "id": "hy4-1-flash",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 0.0694,
+          "out": 0.2778,
+          "cache_read": 0.0042,
+          "cache_write": 0.0694,
+          "source": "kenari"
         }
       ]
     },
@@ -43908,6 +43955,20 @@
           "out": 0.6,
           "cache_read": 0.036,
           "cache_write": 0.18,
+          "source": "morph"
+        }
+      ],
+      "first_party": true
+    },
+    "morph-glm54": {
+      "id": "morph-glm54",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.18,
+          "cache_write": 1.4,
           "source": "morph"
         }
       ],
@@ -123388,6 +123449,14 @@
           "cache_read": 0.22,
           "cache_write": 0.95,
           "source": "empiriolabs"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.95,
+          "out": 4,
+          "cache_read": 0.19,
+          "cache_write": 0.95,
+          "source": "empiriolabs"
         }
       ]
     },
@@ -124760,6 +124829,14 @@
           "out": 0.09,
           "cache_read": 0.009,
           "cache_write": 0.045,
+          "source": "engy"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.09,
+          "out": 0.18,
+          "cache_read": 0.018,
+          "cache_write": 0.09,
           "source": "engy"
         }
       ]
@@ -127473,6 +127550,19 @@
           "out": 3.3,
           "cache_read": 0.195,
           "cache_write": 1.05,
+          "source": "fireworks-ai"
+        }
+      ]
+    },
+    "fireworks\u0000glm-5p4": {
+      "id": "glm-5p4",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.26,
+          "cache_write": 1.4,
           "source": "fireworks-ai"
         }
       ]
@@ -136716,6 +136806,14 @@
           "cache_read": 0.3,
           "cache_write": 0.55,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 1.3,
+          "out": 2.6,
+          "cache_read": 0.1,
+          "cache_write": 1.3,
+          "source": "huggingface"
         }
       ]
     },
@@ -137125,6 +137223,14 @@
           "out": 0.221,
           "cache_read": 0.02275,
           "cache_write": 0.0455,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.06375,
+          "out": 0.19125,
+          "cache_read": 0.031875,
+          "cache_write": 0.06375,
           "source": "huggingface"
         }
       ]
@@ -137565,6 +137671,14 @@
           "out": 4,
           "cache_read": 0.22,
           "cache_write": 1.2,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 1.19,
+          "out": 3.74,
+          "cache_read": 0.221,
+          "cache_write": 1.19,
           "source": "huggingface"
         }
       ]
@@ -138133,6 +138247,14 @@
           "out": 4.89,
           "cache_read": 0.0793,
           "cache_write": 0.92,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.91,
+          "out": 4.87,
+          "cache_read": 0.0784,
+          "cache_write": 0.91,
           "source": "huggingface"
         }
       ]
@@ -149528,6 +149650,19 @@
           "out": 1.17,
           "cache_read": 0.0333,
           "cache_write": 0.3333,
+          "source": "kenari"
+        }
+      ]
+    },
+    "kenari\u0000hy4-1-flash": {
+      "id": "hy4-1-flash",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 0.0694,
+          "out": 0.2778,
+          "cache_read": 0.0042,
+          "cache_write": 0.0694,
           "source": "kenari"
         }
       ]
@@ -164552,6 +164687,14 @@
           "out": 0.3,
           "cache_read": 0.1,
           "cache_write": 0.1,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.09,
+          "out": 0.3,
+          "cache_read": 0,
+          "cache_write": 0.09,
           "source": "kilo"
         }
       ]
@@ -187698,6 +187841,19 @@
         }
       ]
     },
+    "morph\u0000morph-glm54": {
+      "id": "morph-glm54",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.18,
+          "cache_write": 1.4,
+          "source": "morph"
+        }
+      ]
+    },
     "morph\u0000morph-kimik3": {
       "id": "morph-kimik3",
       "rates": [
@@ -193896,6 +194052,14 @@
           "cache_read": 0.0375,
           "cache_write": 0.075,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.06375,
+          "out": 0.19125,
+          "cache_read": 0.031875,
+          "cache_write": 0.06375,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -195953,6 +196117,19 @@
         }
       ]
     },
+    "nano-gpt\u0000glm-5.4-abliterated": {
+      "id": "glm-5.4-abliterated",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 1,
+          "out": 2,
+          "cache_read": 0.156,
+          "cache_write": 1,
+          "source": "nano-gpt"
+        }
+      ]
+    },
     "nano-gpt\u0000glm-5.4:thinking": {
       "id": "glm-5.4:thinking",
       "rates": [
@@ -197650,6 +197827,19 @@
           "out": 2.501,
           "cache_read": 0.042,
           "cache_write": 0.834,
+          "source": "nano-gpt"
+        }
+      ]
+    },
+    "nano-gpt\u0000hy4.1-flash": {
+      "id": "hy4.1-flash",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 0.035,
+          "out": 0.1405,
+          "cache_read": 0.0015,
+          "cache_write": 0.035,
           "source": "nano-gpt"
         }
       ]
@@ -220910,6 +221100,19 @@
         }
       ]
     },
+    "opencode\u0000subq-savant-1.4": {
+      "id": "subq-savant-1.4",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 0.1,
+          "out": 0.5,
+          "cache_read": 0.01,
+          "cache_write": 0.1,
+          "source": "opencode"
+        }
+      ]
+    },
     "opencode\u0000subq-savant-1.4-free": {
       "id": "subq-savant-1.4-free",
       "rates": [
@@ -220919,6 +221122,19 @@
           "out": 0,
           "cache_read": 0,
           "cache_write": 0,
+          "source": "opencode"
+        }
+      ]
+    },
+    "opencode\u0000subq-savant-1.5": {
+      "id": "subq-savant-1.5",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 0.1,
+          "out": 0.5,
+          "cache_read": 0.01,
+          "cache_write": 0.1,
           "source": "opencode"
         }
       ]
@@ -223487,6 +223703,14 @@
           "cache_read": 0.01,
           "cache_write": 0.012,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.01,
+          "out": 0.12,
+          "cache_read": 0.09,
+          "cache_write": 0.01,
+          "source": "openrouter"
         }
       ]
     },
@@ -225304,6 +225528,14 @@
           "cache_read": 0.2,
           "cache_write": 0.87894,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.89,
+          "out": 1.5069,
+          "cache_read": 0.2,
+          "cache_write": 0.89,
+          "source": "openrouter"
         }
       ]
     },
@@ -226072,6 +226304,14 @@
           "out": 0.12,
           "cache_read": 0.01,
           "cache_write": 0.012,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.01,
+          "out": 0.12,
+          "cache_read": 0.09,
+          "cache_write": 0.01,
           "source": "openrouter"
         }
       ]
@@ -227329,6 +227569,14 @@
           "out": 0.225,
           "cache_read": 0.0375,
           "cache_write": 0.075,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.06375,
+          "out": 0.19125,
+          "cache_read": 0.031875,
+          "cache_write": 0.06375,
           "source": "openrouter"
         }
       ]
@@ -228626,6 +228874,14 @@
           "out": 1.554,
           "cache_read": 0.0765,
           "cache_write": 0.0774,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.45,
+          "out": 2,
+          "cache_read": 0,
+          "cache_write": 0.45,
           "source": "openrouter"
         }
       ]
@@ -236216,6 +236472,14 @@
           "out": 0.3,
           "cache_read": 0.1,
           "cache_write": 0.1,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.09,
+          "out": 0.3,
+          "cache_read": 0,
+          "cache_write": 0.09,
           "source": "openrouter"
         }
       ]
@@ -275424,6 +275688,14 @@
           "cache_read": 0.15825,
           "cache_write": 0.7385,
           "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.7385,
+          "out": 2.321,
+          "cache_read": 0.13715,
+          "cache_write": 0.7385,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -275990,6 +276262,19 @@
           "out": 0.1688,
           "cache_read": 0.01,
           "cache_write": 0.0422,
+          "source": "trustedrouter"
+        }
+      ]
+    },
+    "trustedrouter\u0000hy4.1-flash": {
+      "id": "hy4.1-flash",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 0.07385,
+          "out": 0.296455,
+          "cache_read": 0.01,
+          "cache_write": 0.07385,
           "source": "trustedrouter"
         }
       ]
@@ -277349,6 +277634,14 @@
           "out": 0.2321,
           "cache_read": 0.01,
           "cache_write": 0.03798,
+          "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-25",
+          "in": 0.03165,
+          "out": 0.1899,
+          "cache_read": 0.01,
+          "cache_write": 0.03165,
           "source": "trustedrouter"
         }
       ]
@@ -291776,6 +292069,19 @@
         }
       ]
     },
+    "wafer.ai\u0000glm-5.4": {
+      "id": "glm-5.4",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 1.2,
+          "out": 4,
+          "cache_read": 0.22,
+          "cache_write": 1.2,
+          "source": "wafer.ai"
+        }
+      ]
+    },
     "wafer.ai\u0000glm5.2-fast": {
       "id": "glm5.2-fast",
       "rates": [
@@ -291891,6 +292197,19 @@
           "out": 1.96,
           "cache_read": 0.05,
           "cache_write": 0.06,
+          "source": "wafer.ai"
+        }
+      ]
+    },
+    "wafer.ai\u0000qwen4-35b-a3b": {
+      "id": "qwen4-35b-a3b",
+      "rates": [
+        {
+          "from": "2026-12-25",
+          "in": 0.03,
+          "out": 0.18,
+          "cache_read": 0.003,
+          "cache_write": 0.03,
           "source": "wafer.ai"
         }
       ]
@@ -300117,6 +300436,7 @@
     "glm-5-3@us": "glm-5.3@us",
     "glm-5-4": "glm-5.4",
     "glm-5-4-261123-latest": "glm-5-4-261123",
+    "glm-5-4-abliterated": "glm-5.4-abliterated",
     "glm-5-4-economy": "glm-5.4-economy",
     "glm-5-4-latest": "glm-5-4",
     "glm-5-4:thinking": "glm-5.4:thinking",
@@ -300212,6 +300532,7 @@
     "glm-5.3@apac-latest": "glm-5.3@apac",
     "glm-5.3@eu-latest": "glm-5.3@eu",
     "glm-5.3@us-latest": "glm-5.3@us",
+    "glm-5.4-abliterated-latest": "glm-5.4-abliterated",
     "glm-5.4-economy-latest": "glm-5.4-economy",
     "glm-5.4-latest": "glm-5.4",
     "glm-5.4:thinking-latest": "glm-5.4:thinking",
@@ -300315,7 +300636,9 @@
     "glm-5p3@eu": "glm-5.3@eu",
     "glm-5p3@us": "glm-5.3@us",
     "glm-5p4": "glm-5.4",
+    "glm-5p4-abliterated": "glm-5.4-abliterated",
     "glm-5p4-economy": "glm-5.4-economy",
+    "glm-5p4-latest": "glm-5p4",
     "glm-5p4:thinking": "glm-5.4:thinking",
     "glm-5p4@eu": "glm-5.4@eu",
     "glm-5px-menthol": "glm-5.x-menthol",
@@ -301124,6 +301447,7 @@
     "hy3-preview-latest": "hy3-preview",
     "hy3:free-latest": "hy3:free",
     "hy4-1-flash": "hy4.1-flash",
+    "hy4-1-flash-latest": "hy4-1-flash",
     "hy4-flash-free-latest": "hy4-flash-free",
     "hy4-flash-latest": "hy4-flash",
     "hy4-flash-spot-latest": "hy4-flash-spot",
@@ -302280,6 +302604,7 @@
     "morph-glm52-744b-latest": "morph-glm52-744b",
     "morph-glm53-744b-latest": "morph-glm53-744b",
     "morph-glm53flash-latest": "morph-glm53flash",
+    "morph-glm54-latest": "morph-glm54",
     "morph-kimik3-fast-latest": "morph-kimik3-fast",
     "morph-kimik3-latest": "morph-kimik3",
     "morph-kimik31-latest": "morph-kimik31",
