@@ -32753,6 +32753,19 @@
         }
       ]
     },
+    "hy4.1-flash:tee": {
+      "id": "hy4.1-flash:tee",
+      "rates": [
+        {
+          "from": "2026-12-26",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.015,
+          "cache_write": 0.15,
+          "source": "kilo"
+        }
+      ]
+    },
     "hy4p1-flash": {
       "id": "hy4p1-flash",
       "rates": [
@@ -44508,6 +44521,19 @@
           "cache_read": 0.04,
           "cache_write": 0.3,
           "source": "deepinfra"
+        }
+      ]
+    },
+    "muse-glimmer-1.5-abliterated": {
+      "id": "muse-glimmer-1.5-abliterated",
+      "rates": [
+        {
+          "from": "2026-12-26",
+          "in": 0.04,
+          "out": 0.16,
+          "cache_read": 0.004,
+          "cache_write": 0.04,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -56881,6 +56907,14 @@
           "out": 1.5,
           "cache_read": 0.03,
           "cache_write": 0.06,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.1,
+          "out": 2,
+          "cache_read": 0.05,
+          "cache_write": 0.1,
           "source": "nano-gpt"
         }
       ]
@@ -119526,6 +119560,14 @@
           "cache_read": 0.0075,
           "cache_write": 0.075,
           "source": "edenai"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.135,
+          "out": 0.54,
+          "cache_read": 0.015,
+          "cache_write": 0.135,
+          "source": "edenai"
         }
       ]
     },
@@ -137489,6 +137531,14 @@
           "cache_read": 0.0021,
           "cache_write": 0.051,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.045,
+          "out": 0.27,
+          "cache_read": 0.0025,
+          "cache_write": 0.045,
+          "source": "huggingface"
         }
       ]
     },
@@ -137865,10 +137915,10 @@
         },
         {
           "from": "2026-12-26",
-          "in": 0.089,
-          "out": 0.148,
-          "cache_read": 0.044,
-          "cache_write": 0.089,
+          "in": 0.069,
+          "out": 0.116,
+          "cache_read": 0.034,
+          "cache_write": 0.069,
           "source": "huggingface"
         }
       ]
@@ -138260,10 +138310,10 @@
         },
         {
           "from": "2026-12-26",
-          "in": 0.5,
-          "out": 1.9,
-          "cache_read": 0.18,
-          "cache_write": 0.5,
+          "in": 1,
+          "out": 3.5,
+          "cache_read": 0.22,
+          "cache_write": 1,
           "source": "huggingface"
         }
       ]
@@ -138844,10 +138894,10 @@
         },
         {
           "from": "2026-12-26",
-          "in": 0.82,
-          "out": 4.6,
-          "cache_read": 0.071,
-          "cache_write": 0.82,
+          "in": 0.66,
+          "out": 4.01,
+          "cache_read": 0.059,
+          "cache_write": 0.66,
           "source": "huggingface"
         }
       ]
@@ -139538,6 +139588,14 @@
           "out": 1.1,
           "cache_read": 0.035,
           "cache_write": 0.25,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.29,
+          "out": 1.2,
+          "cache_read": 0.039,
+          "cache_write": 0.29,
           "source": "huggingface"
         }
       ]
@@ -140458,6 +140516,14 @@
           "out": 3.2,
           "cache_read": 0,
           "cache_write": 0.32,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.45,
+          "out": 3.2,
+          "cache_read": 0.1,
+          "cache_write": 0.45,
           "source": "huggingface"
         }
       ]
@@ -156514,7 +156580,7 @@
           "from": "2026-12-26",
           "in": 0.14,
           "out": 0.4,
-          "cache_read": 0.044,
+          "cache_read": 0.034,
           "cache_write": 0.14,
           "source": "kilo"
         }
@@ -160306,6 +160372,19 @@
           "out": 0.281,
           "cache_read": 0.003,
           "cache_write": 0.07,
+          "source": "kilo"
+        }
+      ]
+    },
+    "kilo\u0000hy4.1-flash:tee": {
+      "id": "hy4.1-flash:tee",
+      "rates": [
+        {
+          "from": "2026-12-26",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.015,
+          "cache_write": 0.15,
           "source": "kilo"
         }
       ]
@@ -188822,6 +188901,14 @@
           "cache_read": 0.005,
           "cache_write": 0.25,
           "source": "munito-eu"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.01,
+          "cache_write": 0.3,
+          "source": "munito-eu"
         }
       ]
     },
@@ -200406,6 +200493,32 @@
         }
       ]
     },
+    "nano-gpt\u0000macaron-v1.1-venti-max": {
+      "id": "macaron-v1.1-venti-max",
+      "rates": [
+        {
+          "from": "2026-12-26",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 4,
+          "source": "nano-gpt"
+        }
+      ]
+    },
+    "nano-gpt\u0000macaron-v1.1-venti-ultra": {
+      "id": "macaron-v1.1-venti-ultra",
+      "rates": [
+        {
+          "from": "2026-12-26",
+          "in": 4,
+          "out": 20,
+          "cache_read": 0.2,
+          "cache_write": 4,
+          "source": "nano-gpt"
+        }
+      ]
+    },
     "nano-gpt\u0000magidonia-24b-v4.3": {
       "id": "magidonia-24b-v4.3",
       "rates": [
@@ -201716,6 +201829,19 @@
           "out": 1.2,
           "cache_read": 0.04,
           "cache_write": 0.3,
+          "source": "nano-gpt"
+        }
+      ]
+    },
+    "nano-gpt\u0000muse-glimmer-1.5-abliterated": {
+      "id": "muse-glimmer-1.5-abliterated",
+      "rates": [
+        {
+          "from": "2026-12-26",
+          "in": 0.04,
+          "out": 0.16,
+          "cache_read": 0.004,
+          "cache_write": 0.04,
           "source": "nano-gpt"
         }
       ]
@@ -204711,6 +204837,14 @@
           "out": 1.5,
           "cache_read": 0.03,
           "cache_write": 0.06,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.1,
+          "out": 2,
+          "cache_read": 0.05,
+          "cache_write": 0.1,
           "source": "nano-gpt"
         }
       ]
@@ -213674,6 +213808,15 @@
           "cache_write": 0.14625,
           "cache_write_1h": 0.234,
           "source": "obscurify"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.13,
+          "out": 0.65,
+          "cache_read": 0.013,
+          "cache_write": 0.1625,
+          "cache_write_1h": 0.26,
+          "source": "obscurify"
         }
       ]
     },
@@ -213945,14 +214088,6 @@
           "cache_read": 0.585,
           "cache_write": 5.85,
           "source": "obscurify"
-        },
-        {
-          "from": "2026-12-25",
-          "in": 6.5,
-          "out": 39,
-          "cache_read": 0.65,
-          "cache_write": 6.5,
-          "source": "obscurify"
         }
       ]
     },
@@ -214044,14 +214179,6 @@
           "out": 0.3744,
           "cache_read": 0,
           "cache_write": 0.117,
-          "source": "obscurify"
-        },
-        {
-          "from": "2026-12-25",
-          "in": 0.767,
-          "out": 1.027,
-          "cache_read": 0,
-          "cache_write": 0.767,
           "source": "obscurify"
         }
       ]
@@ -214191,14 +214318,6 @@
           "cache_read": 0,
           "cache_write": 0.351,
           "source": "obscurify"
-        },
-        {
-          "from": "2026-12-25",
-          "in": 0.39,
-          "out": 1.3,
-          "cache_read": 0,
-          "cache_write": 0.39,
-          "source": "obscurify"
         }
       ]
     },
@@ -214243,6 +214362,14 @@
           "out": 1.82,
           "cache_read": 0.195,
           "cache_write": 0.26,
+          "source": "obscurify"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.234,
+          "out": 1.638,
+          "cache_read": 0.0468,
+          "cache_write": 0.234,
           "source": "obscurify"
         }
       ]
@@ -228467,10 +228594,10 @@
         },
         {
           "from": "2026-12-26",
-          "in": 0.089,
-          "out": 0.148,
-          "cache_read": 0.044,
-          "cache_write": 0.089,
+          "in": 0.069,
+          "out": 0.116,
+          "cache_read": 0.034,
+          "cache_write": 0.069,
           "source": "openrouter"
         }
       ]
@@ -232467,6 +232594,19 @@
           "out": 0.1405,
           "cache_read": 0.0015,
           "cache_write": 0.035,
+          "source": "openrouter"
+        }
+      ]
+    },
+    "openrouter\u0000hy4.1-flash:tee": {
+      "id": "hy4.1-flash:tee",
+      "rates": [
+        {
+          "from": "2026-12-26",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.015,
+          "cache_write": 0.15,
           "source": "openrouter"
         }
       ]
@@ -302310,6 +302450,7 @@
     "hy4-1-flash-abliterated": "hy4.1-flash-abliterated",
     "hy4-1-flash-latest": "hy4-1-flash",
     "hy4-1-flash-tee": "hy4.1-flash-tee",
+    "hy4-1-flash:tee": "hy4.1-flash:tee",
     "hy4-flash-free-latest": "hy4-flash-free",
     "hy4-flash-latest": "hy4-flash",
     "hy4-flash-spot-latest": "hy4-flash-spot",
@@ -302319,10 +302460,12 @@
     "hy4.1-flash-abliterated-latest": "hy4.1-flash-abliterated",
     "hy4.1-flash-latest": "hy4.1-flash",
     "hy4.1-flash-tee-latest": "hy4.1-flash-tee",
+    "hy4.1-flash:tee-latest": "hy4.1-flash:tee",
     "hy4p1-flash": "hy4.1-flash",
     "hy4p1-flash-abliterated": "hy4.1-flash-abliterated",
     "hy4p1-flash-latest": "hy4p1-flash",
     "hy4p1-flash-tee": "hy4.1-flash-tee",
+    "hy4p1-flash:tee": "hy4.1-flash:tee",
     "hydra-1-flash-latest": "hydra-1-flash",
     "ibm-granite-micro-latest": "ibm-granite-micro",
     "iceman-contributor-free-latest": "iceman-contributor-free",
@@ -303519,11 +303662,14 @@
     "muse-glimmer-1-5": "muse-glimmer-1.5",
     "muse-glimmer-1-5-30b": "muse-glimmer-1.5-30b",
     "muse-glimmer-1-5-30b-latest": "muse-glimmer-1-5-30b",
+    "muse-glimmer-1-5-abliterated": "muse-glimmer-1.5-abliterated",
     "muse-glimmer-1-5-latest": "muse-glimmer-1-5",
     "muse-glimmer-1.5-30b-latest": "muse-glimmer-1.5-30b",
+    "muse-glimmer-1.5-abliterated-latest": "muse-glimmer-1.5-abliterated",
     "muse-glimmer-1.5-latest": "muse-glimmer-1.5",
     "muse-glimmer-1p5": "muse-glimmer-1.5",
     "muse-glimmer-1p5-30b": "muse-glimmer-1.5-30b",
+    "muse-glimmer-1p5-abliterated": "muse-glimmer-1.5-abliterated",
     "muse-glimmer-30b-latest": "muse-glimmer-30b",
     "muse-glimmer-30b-tr-latest": "muse-glimmer-30b-tr",
     "muse-glimmer-30b:free-latest": "muse-glimmer-30b:free",
