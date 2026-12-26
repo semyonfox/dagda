@@ -21,7 +21,7 @@
     }
   },
   "schema": 2,
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "sources": [
     "https://models.dev/api.json",
     "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
@@ -20132,6 +20132,14 @@
           "cache_read": 0.0375,
           "cache_write": 0.075,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.05625,
+          "out": 0.16875,
+          "cache_read": 0.028125,
+          "cache_write": 0.05625,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -32732,6 +32740,19 @@
         }
       ]
     },
+    "hy4.1-flash-tee": {
+      "id": "hy4.1-flash-tee",
+      "rates": [
+        {
+          "from": "2026-12-26",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.015,
+          "cache_write": 0.15,
+          "source": "chutes"
+        }
+      ]
+    },
     "hy4p1-flash": {
       "id": "hy4p1-flash",
       "rates": [
@@ -35336,6 +35357,19 @@
         }
       ]
     },
+    "kimi-k3-2-flash": {
+      "id": "kimi-k3-2-flash",
+      "rates": [
+        {
+          "from": "2026-12-26",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.006,
+          "cache_write": 0.3,
+          "source": "venice"
+        }
+      ]
+    },
     "kimi-k3-eco": {
       "id": "kimi-k3-eco",
       "rates": [
@@ -35670,6 +35704,19 @@
         }
       ],
       "first_party": true
+    },
+    "kimi-k3.1-pro-tee": {
+      "id": "kimi-k3.1-pro-tee",
+      "rates": [
+        {
+          "from": "2026-12-26",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.2,
+          "cache_write": 2,
+          "source": "chutes"
+        }
+      ]
     },
     "kimi-k3.1-pro-uncensored": {
       "id": "kimi-k3.1-pro-uncensored",
@@ -94364,6 +94411,19 @@
         }
       ]
     },
+    "chutes\u0000hy4.1-flash-tee": {
+      "id": "hy4.1-flash-tee",
+      "rates": [
+        {
+          "from": "2026-12-26",
+          "in": 0.15,
+          "out": 0.6,
+          "cache_read": 0.015,
+          "cache_write": 0.15,
+          "source": "chutes"
+        }
+      ]
+    },
     "chutes\u0000inkling-2-mini-tee": {
       "id": "inkling-2-mini-tee",
       "rates": [
@@ -94521,6 +94581,19 @@
           "out": 12,
           "cache_read": 0.17411,
           "cache_write": 2.3,
+          "source": "chutes"
+        }
+      ]
+    },
+    "chutes\u0000kimi-k3.1-pro-tee": {
+      "id": "kimi-k3.1-pro-tee",
+      "rates": [
+        {
+          "from": "2026-12-26",
+          "in": 2,
+          "out": 10,
+          "cache_read": 0.2,
+          "cache_write": 2,
           "source": "chutes"
         }
       ]
@@ -137704,6 +137777,14 @@
           "cache_read": 0.02275,
           "cache_write": 0.0455,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.05625,
+          "out": 0.16875,
+          "cache_read": 0.028125,
+          "cache_write": 0.05625,
+          "source": "huggingface"
         }
       ]
     },
@@ -137780,6 +137861,14 @@
           "out": 0.115,
           "cache_read": 0.034,
           "cache_write": 0.069,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.089,
+          "out": 0.148,
+          "cache_read": 0.044,
+          "cache_write": 0.089,
           "source": "huggingface"
         }
       ]
@@ -138167,6 +138256,14 @@
           "out": 3.74,
           "cache_read": 0.221,
           "cache_write": 1.19,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.5,
+          "out": 1.9,
+          "cache_read": 0.18,
+          "cache_write": 0.5,
           "source": "huggingface"
         }
       ]
@@ -138743,6 +138840,14 @@
           "out": 4.925,
           "cache_read": 0.0793,
           "cache_write": 0.91,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.82,
+          "out": 4.6,
+          "cache_read": 0.071,
+          "cache_write": 0.82,
           "source": "huggingface"
         }
       ]
@@ -143453,14 +143558,6 @@
           "from": "2026-12-24",
           "in": 0.6,
           "out": 2.75,
-          "cache_read": 0.14,
-          "cache_write": 0,
-          "source": "inceptron"
-        },
-        {
-          "from": "2026-12-25",
-          "in": 0.6,
-          "out": 2,
           "cache_read": 0.14,
           "cache_write": 0,
           "source": "inceptron"
@@ -156412,6 +156509,14 @@
           "cache_read": 0.034,
           "cache_write": 0.14,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.14,
+          "out": 0.4,
+          "cache_read": 0.044,
+          "cache_write": 0.14,
+          "source": "kilo"
         }
       ]
     },
@@ -165814,6 +165919,14 @@
           "out": 3,
           "cache_read": 0.22,
           "cache_write": 0.45,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.5,
+          "out": 3.6,
+          "cache_read": 0.3,
+          "cache_write": 0.5,
           "source": "kilo"
         }
       ]
@@ -194645,6 +194758,14 @@
           "cache_read": 0.0375,
           "cache_write": 0.075,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.05625,
+          "out": 0.16875,
+          "cache_read": 0.028125,
+          "cache_write": 0.05625,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -213553,15 +213674,6 @@
           "cache_write": 0.14625,
           "cache_write_1h": 0.234,
           "source": "obscurify"
-        },
-        {
-          "from": "2026-12-25",
-          "in": 0.13,
-          "out": 0.65,
-          "cache_read": 0.013,
-          "cache_write": 0.1625,
-          "cache_write_1h": 0.26,
-          "source": "obscurify"
         }
       ]
     },
@@ -213653,14 +213765,6 @@
           "cache_read": 0.117,
           "cache_write": 1.521,
           "source": "obscurify"
-        },
-        {
-          "from": "2026-12-25",
-          "in": 1.69,
-          "out": 5.031,
-          "cache_read": 0.13,
-          "cache_write": 1.69,
-          "source": "obscurify"
         }
       ]
     },
@@ -213726,14 +213830,6 @@
           "out": 1.287,
           "cache_read": 0.234,
           "cache_write": 0.702,
-          "source": "obscurify"
-        },
-        {
-          "from": "2026-12-25",
-          "in": 0.52,
-          "out": 2.0202,
-          "cache_read": 0.25688,
-          "cache_write": 0.52,
           "source": "obscurify"
         }
       ]
@@ -213898,14 +213994,6 @@
           "out": 7.02,
           "cache_read": 0.585,
           "cache_write": 2.34,
-          "source": "obscurify"
-        },
-        {
-          "from": "2026-12-25",
-          "in": 2.6,
-          "out": 7.8,
-          "cache_read": 0.65,
-          "cache_write": 2.6,
           "source": "obscurify"
         }
       ]
@@ -228289,6 +228377,14 @@
           "cache_read": 0.0375,
           "cache_write": 0.075,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.05625,
+          "out": 0.16875,
+          "cache_read": 0.028125,
+          "cache_write": 0.05625,
+          "source": "openrouter"
         }
       ]
     },
@@ -228367,6 +228463,14 @@
           "out": 0.115,
           "cache_read": 0.034,
           "cache_write": 0.069,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.089,
+          "out": 0.148,
+          "cache_read": 0.044,
+          "cache_write": 0.089,
           "source": "openrouter"
         }
       ]
@@ -237911,6 +238015,14 @@
           "out": 3,
           "cache_read": 0.22,
           "cache_write": 0.45,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.5,
+          "out": 3.6,
+          "cache_read": 0.3,
+          "cache_write": 0.5,
           "source": "openrouter"
         }
       ]
@@ -258005,6 +258117,14 @@
           "cache_read": 0,
           "cache_write": 0.06,
           "source": "respan"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.05,
+          "out": 0.24,
+          "cache_read": 0,
+          "cache_write": 0.05,
+          "source": "respan"
         }
       ]
     },
@@ -261256,14 +261376,6 @@
           "out": 0.97644,
           "cache_read": 0.0048822,
           "cache_write": 0.24411,
-          "source": "saygm"
-        },
-        {
-          "from": "2026-12-25",
-          "in": 0.2781,
-          "out": 1.1124,
-          "cache_read": 0.005562,
-          "cache_write": 0.2781,
           "source": "saygm"
         }
       ]
@@ -277002,6 +277114,14 @@
           "cache_read": 0.01,
           "cache_write": 0.07385,
           "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-26",
+          "in": 0.05908,
+          "out": 0.237375,
+          "cache_read": 0.01,
+          "cache_write": 0.05908,
+          "source": "trustedrouter"
         }
       ]
     },
@@ -281504,6 +281624,19 @@
           "out": 25,
           "cache_read": 0.375,
           "cache_write": 5,
+          "source": "venice"
+        }
+      ]
+    },
+    "venice\u0000kimi-k3-2-flash": {
+      "id": "kimi-k3-2-flash",
+      "rates": [
+        {
+          "from": "2026-12-26",
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.006,
+          "cache_write": 0.3,
           "source": "venice"
         }
       ]
@@ -302176,6 +302309,7 @@
     "hy4-1-flash": "hy4.1-flash",
     "hy4-1-flash-abliterated": "hy4.1-flash-abliterated",
     "hy4-1-flash-latest": "hy4-1-flash",
+    "hy4-1-flash-tee": "hy4.1-flash-tee",
     "hy4-flash-free-latest": "hy4-flash-free",
     "hy4-flash-latest": "hy4-flash",
     "hy4-flash-spot-latest": "hy4-flash-spot",
@@ -302184,9 +302318,11 @@
     "hy4-preview-latest": "hy4-preview",
     "hy4.1-flash-abliterated-latest": "hy4.1-flash-abliterated",
     "hy4.1-flash-latest": "hy4.1-flash",
+    "hy4.1-flash-tee-latest": "hy4.1-flash-tee",
     "hy4p1-flash": "hy4.1-flash",
     "hy4p1-flash-abliterated": "hy4.1-flash-abliterated",
     "hy4p1-flash-latest": "hy4p1-flash",
+    "hy4p1-flash-tee": "hy4.1-flash-tee",
     "hydra-1-flash-latest": "hydra-1-flash",
     "ibm-granite-micro-latest": "ibm-granite-micro",
     "iceman-contributor-free-latest": "iceman-contributor-free",
@@ -302426,6 +302562,7 @@
     "kimi-k3-1-pro-latest": "kimi-k3-1-pro",
     "kimi-k3-1-pro-obliterated": "kimi-k3.1-pro-obliterated",
     "kimi-k3-1-pro-prime": "kimi-k3.1-pro-prime",
+    "kimi-k3-1-pro-tee": "kimi-k3.1-pro-tee",
     "kimi-k3-1-pro-uncensored": "kimi-k3.1-pro-uncensored",
     "kimi-k3-1-pro-uncensored:non-zdr": "kimi-k3.1-pro-uncensored:non-zdr",
     "kimi-k3-1-pro-us": "kimi-k3.1-pro-us",
@@ -302433,6 +302570,7 @@
     "kimi-k3-1-pro:tee": "kimi-k3.1-pro:tee",
     "kimi-k3-1-pro@eu": "kimi-k3.1-pro@eu",
     "kimi-k3-2-flash": "kimi-k3.2-flash",
+    "kimi-k3-2-flash-latest": "kimi-k3-2-flash",
     "kimi-k3-eco-latest": "kimi-k3-eco",
     "kimi-k3-fast-api-latest": "kimi-k3-fast-api",
     "kimi-k3-fast-latest": "kimi-k3-fast",
@@ -302454,6 +302592,7 @@
     "kimi-k3.1-pro-latest": "kimi-k3.1-pro",
     "kimi-k3.1-pro-obliterated-latest": "kimi-k3.1-pro-obliterated",
     "kimi-k3.1-pro-prime-latest": "kimi-k3.1-pro-prime",
+    "kimi-k3.1-pro-tee-latest": "kimi-k3.1-pro-tee",
     "kimi-k3.1-pro-uncensored-latest": "kimi-k3.1-pro-uncensored",
     "kimi-k3.1-pro-uncensored:non-zdr-latest": "kimi-k3.1-pro-uncensored:non-zdr",
     "kimi-k3.1-pro-us-latest": "kimi-k3.1-pro-us",
@@ -302479,6 +302618,7 @@
     "kimi-k3p1-pro-obliterated": "kimi-k3.1-pro-obliterated",
     "kimi-k3p1-pro-prime": "kimi-k3.1-pro-prime",
     "kimi-k3p1-pro-spot-latest": "kimi-k3p1-pro-spot",
+    "kimi-k3p1-pro-tee": "kimi-k3.1-pro-tee",
     "kimi-k3p1-pro-ultrafast-latest": "kimi-k3p1-pro-ultrafast",
     "kimi-k3p1-pro-uncensored": "kimi-k3.1-pro-uncensored",
     "kimi-k3p1-pro-uncensored:non-zdr": "kimi-k3.1-pro-uncensored:non-zdr",
