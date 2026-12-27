@@ -9,7 +9,7 @@ build: hooks
 # the default goal runs this so a fresh clone gets the pre-commit hook. a
 # source archive without .git skips it
 hooks:
-	@git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true
+	@test -e .git && git --git-dir=.git config core.hooksPath .githooks || true
 
 test:
 	cd engine && go test ./...
