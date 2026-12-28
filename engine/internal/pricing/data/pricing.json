@@ -21,7 +21,7 @@
     }
   },
   "schema": 2,
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "sources": [
     "https://models.dev/api.json",
     "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
@@ -12263,6 +12263,14 @@
           "cache_read": 0.01,
           "cache_write": 0.3,
           "source": "entrim"
+        },
+        {
+          "from": "2026-12-28",
+          "in": 0.3135,
+          "out": 1.254,
+          "cache_read": 0.01,
+          "cache_write": 0.3135,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -40455,6 +40463,14 @@
           "out": 0.252,
           "cache_read": 0.0027,
           "cache_write": 0.126,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-28",
+          "in": 0.14,
+          "out": 0.28,
+          "cache_read": 0.0028,
+          "cache_write": 0.14,
           "source": "huggingface"
         }
       ]
@@ -138491,6 +138507,14 @@
           "cache_read": 0.034,
           "cache_write": 0.069,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-28",
+          "in": 0.049,
+          "out": 0.082,
+          "cache_read": 0.025,
+          "cache_write": 0.049,
+          "source": "huggingface"
         }
       ]
     },
@@ -138886,6 +138910,14 @@
           "cache_read": 0.22,
           "cache_write": 1,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-28",
+          "in": 0.9,
+          "out": 2.4,
+          "cache_read": 0.19,
+          "cache_write": 0.9,
+          "source": "huggingface"
         }
       ]
     },
@@ -138950,6 +138982,14 @@
           "in": 0.03,
           "out": 0.13,
           "cache_read": 0.03,
+          "cache_write": 0.03,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-28",
+          "in": 0.03,
+          "out": 0.14,
+          "cache_read": 0.015,
           "cache_write": 0.03,
           "source": "huggingface"
         }
@@ -139891,6 +139931,14 @@
           "out": 0.252,
           "cache_read": 0.0027,
           "cache_write": 0.126,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-28",
+          "in": 0.14,
+          "out": 0.28,
+          "cache_read": 0.0028,
+          "cache_write": 0.14,
           "source": "huggingface"
         }
       ]
@@ -157292,6 +157340,14 @@
           "cache_read": 0.034,
           "cache_write": 0.14,
           "source": "kilo"
+        },
+        {
+          "from": "2026-12-28",
+          "in": 0.14,
+          "out": 0.4,
+          "cache_read": 0.025,
+          "cache_write": 0.14,
+          "source": "kilo"
         }
       ]
     },
@@ -158143,6 +158199,14 @@
           "in": 1.4,
           "out": 4.4,
           "cache_read": 0.26,
+          "cache_write": 1.4,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-28",
+          "in": 1.4,
+          "out": 4.4,
+          "cache_read": 0.14,
           "cache_write": 1.4,
           "source": "kilo"
         }
@@ -200482,6 +200546,14 @@
           "cache_read": 0.1443,
           "cache_write": 0.45,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-28",
+          "in": 0.45,
+          "out": 10.656,
+          "cache_read": 0.187,
+          "cache_write": 0.45,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -225604,14 +225676,6 @@
           "cache_read": 0.018,
           "cache_write": 0.02,
           "source": "openrouter"
-        },
-        {
-          "from": "2026-12-27",
-          "in": 0.15,
-          "out": 0.6,
-          "cache_read": 0.003,
-          "cache_write": 0.15,
-          "source": "openrouter"
         }
       ]
     },
@@ -228153,14 +228217,6 @@
           "cache_read": 0.0029,
           "cache_write": 0.098,
           "source": "openrouter"
-        },
-        {
-          "from": "2026-12-25",
-          "in": 0.04,
-          "out": 0.3,
-          "cache_read": 0.0111,
-          "cache_write": 0.04,
-          "source": "openrouter"
         }
       ]
     },
@@ -228234,14 +228290,6 @@
           "out": 0.1,
           "cache_read": 0.018,
           "cache_write": 0.02,
-          "source": "openrouter"
-        },
-        {
-          "from": "2026-12-27",
-          "in": 0.15,
-          "out": 0.6,
-          "cache_read": 0.003,
-          "cache_write": 0.15,
           "source": "openrouter"
         }
       ]
@@ -229602,6 +229650,14 @@
           "out": 0.116,
           "cache_read": 0.034,
           "cache_write": 0.069,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-28",
+          "in": 0.049,
+          "out": 0.082,
+          "cache_read": 0.025,
+          "cache_write": 0.049,
           "source": "openrouter"
         }
       ]
@@ -237715,6 +237771,14 @@
           "cache_read": 0.005,
           "cache_write": 0.025,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-28",
+          "in": 0.05,
+          "out": 0.16,
+          "cache_read": 0.01,
+          "cache_write": 0.05,
+          "source": "openrouter"
         }
       ]
     },
@@ -240071,14 +240135,6 @@
           "out": 1.96,
           "cache_read": 0.059,
           "cache_write": 0.06,
-          "source": "openrouter"
-        },
-        {
-          "from": "2026-12-27",
-          "in": 0.035,
-          "out": 1.5,
-          "cache_read": 0.0175,
-          "cache_write": 0.035,
           "source": "openrouter"
         }
       ]
@@ -277386,14 +277442,6 @@
           "cache_read": 0.015825,
           "cache_write": 0.0633,
           "source": "trustedrouter"
-        },
-        {
-          "from": "2026-12-27",
-          "in": 0.0633,
-          "out": 0.1899,
-          "cache_read": 0.015825,
-          "cache_write": 0.0633,
-          "source": "trustedrouter"
         }
       ]
     },
@@ -277542,6 +277590,14 @@
           "out": 0.212055,
           "cache_read": 0.01,
           "cache_write": 0.03587,
+          "source": "trustedrouter"
+        },
+        {
+          "from": "2026-12-28",
+          "in": 0.030595,
+          "out": 0.180405,
+          "cache_read": 0.01,
+          "cache_write": 0.030595,
           "source": "trustedrouter"
         }
       ]
