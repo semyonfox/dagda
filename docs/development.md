@@ -39,6 +39,17 @@ make publish TAG=v0.2.0
 Pushing a `v*` tag also runs the release workflow, which calls the same script.
 Whichever runs first publishes, and the other leaves the existing release alone.
 
+## Code map
+
+For a warm report, follow `collect` and `scanLocal` in
+[report.go](../engine/internal/cli/report.go) into
+[`RunSaving`](../engine/internal/ingest/ingest.go). The [scan cache](../engine/README.md#scan-cache)
+stores parsed usage records. A wrapper and its underlying agent can both record
+the same work, so Dagda checks for duplicates and linked sessions after combining
+the readers' results. `RunCached` takes the same path and waits for the cache to
+be written. To check this step from the repository root, run its test with
+`(cd engine && go test ./internal/ingest -run '^TestRunCachedRerunsDedupAndRuntimeOverlap$')`.
+
 | Area | Code to read first |
 | --- | --- |
 | Command routing | `engine/internal/cli/cli.go` chooses a command and reports errors. |

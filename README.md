@@ -285,8 +285,10 @@ Requires Go 1.27.5 or newer.
 
 ```sh
 make build
-./dist/dagda -a
+./dist/dagda --help
 ```
+
+To report on all your local history, run `./dist/dagda -a`.
 
 ## Development
 
@@ -298,7 +300,8 @@ make release TAG=v0.1.0  # archives and checksums for every platform in dist/rel
 make packages  # optional: needs Node.js, builds six native npm packages and a launcher
 ```
 
-The Go module lives under `engine/`. Generated npm packages land in
+The Go module lives under `engine/`. The [code map](docs/development.md#code-map)
+traces a report from the CLI through the scan cache. Generated npm packages land in
 `engine/dist/npm`, and this checkout does not establish that they have been
 published. Releases are built and published locally, see
 [development notes](docs/development.md#releases).
