@@ -49,9 +49,9 @@ func looseHits(query string, keys []string, display, typoName func(string) strin
 	return "typo", hits
 }
 
-func (c *projectCatalog) resolveProjects(f Filter) (Filter, []FilterMatch) {
-	if len(f.Projects) == 0 {
-		return f, nil
+func (c *projectCatalog) resolveProjects(queries []string) []FilterMatch {
+	if len(queries) == 0 {
+		return nil
 	}
 	keys := make([]string, 0, len(c.byTurn))
 	for _, ref := range c.byTurn {
@@ -59,14 +59,13 @@ func (c *projectCatalog) resolveProjects(f Filter) (Filter, []FilterMatch) {
 	}
 	keys = uniqueSorted(keys)
 
-	f.projectsResolved = true
-	f.exactProjects = nil
-	f.projectKeys = make(map[string]bool)
-	matches := make([]FilterMatch, 0, len(f.Projects))
-	for _, query := range f.Projects {
+	var exact []string
+	selected := map[string]bool{}
+	matches := make([]FilterMatch, 0, len(queries))
+	for _, query := range queries {
 		m := FilterMatch{Filter: "project", Query: query}
 		if hits := c.exactProjectHits(query); len(hits) > 0 {
-			f.exactProjects = append(f.exactProjects, query)
+			exact = append(exact, query)
 			m.How, m.Matches = "exact", c.labelsOf(hits)
 			matches = append(matches, m)
 			continue
@@ -82,23 +81,39 @@ func (c *projectCatalog) resolveProjects(f Filter) (Filter, []FilterMatch) {
 			m.How, hits = looseHits(query, keys, c.label, func(key string) string { return projectBaseLabel(key, c.home) })
 		}
 		for _, key := range hits {
-			f.projectKeys[key] = true
+			selected[key] = true
 		}
 		m.Matches = c.labelsOf(hits)
 		matches = append(matches, m)
 	}
-	return f, matches
+	// the command directory can supply the project key, but exact
+	// filters still match the path recorded on the call
+	for _, chunk := range c.chunks {
+		for i, lookup := range chunk.lookups {
+			ref := &chunk.refs[i]
+			ref.excluded = !selected[ref.key] && (len(exact) == 0 || !matchProject(exact, lookup.raw, ref.key))
+		}
+	}
+	return matches
 }
 
-func resolveModels(f Filter, turns []model.Turn, tbl *pricing.Table) (Filter, []FilterMatch) {
-	if len(f.Models) == 0 {
-		return f, nil
+func resolveModels(queries []string, turns []*model.Record, tbl *pricing.Table) (map[string]bool, []FilterMatch) {
+	if len(queries) == 0 {
+		return nil, nil
 	}
 	names := make(map[string][]string)
+	pricer := cost.NewPricer(tbl)
+	type spelling struct{ raw, shown string }
+	seen := map[spelling]bool{}
 	for _, t := range turns {
-		c := cost.Of(t, tbl)
-		shown := displayModel(t, c)
-		names[shown] = append(names[shown], t.Model, c.Model)
+		resolved := pricer.Of(t).Model
+		shown := displayModel(t, resolved)
+		id := spelling{t.Model, shown}
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		names[shown] = append(names[shown], t.Model, resolved)
 	}
 	shown := make([]string, 0, len(names))
 	for name := range names {
@@ -106,10 +121,9 @@ func resolveModels(f Filter, turns []model.Turn, tbl *pricing.Table) (Filter, []
 	}
 	slices.Sort(shown)
 
-	f.modelsResolved = true
-	f.modelNames = make(map[string]bool)
-	matches := make([]FilterMatch, 0, len(f.Models))
-	for _, query := range f.Models {
+	selected := map[string]bool{}
+	matches := make([]FilterMatch, 0, len(queries))
+	for _, query := range queries {
 		m := FilterMatch{Filter: "model", Query: query}
 		var hits []string
 		for _, name := range shown {
@@ -119,13 +133,13 @@ func resolveModels(f Filter, turns []model.Turn, tbl *pricing.Table) (Filter, []
 		}
 		if len(hits) > 0 {
 			m.How = "exact"
-			f.modelNames[strings.ToLower(query)] = true
+			selected[strings.ToLower(query)] = true
 		} else {
 			m.How, hits = looseHits(query, shown, func(s string) string { return s }, func(s string) string { return s })
 			for _, name := range hits {
 				for _, spelling := range names[name] {
 					if spelling != "" {
-						f.modelNames[strings.ToLower(spelling)] = true
+						selected[strings.ToLower(spelling)] = true
 					}
 				}
 			}
@@ -133,25 +147,16 @@ func resolveModels(f Filter, turns []model.Turn, tbl *pricing.Table) (Filter, []
 		m.Matches = hits
 		matches = append(matches, m)
 	}
-	return f, matches
-}
-
-// matchesModel applies a resolved model selection. An unresolved filter
-// falls back to exact ids alone.
-func (f Filter) matchesModel(raw, resolved string) bool {
-	if !f.modelsResolved {
-		return containsFold(f.Models, raw) || containsFold(f.Models, resolved)
+	// keep the original spellings so each call needs no case conversion
+	models := map[string]bool{}
+	for _, spellings := range names {
+		for _, name := range spellings {
+			if selected[strings.ToLower(name)] {
+				models[name] = true
+			}
+		}
 	}
-	return f.modelNames[strings.ToLower(raw)] || f.modelNames[strings.ToLower(resolved)]
-}
-
-// matchesProject applies a resolved project selection. An unresolved filter
-// falls back to the strict rules alone.
-func (f Filter) matchesProject(raw, key string) bool {
-	if !f.projectsResolved {
-		return matchProject(f.Projects, raw, key)
-	}
-	return f.projectKeys[key] || matchProject(f.exactProjects, raw, key)
+	return models, matches
 }
 
 func (c *projectCatalog) exactProjectHits(query string) []string {

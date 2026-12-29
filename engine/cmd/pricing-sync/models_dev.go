@@ -21,6 +21,8 @@ var firstParty = []string{
 	"xai",
 	"moonshotai",
 	"minimax",
+	// z.ai is the international dollar card, zhipuai the yuan one for China
+	"zai",
 	"zhipuai",
 	"alibaba",
 	"mistral",
@@ -69,7 +71,6 @@ var providerAliases = map[string]string{
 	"fireworks-ai":            "fireworks",
 	"together-ai":             "together",
 	"moonshotai":              "moonshot",
-	"zhipuai":                 "z.ai",
 	"google-vertex-anthropic": "vertex-anthropic",
 }
 
@@ -155,7 +156,7 @@ func build(providers map[string]mdProvider, effective pricing.Date) *dataset {
 				continue
 			}
 			rate, ok := toRate(*m.Cost, id, provID, effective)
-			if !ok {
+			if !ok || planPlaceholder(rate) {
 				continue
 			}
 
@@ -181,6 +182,14 @@ func build(providers map[string]mdProvider, effective pricing.Date) *dataset {
 	}
 	buildAliases(ds)
 	return ds
+}
+
+// planPlaceholder spots a subscription plan's zero, which means the plan covers
+// the call, not that the vendor lists the model for free. ADR-0001 keeps plan
+// payments apart from list value, so the vendor's own card applies instead.
+func planPlaceholder(r pricing.Rate) bool {
+	plan := r.Source == "kimi-for-coding" || strings.Contains(r.Source, "-plan")
+	return plan && r.In == 0 && r.Out == 0
 }
 
 func toRate(c mdCost, modelID, provID string, effective pricing.Date) (pricing.Rate, bool) {
@@ -295,6 +304,12 @@ func buildAliases(ds *dataset) {
 		"claude-3.5-sonnet": "claude-3-5-sonnet",
 		"claude-3.5-haiku":  "claude-3-5-haiku",
 		"grok-code-fast":    "grok-code-fast-1",
+		// Kimi's coding plan drops the family name
+		"k3":                 "kimi-k3",
+		"k3-256k":            "kimi-k3",
+		"k3.1-pro":           "kimi-k3.1-pro",
+		"k3.1-pro-highspeed": "kimi-k3.1-pro-highspeed",
+		"k3.2-flash":         "kimi-k3.2-flash",
 		// Ollama's size tags share the registry digests of its Instruct tags
 		"qwen2.5-coder:3b": "qwen2.5-coder-3b-instruct",
 		"qwen2.5-coder:7b": "qwen2-5-coder-7b-instruct",

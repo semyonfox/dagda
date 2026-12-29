@@ -1,7 +1,7 @@
 # Dagda
 
 See what your AI coding agents use and what it would cost at API list prices,
-across 40 agents, from the logs already on your machine.
+across 56 sources, from the logs already on your machine.
 
 ![dagda running the summary, daily and agents reports](docs/media/demo.gif)
 
@@ -25,11 +25,21 @@ utility, `dg` belongs to Dagster, DeployGate and others, `tt` to Tarantool and
 
 ## Install
 
-Linux or macOS 13 or newer (swap in `darwin` and `arm64` as needed):
+Linux, or macOS 13 or newer:
 
 ```sh
-curl -fsSL https://github.com/semyonfox/dagda/releases/latest/download/dagda_linux_amd64.tar.gz | tar -xz
-mv dagda_linux_amd64/dagda dagda_linux_amd64/dagda-statusline ~/.local/bin/
+os=$(uname -s | tr A-Z a-z)
+arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+curl -fsSL "https://github.com/semyonfox/dagda/releases/latest/download/dagda_${os}_${arch}.tar.gz" | tar -xz
+mkdir -p ~/.local/bin
+mv "dagda_${os}_${arch}/dagda" "dagda_${os}_${arch}/dagda-statusline" ~/.local/bin/
+```
+
+If `dagda` isn't found afterwards, `~/.local/bin` isn't on your `PATH`. Add
+this line to `~/.bashrc` or `~/.zshrc` and open a new terminal:
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
 With Go 1.27.5 or newer:
@@ -39,8 +49,14 @@ go install github.com/semyonfox/dagda/engine/cmd/dagda@latest
 go install github.com/semyonfox/dagda/engine/cmd/dagda-statusline@latest
 ```
 
+Go puts both in `$(go env GOPATH)/bin`, which also has to be on your `PATH`.
+
 Windows zips, the other platforms and `checksums.txt` are on the
-[releases page](https://github.com/semyonfox/dagda/releases).
+[releases page](https://github.com/semyonfox/dagda/releases). There is no
+Homebrew or npm package yet.
+
+If an install fails, an agent is missing or a number looks wrong, open an
+[issue](https://github.com/semyonfox/dagda/issues).
 
 ## First commands
 
@@ -54,14 +70,37 @@ dagda card                          # a PNG of the last 30 days to post
 dagda -a --json                     # all history as JSON for your own scripts
 ```
 
-## Why not ccusage?
+## Dagda or ccusage?
 
-[ccusage](https://github.com/ryoppippi/ccusage) is the established tool here and
-is great if most of your usage is Claude Code. Dagda is for people who move
-between agents. It reads Claude Code, Codex, Copilot CLI, Cursor, Cline, Roo,
-Kilo, Qwen, Goose, Zed and 30 more into one report with one set of pricing
-rules. It keeps unknown models unpriced rather than guessing, and it separates
-subscription usage from metered API spend.
+[ccusage](https://github.com/ccusage/ccusage) runs from `npx` and has a
+five-hour blocks report. Dagda reads all 20 sources in the ccusage registry
+and 36 more, including Cursor, Roo Code, Zed, Kiro, Warp and Devin. It can
+match a wrapper's record to the original call when both are on disk, and
+keeps subscriptions separate from API list value.
+
+We ran `dagda daily --json` and the native ccusage 20.1.4 binary with
+`daily --json --offline` on the same synthetic Claude Code and Codex logs.
+These are median elapsed times on two cores of a Core i5-7440HQ on Linux.
+Each command starts a new process. The first run uses an empty application
+cache and the repeat keeps it. Linux already had the logs in memory.
+
+| Logs | Calls | Pairs | Dagda first | ccusage first | Dagda repeat | ccusage repeat |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.9 MB | 369 | 151 | 6.56 ms | 5.86 ms | 5.73 ms | 6.01 ms |
+| 50 MB | 9,536 | 67 | 24.46 ms | 30.59 ms | 10.85 ms | 30.31 ms |
+| 500 MB | 94,119 | 31 | 172.52 ms | 230.73 ms | 44.83 ms | 230.57 ms |
+| 1.9 GB | 103,082 | 17 | 287.25 ms | 388.26 ms | 48.16 ms | 389.46 ms |
+| 2.07 GB | 1,040,000 | 9 | 1,593 ms | 2,228 ms | 500 ms | 2,214 ms |
+
+ccusage started faster on the smallest input and used less memory on
+the first two. On 500 MB, median peak resident memory was 47 MiB for
+Dagda and 56 MiB for ccusage, then 44 MiB and 56 MiB on repeat. On the
+million-call input it was 318 MiB and 539 MiB, then 310 MiB and 490 MiB.
+
+Both tools returned the same daily token counts and API list value on all
+five inputs. The 500 MB set came to 10,779,055,161 tokens and $4,305.13.
+The 1.9 GB logs have much longer tool outputs. The two largest sets are
+similar in bytes but differ tenfold in the number of calls.
 
 ## How it works
 
@@ -98,11 +137,19 @@ request is a check for updated model prices at most every six hours, which
 
 ## Supported agents
 
-The [provider inventory](docs/provider-inventory.md) lists all 43 audited
-adapters: 41 local readers and importers, plus documented source limitations
-for Crush and Grokbot. Coverage includes Copilot CLI and supported VS Code
-stores, Cursor local counters, SDK runs and CSV exports, Cline, Roo, Kilo, Qwen, Goose
-and Zed. Some sources provide only session totals or credits.
+Dagda reads 56 sources. Crush and Grokbot are listed too, but their local files
+don't hold usable token history, so nothing is read from them. The
+[provider inventory](docs/provider-inventory.md) covers all 58 and their limits.
+
+We've checked fifteen readers on fixtures only. They cover Command Code,
+CodeBuddy, WorkBuddy, Reasonix, Junie, MiMo Code, Senpi, Gajae Code, Zoo Code,
+Muse Code, Qoder, free-pi, Kimchi, Sable and Raven. If you use one, please report
+whether its numbers look right.
+
+Coverage includes Copilot CLI and supported VS Code stores, Cursor local
+counters, SDK runs and CSV exports, Cline, Roo, Kilo, Qwen, Goose and Zed.
+Some sources provide only session totals or credits. Qoder needs exposed
+request counters. Dagda skips responses that record only credits.
 
 Run `dagda agents` to see coverage and detected source paths.
 
@@ -177,7 +224,6 @@ Accuracy has limits:
   sessions and older histories without shared identities cannot be fully
   reconciled. See [runtime overlap rules](docs/provider-evidence-overlap.md).
 - Missing, unreadable or changed source logs can make reports incomplete.
-  Compressed Codex rollouts are not currently read.
 - Cursor's local counters are best-effort and often empty. Automatic discovery
   reads measured counters and reports gaps, and missing cache details stay
   unpriced. An optional CSV replaces local history. See

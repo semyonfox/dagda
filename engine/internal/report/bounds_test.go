@@ -8,19 +8,19 @@ import (
 )
 
 func TestDateBoundExcludesUndated(t *testing.T) {
-	turns := []model.Turn{
+	turns := []*model.Turn{
 		turn("dated", "cheap", "/p", local(2026, 8, 1, 10, 0), 1),
 		turn("undated", "cheap", "/p", time.Time{}, 1),
 	}
-	until := Build(turns, tbl(), Filter{To: "2026-07-01"}, Daily, 0, nil)
+	until := Build(recordsOf(turns), tbl(), Filter{To: "2026-07-01"}, Daily, 0, nil)
 	if until.MatchedTurns != 0 {
 		t.Fatalf("until-only matched %d, want 0; an undated call is not on or before the bound", until.MatchedTurns)
 	}
-	since := Build(turns, tbl(), Filter{From: "2026-09-01"}, Daily, 0, nil)
+	since := Build(recordsOf(turns), tbl(), Filter{From: "2026-09-01"}, Daily, 0, nil)
 	if since.MatchedTurns != 0 {
 		t.Fatalf("since-only matched %d, want 0", since.MatchedTurns)
 	}
-	open := Build(turns, tbl(), Filter{}, Daily, 0, nil)
+	open := Build(recordsOf(turns), tbl(), Filter{}, Daily, 0, nil)
 	if open.MatchedTurns != 2 {
 		t.Fatalf("unbounded matched %d, want both calls", open.MatchedTurns)
 	}
@@ -43,11 +43,11 @@ func TestRepeatedHourStaysTwoBuckets(t *testing.T) {
 			t.Fatal(err)
 		}
 		time.Local = loc
-		turns := []model.Turn{
+		turns := []*model.Turn{
 			turn("a", "cheap", "/p", c.first, 1),
 			turn("b", "cheap", "/p", c.second, 1),
 		}
-		rep := Build(turns, tbl(), Filter{}, Hourly, 0, nil)
+		rep := Build(recordsOf(turns), tbl(), Filter{}, Hourly, 0, nil)
 		if len(rep.Series) != 2 || rep.Series[0].Key != c.key || rep.Series[1].Key != c.key+c.offset {
 			t.Fatalf("%s: series = %+v, want %q and %q", c.zone, rep.Series, c.key, c.key+c.offset)
 		}
@@ -58,11 +58,11 @@ func TestFractionalSecondsStayInTheirHour(t *testing.T) {
 	old := time.Local
 	time.Local = time.UTC
 	t.Cleanup(func() { time.Local = old })
-	turns := []model.Turn{
+	turns := []*model.Turn{
 		turn("a", "cheap", "/p", time.Date(2026, 8, 1, 10, 0, 0, 0, time.UTC), 1),
 		turn("b", "cheap", "/p", time.Date(2026, 8, 1, 10, 0, 0, 1_000_000, time.UTC), 1),
 	}
-	rep := Build(turns, tbl(), Filter{}, Hourly, 0, nil)
+	rep := Build(recordsOf(turns), tbl(), Filter{}, Hourly, 0, nil)
 	if len(rep.Series) != 1 || rep.Series[0].Key != "2026-08-01 10:00" {
 		t.Fatalf("series = %+v, want one 10:00 bucket", rep.Series)
 	}

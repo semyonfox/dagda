@@ -59,3 +59,25 @@ func TestOneFailedPlanReporterDoesNotHideTheNext(t *testing.T) {
 		t.Errorf("errs = %v, want the first reporter's failure", errs)
 	}
 }
+
+// logs offloaded to a drive that isn't mounted leave links behind
+func TestLinksToMissingLogsAreReported(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("CODEX_HOME", home)
+	dir := filepath.Join(home, "sessions")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"rollout-a.jsonl", "rollout-b.jsonl"} {
+		if err := os.Symlink(filepath.Join(home, "unmounted", name), filepath.Join(dir, name)); err != nil {
+			t.Skip(err)
+		}
+	}
+	res, err := Run(context.Background(), []Scanner{NewCodex()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Errors) != 1 || !strings.Contains(res.Errors[0].Error(), "2 log files link to") {
+		t.Fatalf("errors = %v, want one warning covering both links", res.Errors)
+	}
+}

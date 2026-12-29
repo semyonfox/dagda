@@ -3,9 +3,6 @@ package report
 import (
 	"slices"
 	"strings"
-
-	"github.com/semyonfox/dagda/engine/internal/cost"
-	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
 type Dimension string
@@ -64,27 +61,30 @@ func (d Dimension) valid() bool { return slices.Contains(Dimensions, d) }
 
 func (d Dimension) Title() string { return strings.ToUpper(string(d)) }
 
-func (d Dimension) keyOf(t model.Turn, c cost.Cost) string {
+func (d Dimension) keyOf(in *call, modelName string) string {
+	if d == DimModel {
+		return modelName
+	}
+	return d.field(in)
+}
+
+func (d Dimension) field(in *call) string {
+	t := in.turn
 	switch d {
 	case DimHour:
-		return bucketKey(t.Timestamp, Hourly)
+		return in.period(Hourly)
 	case DimDay:
-		return bucketKey(t.Timestamp, Daily)
+		return in.period(Daily)
 	case DimWeek:
-		return bucketKey(t.Timestamp, Weekly)
+		return in.period(Weekly)
 	case DimMonth:
-		return bucketKey(t.Timestamp, Monthly)
+		return in.period(Monthly)
 	case DimAgent:
 		return string(t.Agent)
-	case DimModel:
-		if c.Model != "" {
-			return c.Model
-		}
-		return t.Model
 	case DimProvider:
 		return t.Provider
 	case DimProject:
-		return t.Project
+		return in.project
 	case DimBranch:
 		return t.Branch
 	case DimSession:

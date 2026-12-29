@@ -9,7 +9,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+
+	fastgzip "github.com/klauspost/compress/gzip"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -78,20 +81,25 @@ func sameFile(a, b string) bool {
 	return errX == nil && errY == nil && os.SameFile(x, y)
 }
 
-func WriteRecords(w io.Writer, turns []model.Turn) error {
+func WriteRecords(w io.Writer, turns []*model.Record) error {
+	// keep the export readable by versions that use a flat Turn
 	out := make([]model.Turn, len(turns))
 	for i, t := range turns {
+		out[i] = t.Turn()
 		if strings.HasPrefix(t.Key, localKeyPrefix) {
-			t.Key = ""
+			out[i].Key = ""
 		}
 		if t.Endpoint != "" {
-			// an endpoint that can't be reduced to its origin may carry a
-			// credential, so it stays on this machine
-			t.Endpoint, _ = endpointOrigin(t.Endpoint)
+			// only the origin can leave the machine
+			out[i].Endpoint, _ = endpointOrigin(t.Endpoint)
 		}
-		out[i] = t
 	}
-	zw, err := gzip.NewWriterLevel(w, gzip.BestSpeed)
+	// gob buffers the entire slice. Reclaim the scan before that second
+	// large allocation, unless the caller chose their own GC settings
+	if len(out) >= 32<<10 && os.Getenv("GOGC") == "" && os.Getenv("GOMEMLIMIT") == "" {
+		runtime.GC()
+	}
+	zw, err := fastgzip.NewWriterLevel(w, fastgzip.BestSpeed)
 	if err != nil {
 		return err
 	}
@@ -130,7 +138,7 @@ func ReadRecords(r io.Reader) (turns []model.Turn, sameReaders bool, err error) 
 		if !ok {
 			return nil, false, fmt.Errorf("record %d has implausible token counts", i+1)
 		}
-		t.Usage = usage
+		t.Usage, t.Copies = usage, 0
 		if strings.HasPrefix(t.Key, localKeyPrefix) {
 			t.Key = ""
 		}

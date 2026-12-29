@@ -1,15 +1,16 @@
 package ingest
 
 import (
-	"bytes"
 	"context"
-	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
+
+	json "github.com/goccy/go-json"
+	"zombiezen.com/go/sqlite"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -85,13 +86,6 @@ type openCodeMessage struct {
 	} `json:"time"`
 }
 
-const openCodeQuery = `
-SELECT m.id, m.session_id, CAST(m.time_created AS INTEGER), m.data,
-       COALESCE(s.directory, '')
-FROM message m
-LEFT JOIN session s ON s.id = m.session_id
-`
-
 func (o *OpenCode) Scan(ctx context.Context, emit func(model.Turn)) error {
 	var errs []error
 	for _, path := range o.Roots() {
@@ -106,25 +100,20 @@ func (o *OpenCode) Scan(ctx context.Context, emit func(model.Turn)) error {
 }
 
 func scanOpenCodeDB(ctx context.Context, path string, emit func(model.Turn)) error {
-	db, err := openSQLite(path)
+	db, err := openMessageDB(ctx, path)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
-	tables, err := sqliteTables(ctx, db)
+	tables, err := messageNames(db, "")
 	if err != nil {
 		return err
 	}
 	modern := map[string]*model.Turn{}
 	if tables["session_message"] {
-		modern, err = scanOpenCodeModern(ctx, db, tables)
+		modern, err = scanOpenCodeModern(db, tables, emit)
 		if err != nil {
 			return err
-		}
-		for _, turn := range modern {
-			if turn != nil {
-				emit(*turn)
-			}
 		}
 	}
 	if !tables["message"] {
@@ -134,101 +123,79 @@ func scanOpenCodeDB(ctx context.Context, path string, emit func(model.Turn)) err
 		return nil
 	}
 
-	rows, err := db.QueryContext(ctx, openCodeQuery)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var (
-			id, sessionID, dir string
-			data               []byte
-			created            int64
-		)
-		if err := rows.Scan(&id, &sessionID, &created, &data, &dir); err != nil {
-			continue
+	legacy := messageQuery{messages: "message", sessions: "session", child: "0", skipBadRows: true}
+	return readMessages(db, legacy, func(row *messageRow, data []byte) {
+		if _, exists := modern[row.id]; exists {
+			return
 		}
-		if _, exists := modern[id]; exists {
-			continue
-		}
-		// a row without a token block has no usage, and user rows are the
-		// large ones, so they are skipped before decoding
-		if !bytes.Contains(data, openCodeTokensKey) {
-			continue
+		if !usageCandidate(data, 0) {
+			return
 		}
 		var m openCodeMessage
 		if err := json.Unmarshal(data, &m); err != nil {
-			continue
+			return
 		}
 		if m.Role != "assistant" {
-			continue
+			return
 		}
-		if m.ModelID == "" {
-			m.ModelID = "unknown"
+		if m.Time.Created != 0 {
+			row.created = m.Time.Created
 		}
-		usage, ok := m.Tokens.usage().Sanitize()
-		if !ok || usage.IsZero() {
-			continue
+		if turn, ok := row.turn(model.AgentOpenCode, "opencode|"+row.id, m.ModelID, m.ProviderID, m.Tokens); ok {
+			emit(turn)
 		}
-		ts := m.Time.Created
-		if ts == 0 {
-			ts = created
-		}
-		emit(model.Turn{
-			Key:       "opencode|" + id,
-			SessionID: sessionID,
-			Agent:     model.AgentOpenCode,
-			Timestamp: unixMillis(ts),
-			Model:     m.ModelID,
-			Provider:  m.ProviderID,
-			Project:   dir,
-			Usage:     usage,
-		})
-	}
-	return rows.Err()
+	})
 }
 
 // probe the available join so new messages cannot use frozen metadata from an older store
-func scanOpenCodeModern(ctx context.Context, db *sql.DB, tables map[string]bool) (map[string]*model.Turn, error) {
+func scanOpenCodeModern(db *sqlite.Conn, tables map[string]bool, emit func(model.Turn)) (map[string]*model.Turn, error) {
 	sessionTable := "session"
 	if tables["session_v2"] {
 		sessionTable = "session_v2"
 	}
-	query := `SELECT m.id,m.session_id,CAST(m.time_created AS INTEGER),m.data,COALESCE(s.directory,''),COALESCE(s.parent_id,'') FROM session_message m LEFT JOIN ` + sessionTable + ` s ON s.id=m.session_id WHERE m.type='assistant' ORDER BY m.time_created,m.id`
-	rows, err := db.QueryContext(ctx, query)
+	var ids []string
+	turns := map[string]*model.Turn{}
+	current := messageQuery{messages: "session_message", sessions: sessionTable, child: "CAST(COALESCE(s.parent_id,'') AS TEXT) <> ''"}
+	err := readMessages(db, current, func(row *messageRow, buf []byte) {
+		if _, seen := turns[row.id]; !seen {
+			if len(ids) == cap(ids) && len(ids) >= minTurnSpace {
+				ids = growLog(ids)
+			}
+			ids = append(ids, row.id)
+		}
+		// even unusable current rows mask frozen history
+		turns[row.id] = nil
+		var message kiloCurrentMessage
+		if json.Unmarshal(buf, &message) != nil || message.Tokens == nil {
+			return
+		}
+		turn, ok := row.turn(model.AgentOpenCode, "opencode|"+row.id, message.Model.ID, message.Model.ProviderID, *message.Tokens)
+		if !ok {
+			return
+		}
+		// this provider runs Claude Code, which logs the same turn itself
+		if message.Model.ProviderID == "claude-agent" {
+			for _, part := range message.Content {
+				if part.Native.SessionID != "" {
+					turn.RuntimeAgent, turn.RuntimeSessionID = model.AgentClaude, part.Native.SessionID
+					break
+				}
+			}
+		}
+		turns[row.id] = &turn
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	turns := map[string]*model.Turn{}
-	for rows.Next() {
-		var id, session, data, project, parent string
-		var created int64
-		if err := rows.Scan(&id, &session, &created, &data, &project, &parent); err != nil {
-			return nil, err
+	// message IDs often arrive sorted. Map iteration loses that order.
+	slices.Sort(ids)
+	for _, id := range ids {
+		if turn := turns[id]; turn != nil {
+			emit(*turn)
 		}
-		turns[id] = nil
-		var message kiloCurrentMessage
-		if json.Unmarshal([]byte(data), &message) != nil || message.Tokens == nil {
-			continue
-		}
-		modelID := message.Model.ID
-		if modelID == "" {
-			modelID = "unknown"
-		}
-		turn, ok := kiloTurn(id, session, project, created, modelID, message.Model.ProviderID, parent != "", *message.Tokens)
-		if !ok {
-			continue
-		}
-		turn.Key = "opencode|" + id
-		turn.Agent = model.AgentOpenCode
-		turns[id] = &turn
 	}
-	return turns, rows.Err()
+	return turns, nil
 }
-
-var openCodeTokensKey = []byte(`"tokens"`)
 
 func unixMillis(ms int64) time.Time {
 	if ms <= 0 {

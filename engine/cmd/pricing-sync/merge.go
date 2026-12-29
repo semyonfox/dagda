@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/pricing"
@@ -64,6 +66,7 @@ func merge(prev, next *dataset, effective pricing.Date) []change {
 		return changes
 	}
 	next.Schedules = prev.Schedules
+	dropPlanPlaceholders(prev)
 	for alias, target := range prev.Aliases {
 		// an id that now has its own first-party rate must not stay shadowed
 		if m, ok := next.Models[alias]; ok && m.FirstParty {
@@ -108,7 +111,40 @@ func merge(prev, next *dataset, effective pricing.Date) []change {
 			dropBlips(m)
 		}
 	}
+	for _, m := range next.Models {
+		keepVendorRates(m)
+	}
 	return changes
+}
+
+// dropPlanPlaceholders clears the plan zeros older syncs stored as prices.
+func dropPlanPlaceholders(ds *dataset) {
+	for _, models := range []map[string]*pricing.Model{ds.Models, ds.ByProvider} {
+		for id, m := range models {
+			m.Rates = slices.DeleteFunc(m.Rates, planPlaceholder)
+			if len(m.Rates) == 0 {
+				delete(models, id)
+				if m.ID == id {
+					maps.DeleteFunc(ds.Aliases, func(_, target string) bool { return target == id })
+				}
+			}
+		}
+	}
+}
+
+// keepVendorRates drops the reseller quotes that follow a vendor's own price.
+// They turn up when a vendor retires a model from the upstream list, which
+// doesn't change what the vendor charged for it. A vendor's free card says
+// nothing about a price, so a reseller may still follow one.
+func keepVendorRates(m *pricing.Model) {
+	vendorPriced := false
+	m.Rates = slices.DeleteFunc(m.Rates, func(r pricing.Rate) bool {
+		tier, _ := rankOf(r.Source)
+		if tier == 0 && (r.In > 0 || r.Out > 0) {
+			vendorPriced = true
+		}
+		return vendorPriced && tier != 0
+	})
 }
 
 func collapseSameDay(m *pricing.Model) {

@@ -54,20 +54,20 @@ type Usage struct {
 }
 
 func (u Usage) Total() int64 {
-	n := addInt(u.Input, u.Output)
-	n = addInt(n, u.CacheRead)
-	n = addInt(n, u.CacheWrite)
-	return addInt(n, u.Unclassified)
+	n := AddTokens(u.Input, u.Output)
+	n = AddTokens(n, u.CacheRead)
+	n = AddTokens(n, u.CacheWrite)
+	return AddTokens(n, u.Unclassified)
 }
 
 // PromptTokens is the prompt size the long-context tier reads. A corrupt
 // negative bucket counts as zero, so it can't pull the prompt under the tier.
 func (u Usage) PromptTokens() int64 {
-	return addInt(addInt(max(u.Input, 0), max(u.CacheRead, 0)), max(u.CacheWrite, 0))
+	return AddTokens(AddTokens(max(u.Input, 0), max(u.CacheRead, 0)), max(u.CacheWrite, 0))
 }
 
-// addInt saturates so a wrapped token total cannot look like a small bill.
-func addInt(a, b int64) int64 {
+// AddTokens saturates so a wrapped token total cannot look like a small bill.
+func AddTokens(a, b int64) int64 {
 	if b > 0 && a > math.MaxInt64-b {
 		return math.MaxInt64
 	}
@@ -78,13 +78,13 @@ func addInt(a, b int64) int64 {
 }
 
 func (u *Usage) Add(o Usage) {
-	u.Input = addInt(u.Input, o.Input)
-	u.Output = addInt(u.Output, o.Output)
-	u.CacheRead = addInt(u.CacheRead, o.CacheRead)
-	u.CacheWrite = addInt(u.CacheWrite, o.CacheWrite)
-	u.CacheWrite1h = addInt(u.CacheWrite1h, o.CacheWrite1h)
-	u.Reasoning = addInt(u.Reasoning, o.Reasoning)
-	u.Unclassified = addInt(u.Unclassified, o.Unclassified)
+	u.Input = AddTokens(u.Input, o.Input)
+	u.Output = AddTokens(u.Output, o.Output)
+	u.CacheRead = AddTokens(u.CacheRead, o.CacheRead)
+	u.CacheWrite = AddTokens(u.CacheWrite, o.CacheWrite)
+	u.CacheWrite1h = AddTokens(u.CacheWrite1h, o.CacheWrite1h)
+	u.Reasoning = AddTokens(u.Reasoning, o.Reasoning)
+	u.Unclassified = AddTokens(u.Unclassified, o.Unclassified)
 	if o.ContextTokens > u.ContextTokens {
 		u.ContextTokens = o.ContextTokens
 	}
@@ -162,6 +162,8 @@ type Turn struct {
 	ExcludedReason string `json:"excluded_reason,omitempty"`
 
 	ServiceTier string `json:"service_tier,omitempty"`
+	// InferenceGeo is the region the call was pinned to, which can cost extra
+	InferenceGeo string `json:"inference_geo,omitempty"`
 
 	Subagent bool `json:"subagent,omitempty"`
 
@@ -176,6 +178,114 @@ type Turn struct {
 	Credits *float64 `json:"credits,omitempty"`
 	// ReplayHeuristic marks legacy Codex history processed using timing.
 	ReplayHeuristic bool `json:"replay_heuristic,omitempty"`
+
+	// Copies counts the repeats folded into this call while it was being read.
+	// The scan moves them into its duplicate count.
+	Copies int64 `json:"-"`
+}
+
+// Record stores a turn in memory. Neighbours in the same log usually
+// share all the session attributes, even when they use different models.
+type Record struct {
+	*Attributes
+	Key        string
+	Timestamp  time.Time
+	Model      string
+	CommandDir string
+	Usage      Usage
+	Copies     int64
+}
+
+// Attributes are shared and immutable. Use Set to change just one record.
+type Attributes struct {
+	SessionID        string
+	Agent            Agent
+	Provider         string
+	Endpoint         string
+	Project          string
+	ProjectRemote    string
+	Branch           string
+	RuntimeAgent     Agent
+	RuntimeSessionID string
+	ExcludedReason   string
+	ServiceTier      string
+	InferenceGeo     string
+	Subagent         bool
+	Aggregate        bool
+	UnpricedReason   string
+	Credits          *float64
+	ReplayHeuristic  bool
+}
+
+func (r *Record) Set(t *Turn) {
+	d := Attributes{
+		SessionID:        t.SessionID,
+		Agent:            t.Agent,
+		Provider:         t.Provider,
+		Endpoint:         t.Endpoint,
+		Project:          t.Project,
+		ProjectRemote:    t.ProjectRemote,
+		Branch:           t.Branch,
+		RuntimeAgent:     t.RuntimeAgent,
+		RuntimeSessionID: t.RuntimeSessionID,
+		ExcludedReason:   t.ExcludedReason,
+		ServiceTier:      t.ServiceTier,
+		InferenceGeo:     t.InferenceGeo,
+		Subagent:         t.Subagent,
+		Aggregate:        t.Aggregate,
+		UnpricedReason:   t.UnpricedReason,
+		Credits:          t.Credits,
+		ReplayHeuristic:  t.ReplayHeuristic,
+	}
+	if r.Attributes == nil || *r.Attributes != d {
+		r.Attributes = new(d)
+	}
+	r.Key, r.Model, r.CommandDir = t.Key, t.Model, t.CommandDir
+	r.Timestamp, r.Usage, r.Copies = t.Timestamp, t.Usage, t.Copies
+}
+
+func AppendRecord(records []Record, t Turn) []Record {
+	n := len(records)
+	if n < cap(records) {
+		records = records[:n+1]
+	} else {
+		records = append(records, Record{})
+	}
+	r := &records[n]
+	if n > 0 {
+		r.Attributes = records[n-1].Attributes
+	}
+	r.Set(&t)
+	return records
+}
+
+// Turn restores the flat form used by scanners and exports.
+func (r *Record) Turn() Turn {
+	return Turn{
+		Key:              r.Key,
+		SessionID:        r.SessionID,
+		Agent:            r.Agent,
+		Timestamp:        r.Timestamp,
+		Model:            r.Model,
+		Provider:         r.Provider,
+		Endpoint:         r.Endpoint,
+		Project:          r.Project,
+		CommandDir:       r.CommandDir,
+		ProjectRemote:    r.ProjectRemote,
+		Branch:           r.Branch,
+		Usage:            r.Usage,
+		RuntimeAgent:     r.RuntimeAgent,
+		RuntimeSessionID: r.RuntimeSessionID,
+		ExcludedReason:   r.ExcludedReason,
+		ServiceTier:      r.ServiceTier,
+		InferenceGeo:     r.InferenceGeo,
+		Subagent:         r.Subagent,
+		Aggregate:        r.Aggregate,
+		UnpricedReason:   r.UnpricedReason,
+		Credits:          r.Credits,
+		ReplayHeuristic:  r.ReplayHeuristic,
+		Copies:           r.Copies,
+	}
 }
 
 type PlanWindow struct {

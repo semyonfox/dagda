@@ -12,6 +12,7 @@ import (
 )
 
 type reportOptions struct {
+	command       string
 	filter        report.Filter
 	dimensions    []report.Dimension
 	limit         int
@@ -29,7 +30,7 @@ type reportOptions struct {
 }
 
 func parseReportOptions(cmd string, args []string) (reportOptions, error) {
-	var opts reportOptions
+	opts := reportOptions{command: cmd}
 	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	var agents, models, projects, sessions stringList

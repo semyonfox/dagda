@@ -41,54 +41,40 @@ func (i t3Instance) env(name string) string {
 	return value
 }
 
-func t3Instances(home, driver string) []t3Instance {
-	data, err := os.ReadFile(filepath.Join(t3Base(home), "userdata", "settings.json"))
-	if err != nil {
-		return nil
+func (d *discovery) t3Homes(home, driver string) []string {
+	if d.t3 != nil {
+		return d.t3[driver]
 	}
+	d.t3 = make(map[string][]string)
+	data, err := os.ReadFile(filepath.Join(t3Base(home), "userdata", "settings.json"))
 	var settings struct {
 		ProviderInstances map[string]t3Instance `json:"providerInstances"`
 	}
-	if json.Unmarshal(data, &settings) != nil {
+	if err != nil || json.Unmarshal(data, &settings) != nil {
 		return nil
 	}
-	var instances []t3Instance
 	for _, instance := range settings.ProviderInstances {
-		if instance.Driver == driver {
-			instances = append(instances, instance)
-		}
-	}
-	return instances
-}
-
-func t3ClaudeHomes(home string) []string {
-	var homes []string
-	for _, instance := range t3Instances(home, "claudeAgent") {
 		dir := strings.TrimSpace(instance.Config.HomePath)
-		if dir == "" {
-			dir = instance.env("CLAUDE_CONFIG_DIR")
+		switch instance.Driver {
+		case "claudeAgent":
+			if dir == "" {
+				dir = instance.env("CLAUDE_CONFIG_DIR")
+			}
+		case "codex":
+			if dir == "" && instance.Config.SetupMode != "managed" {
+				dir = instance.env("CODEX_HOME")
+			}
+		default:
+			continue
 		}
 		if dir != "" {
-			homes = append(homes, expandHome(dir, home))
+			d.t3[instance.Driver] = append(d.t3[instance.Driver], expandHome(dir, home))
 		}
 	}
-	slices.Sort(homes)
-	return homes
-}
-
-func t3CodexHomes(home string) []string {
-	var homes []string
-	for _, instance := range t3Instances(home, "codex") {
-		dir := strings.TrimSpace(instance.Config.HomePath)
-		if dir == "" && instance.Config.SetupMode != "managed" {
-			dir = instance.env("CODEX_HOME")
-		}
-		if dir != "" {
-			homes = append(homes, expandHome(dir, home))
-		}
+	for _, homes := range d.t3 {
+		slices.Sort(homes)
 	}
-	slices.Sort(homes)
-	return homes
+	return d.t3[driver]
 }
 
 func expandHome(dir, home string) string {

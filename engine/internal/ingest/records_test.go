@@ -26,6 +26,8 @@ func TestExportMatchesCopiesAcrossHomesButNotPositionalKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	const endpoint = "https://example.org/v1/messages"
+	laptop.Turns[0].Endpoint = endpoint
 	var export bytes.Buffer
 	if err := WriteRecords(&export, laptop.Turns); err != nil {
 		t.Fatal(err)
@@ -37,6 +39,9 @@ func TestExportMatchesCopiesAcrossHomesButNotPositionalKeys(t *testing.T) {
 	imported, sameReaders, err := ReadRecords(&export)
 	if err != nil || !sameReaders {
 		t.Fatalf("read: %v sameReaders=%v", err, sameReaders)
+	}
+	if laptop.Turns[0].Endpoint != endpoint || imported[0].Endpoint != "https://example.org" {
+		t.Fatal("only the exported call should have its endpoint reduced to the origin")
 	}
 	server.Import(imported)
 

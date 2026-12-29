@@ -1,17 +1,20 @@
 package ingest
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
-	"strconv"
 	"strings"
+	"sync"
 	"time"
+
+	"github.com/klauspost/compress/zstd"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -24,15 +27,20 @@ type Codex struct {
 	root string
 	// extra holds the homes agent hosts such as T3 Code, Orca and Paradev run
 	// codex under
-	extra []string
+	extra   []string
+	windows *windowScan
 }
 
 func NewCodex() *Codex {
+	return new(discovery).codex()
+}
+
+func (d *discovery) codex() *Codex {
 	c := &Codex{root: envDir("CODEX_HOME", ".codex")}
 	// an explicit CODEX_HOME means exactly that home, as it does for codex
 	if os.Getenv("CODEX_HOME") == "" {
 		if home := homeDir(); home != "" {
-			c.extra = append(t3CodexHomes(home), hostCodexHomes(home)...)
+			c.extra = append(d.t3Homes(home, "codex"), d.hostCodexHomes(home)...)
 		}
 	}
 	return c
@@ -59,6 +67,8 @@ func (c *Codex) Roots() []string {
 					continue
 				}
 				seen[resolved] = true
+				// WalkDir skips a symlink at the root
+				d = resolved
 			}
 			roots = append(roots, d)
 		}
@@ -75,9 +85,15 @@ type codexUsage struct {
 	Total      int64 `json:"total_tokens"`
 }
 
+type codexInfo struct {
+	Total   *codexUsage `json:"total_token_usage"`
+	Last    *codexUsage `json:"last_token_usage"`
+	Context int64       `json:"model_context_window"`
+}
+
 type codexRecord struct {
-	Timestamp string `json:"timestamp"`
-	Type      string `json:"type"`
+	Timestamp logTime `json:"timestamp"`
+	Type      string  `json:"type"`
 	Payload   struct {
 		Type       string      `json:"type"`
 		ThreadID   string      `json:"thread_id"`
@@ -85,54 +101,53 @@ type codexRecord struct {
 		ResponseID string      `json:"response_id"`
 		Usage      *codexUsage `json:"usage"`
 
-		ID             string `json:"id"`
-		SessionID      string `json:"session_id"`
-		ForkedFromID   string `json:"forked_from_id"`
-		ParentThreadID string `json:"parent_thread_id"`
-		ThreadSource   string `json:"thread_source"`
-		CWD            string `json:"cwd"`
+		ID             string      `json:"id"`
+		SessionID      string      `json:"session_id"`
+		ForkedFromID   string      `json:"forked_from_id"`
+		ParentThreadID string      `json:"parent_thread_id"`
+		ThreadSource   string      `json:"thread_source"`
+		Source         codexSource `json:"source"`
+		CWD            string      `json:"cwd"`
 		Git            *struct {
 			Branch string `json:"branch"`
 		} `json:"git"`
 		Model         string `json:"model"`
 		ModelProvider string `json:"model_provider"`
 
-		Arguments string `json:"arguments"`
-		Input     string `json:"input"`
+		State *struct {
+			Model struct {
+				Model string `json:"model"`
+			} `json:"model"`
+		} `json:"state"`
+
+		Arguments json.RawMessage `json:"arguments"`
+		Input     json.RawMessage `json:"input"`
 
 		ThreadSettings *struct {
 			ServiceTier string `json:"service_tier"`
 		} `json:"thread_settings"`
 
-		Info *struct {
-			Total   *codexUsage `json:"total_token_usage"`
-			Last    *codexUsage `json:"last_token_usage"`
-			Context int64       `json:"model_context_window"`
-		} `json:"info"`
+		Info *codexInfo `json:"info"`
 	} `json:"payload"`
+}
 
-	// covered marks a token_count whose call a structured record already
-	// counts. It still sets the baseline for spotting repeats.
-	covered bool
-
-	// commandDir is where the tool calls of the response this usage record
-	// closes explicitly worked, if anywhere.
-	commandDir string
-
-	// tier is the service tier the thread settings had applied when this
-	// usage record was written.
-	tier string
+// the decoder borrows these counters only until it has read the next line
+type codexRepeats struct {
+	thread, turn, model, cwd repeated
+	counts                   codexCounts
+	usage                    codexUsage
+}
+type codexCounts struct {
+	info        codexInfo
+	total, last codexUsage
 }
 
 func (c *Codex) Scan(ctx context.Context, emit func(model.Turn)) error {
-	roots := c.Roots()
-	if len(roots) == 0 {
-		return nil
-	}
-	// a rollout caught mid-move can sit in both roots. Keep the larger copy,
-	// which holds every call the smaller one does
-	files := map[string]codexFile{}
-	for _, root := range roots {
+	return emitLogs(ctx, c, emit)
+}
+
+func (c *Codex) walk(ctx context.Context, visit func(string, fs.DirEntry, string, bool)) error {
+	for _, root := range c.Roots() {
 		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return nil // an unreadable subtree is skipped, not fatal
@@ -143,22 +158,42 @@ func (c *Codex) Scan(ctx context.Context, emit func(model.Turn)) error {
 			if d.IsDir() {
 				return nil
 			}
-			name := d.Name()
-			if !strings.HasPrefix(name, "rollout-") || !strings.HasSuffix(name, ".jsonl") {
+			name, packed, ok := codexRolloutName(d.Name())
+			if !ok {
 				return nil
 			}
-			var size int64
-			if info, err := os.Stat(path); err == nil {
-				size = info.Size()
-			}
-			if kept, dup := files[name]; !dup || size > kept.size {
-				files[name] = codexFile{path: path, size: size}
-			}
+			visit(path, d, name, packed)
 			return nil
 		})
 		if err != nil {
 			return err
 		}
+	}
+	return ctx.Err()
+}
+
+func (c *Codex) scanLogs(ctx context.Context, since time.Time) ([][]model.Record, error) {
+	// a rollout caught mid-move can sit in both roots. Keep the larger copy,
+	// which holds every call the smaller one does
+	files := map[string]codexFile{}
+	if scan := c.windows; scan != nil {
+		*scan = windowScan{files: make([]windowFile, 0, codexPlanFiles)}
+		if cache, _ := ctx.Value(fileCacheContextKey{}).(*logCache); cache != nil {
+			scan.indexPath = cache.path + ".windows"
+			scan.index = loadLimitIndex(scan.indexPath)
+		}
+	}
+	err := c.walk(ctx, func(path string, d fs.DirEntry, name string, packed bool) {
+		if c.windows != nil {
+			c.windows.add(path, d, packed)
+		}
+		file := codexFile{path: path, packed: packed}
+		if kept, dup := files[name]; !dup || file.beats(kept) {
+			files[name] = file
+		}
+	})
+	if err != nil {
+		return nil, err
 	}
 	paths := make([]string, 0, len(files))
 	for _, f := range files {
@@ -166,30 +201,118 @@ func (c *Codex) Scan(ctx context.Context, emit func(model.Turn)) error {
 	}
 	sort.Strings(paths)
 	parents := newCodexParents(files)
-	return mapFiles(ctx, paths, func(path string) []model.Turn {
-		// a fork's turns depend on its parent, so the cache has to watch both
-		var evidence []string
-		parent := parents.of(path)
-		if parent != "" {
-			evidence = []string{parent}
-		}
-		return cachedParsedFile(ctx, path, "codex-rollout-v3", func() []model.Turn {
-			return c.scanFile(path, func() []codexCount { return parents.counts(parent) })
-		}, evidence...)
-	}, emit)
+	return readLogs(ctx, paths, since, logParser{
+		group: codexThread, name: "codex-rollout-v4", stamp: parents.stamp,
+		parse: func(path string, r io.Reader) ([]model.Record, string, error) {
+			plain, closeLog, err := codexText(path, r)
+			if err != nil {
+				return nil, "", err
+			}
+			defer closeLog()
+			turns, parent := c.scanLog(plain, parents.lookup(path), nil, c.windows.track(path))
+			return turns, parent, nil
+		},
+		extend: func(log *cachedLog, f *os.File, old logPrefix) ([]model.Record, error) {
+			return c.growingLog(log, f, old, parents.lookup(log.path))
+		},
+	})
 }
 
 type codexFile struct {
-	path string
-	size int64
+	path   string
+	packed bool
 }
 
-func (c *Codex) scanFile(path string, parent func() []codexCount) []model.Turn {
+func (f codexFile) size() int64 {
+	info, err := os.Stat(f.path)
+	if err != nil {
+		return 0
+	}
+	return info.Size()
+}
+
+// beats prefers a plain rollout over its compressed copy, whose size says
+// nothing about how many calls it holds.
+func (f codexFile) beats(kept codexFile) bool {
+	if f.packed != kept.packed {
+		return kept.packed
+	}
+	return f.size() > kept.size()
+}
+
+// codexRolloutName returns a rollout's name without the .zst codex adds when
+// it compresses an old one.
+func codexRolloutName(file string) (name string, packed, ok bool) {
+	name, packed = strings.CutSuffix(file, ".zst")
+	return name, packed, strings.HasPrefix(name, "rollout-") && strings.HasSuffix(name, ".jsonl")
+}
+
+func openCodexRollout(path string) (io.ReadCloser, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	defer f.Close()
+	r, closeText, err := codexText(path, f)
+	if err != nil {
+		f.Close()
+		return nil, err
+	}
+	return openRollout{r, func() error { closeText(); return f.Close() }}, nil
+}
+
+type openRollout struct {
+	io.Reader
+	close func() error
+}
+
+func (l openRollout) Close() error { return l.close() }
+
+// one synchronous decoder per worker can serve successive rollouts
+var rolloutDecoders sync.Pool
+
+// codexText unpacks a compressed rollout and leaves a plain one alone.
+func codexText(path string, r io.Reader) (io.Reader, func(), error) {
+	if !strings.HasSuffix(path, ".zst") {
+		return r, func() {}, nil
+	}
+	d, _ := rolloutDecoders.Get().(*zstd.Decoder)
+	var err error
+	if d == nil {
+		d, err = zstd.NewReader(r, zstd.WithDecoderConcurrency(1))
+	} else {
+		err = d.Reset(r)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return d, func() {
+		if d.Reset(nil) == nil {
+			rolloutDecoders.Put(d)
+		}
+	}, nil
+}
+
+// a legacy count cannot be priced until we know whether the rest of the
+// turn supersedes it and whether a parent thread already counted it
+type codexSnapshot struct {
+	count          codexCount
+	at             time.Time
+	dir, tier      string
+	model, project string
+	header         *codexSession
+	covered        bool
+}
+
+type codexSession struct {
+	id, provider, branch string
+	subagent, forked     bool
+}
+
+var codexScratch = sync.Pool{New: func() any { return new([]codexSnapshot) }}
+
+// scanLog reads one rollout. parentOf finds the counts of the thread a fork
+// came from, and the thread is returned because the calls depend on it.
+func (c *Codex) scanLog(log io.Reader, parentOf func(thread string) func() []codexCount, progress *rolloutProgress, hint *limitCandidate) (calls []model.Record, forkOf string) {
 	home, _ := os.UserHomeDir()
 	// a response's tool calls come before its token_usage_record and its
 	// token_count, so each kind takes the location once and then clears it
@@ -197,342 +320,188 @@ func (c *Codex) scanFile(path string, parent func() []codexCount) []model.Turn {
 	// thread settings apply to every call after them until changed. A rollout
 	// written before codex logged them leaves calls at the standard tier
 	var tier string
-	var records []codexRecord
+	scratch := codexScratch.Get().(*[]codexSnapshot)
+	records := (*scratch)[:0]
+	defer func() {
+		clear(records)
+		*scratch = records[:0]
+		codexScratch.Put(scratch)
+	}()
+	var last codexRepeats
+	var replies codexResponses
+	var legacyModel, legacyProject string
+	var session codexSession
 	var r codexRecord
-	for line := range jsonLines(f) {
-		if !codexWanted(line) {
+	// newer rollouts can name the model only in world_state, which also carries
+	// a lot of prompt text, so it's decoded only until a model is known
+	modelKnown := false
+	var structured bool
+	var parent func() []codexCount
+	resuming := progress != nil && progress.prior != nil
+	if resuming {
+		p := progress.prior
+		tier, modelKnown = p.ServiceTier, true
+		session = codexSession{id: p.SessionID, provider: p.Provider, branch: p.Branch}
+		legacyModel, legacyProject = p.Model, p.Project
+		replies.model, replies.project = legacyModel, legacyProject
+		replies.active, replies.covered = progress.TurnID, true
+	}
+	var sawHeader bool
+	skipUnneeded := func(head []byte) bool {
+		h, ok := readCodexHead(head)
+		return ok && !h.wanted(nil, modelKnown)
+	}
+	// an ignored tool output can span buffers. If it might also carry
+	// limits, leave it to the full decoder.
+	var pos *lineCursor
+	if hint != nil {
+		pos = &lineCursor{ignored: func(part []byte, continued bool) {
+			if hint != nil && hasRateLimits(part, continued) {
+				hint = nil
+			}
+		}}
+	}
+	for line := range locatedLines(log, skipUnneeded, pos) {
+		if hint != nil && !hint.observe(line, pos.lineSpan) {
+			hint = nil
+		}
+		head, wanted := codexWanted(line, modelKnown)
+		if !wanted {
 			continue
 		}
-		r = codexRecord{}
-		if json.Unmarshal(line, &r) != nil {
-			continue
+		if !r.read(line, head, &last) {
+			r = codexRecord{}
+			if json.Unmarshal(line, &r) != nil {
+				continue
+			}
 		}
+		if r.Type == "session_meta" && !sawHeader {
+			if resuming {
+				return nil, ""
+			}
+			sawHeader = true
+			p := &r.Payload
+			if p.Source.parent != "" {
+				p.ThreadSource = cmp.Or(p.ThreadSource, "subagent")
+				p.ParentThreadID = cmp.Or(p.ParentThreadID, p.Source.parent)
+			}
+			forkOf = cmp.Or(p.ForkedFromID, p.ParentThreadID)
+			if forkOf != "" && parentOf != nil {
+				parent = parentOf(forkOf)
+			}
+		}
+		p := &r.Payload
 		switch r.Type {
 		case "response_item":
-			if r.Payload.Type == "function_call" || r.Payload.Type == "custom_tool_call" {
-				if dir := commandDir(cmp.Or(r.Payload.Arguments, r.Payload.Input), home); dir != "" {
+			if p.Type == "function_call" || p.Type == "custom_tool_call" {
+				text := p.Arguments
+				if len(text) == 0 || string(text) == `""` || isNull(text) {
+					text = p.Input
+				}
+				if dir := quotedLocation(text, home, commandDir); dir != "" {
 					forRecord, forCount = dir, dir
 				}
 			}
 		case "token_usage_record":
-			r.commandDir, forRecord = forRecord, ""
-			r.tier = tier
-			records = append(records, r)
-		case "session_meta", "turn_context":
-			records = append(records, r)
+			structured = true
+			replies.accept(&r, session, forRecord, tier)
+			forRecord = ""
+		case "session_meta":
+			modelKnown = modelKnown || p.Model != ""
+			if session.id == "" {
+				session.id = cmp.Or(p.ID, p.SessionID)
+				session.provider = p.ModelProvider
+				if p.Git != nil {
+					session.branch = gitBranch(p.Git.Branch)
+				}
+				session.subagent = p.ThreadSource == "subagent"
+				session.forked = session.subagent || p.ForkedFromID != "" || p.ParentThreadID != ""
+				replies.model, replies.project = p.Model, p.CWD
+				legacyModel, legacyProject = cmp.Or(p.Model, legacyModel), p.CWD
+				header := session
+				records = append(records, codexSnapshot{header: &header})
+			}
+		case "turn_context":
+			modelKnown = modelKnown || p.Model != ""
+			legacyModel, legacyProject = cmp.Or(p.Model, legacyModel), cmp.Or(p.CWD, legacyProject)
+			replies.begin(records, p.TurnID, p.Model, p.CWD)
+		case "world_state":
+			if p.State != nil && p.State.Model.Model != "" {
+				modelKnown = true
+				legacyModel = cmp.Or(legacyModel, p.State.Model.Model)
+				replies.model = cmp.Or(replies.model, p.State.Model.Model)
+			}
 		case "event_msg":
-			switch r.Payload.Type {
+			switch p.Type {
 			case "token_count":
-				r.commandDir, forCount = forCount, ""
-				r.tier = tier
-				records = append(records, r)
+				replies.observed = true
+				if count, ok := codexCountOf(&r); ok {
+					if len(records) == cap(records) && len(records) >= minTurnSpace {
+						records = slices.Grow(records, min(len(records)*2, 16<<10))
+					}
+					records = append(records, codexSnapshot{count: count, at: r.Timestamp.Time, model: legacyModel, project: legacyProject, dir: forCount, tier: tier})
+				}
+				forCount = ""
 			case "thread_settings_applied":
-				if r.Payload.ThreadSettings != nil {
-					tier = codexServiceTier(r.Payload.ThreadSettings.ServiceTier)
+				if p.ThreadSettings != nil {
+					tier = codexServiceTier(p.ThreadSettings.ServiceTier)
 				}
 			case "task_started", "turn_started":
-				records = append(records, r)
+				replies.begin(records, p.TurnID, p.Model, p.CWD)
 			}
 		}
 	}
-	legacy, exact := codexStructured(records)
-	turns := scanCodexLegacy(legacy, parent)
-	return append(turns, exact...)
-}
-
-var codexMarkers = [][]byte{
-	[]byte(`"session_meta"`), []byte(`"turn_context"`), []byte(`"token_usage_record"`),
-	[]byte(`"token_count"`), []byte(`"task_started"`), []byte(`"turn_started"`),
-	[]byte(`"function_call"`), []byte(`"custom_tool_call"`), []byte(`"thread_settings_applied"`),
-}
-
-// codexServiceTier maps codex's service_tier setting onto the billing tier
-// names pricing uses. Codex calls priority processing "fast" in its ui.
-func codexServiceTier(setting string) string {
-	switch setting {
-	case "priority", "fast":
-		return "priority"
-	case "ultrafast":
-		return "ultrafast"
-	default:
-		return ""
+	if hint != nil {
+		hint.ready = pos.done
 	}
-}
 
-func codexWanted(line []byte) bool {
-	if keep, known := codexHeaderWanted(line); known {
-		return keep
+	if replies.space != nil {
+		replies.exact = replies.space.keep(replies.exact)
 	}
-	for _, marker := range codexMarkers {
-		if bytes.Contains(line, marker) {
-			return true
-		}
+	if resuming && progress.Sequence != 0 && structured {
+		// a structured call can replace a legacy count in the prefix
+		return nil, ""
 	}
-	return false
-}
-
-var codexWantedTypes = map[string]map[string]bool{
-	"session_meta":       nil,
-	"turn_context":       nil,
-	"token_usage_record": nil,
-	"event_msg":          {"token_count": true, "task_started": true, "turn_started": true, "thread_settings_applied": true},
-	"response_item":      {"function_call": true, "custom_tool_call": true},
-}
-
-func codexHeaderWanted(line []byte) (keep, known bool) {
-	head := line[:min(len(line), 256)]
-	top, rest, ok := codexTypeValue(head)
-	if !ok {
-		return false, false
-	}
-	body, ok := codexPayloadHead(rest)
-	if !ok {
-		return false, false
-	}
-	payloads, listed := codexWantedTypes[string(top)]
-	if !listed {
-		return false, true
-	}
-	if payloads == nil {
-		return true, true
-	}
-	payloadType, _, ok := codexLeadingType(body)
-	if !ok {
-		return false, false
-	}
-	return payloads[string(payloadType)], true
-}
-
-var (
-	codexTypeKey    = []byte(`"type":"`)
-	codexPayloadKey = []byte(`"payload":{`)
-)
-
-func codexTypeValue(b []byte) (value, rest []byte, ok bool) {
-	i := bytes.Index(b, codexTypeKey)
-	if i < 0 {
-		return nil, nil, false
-	}
-	b = b[i+len(codexTypeKey):]
-	end := bytes.IndexByte(b, '"')
-	if end < 0 {
-		return nil, nil, false
-	}
-	return b[:end], b[end+1:], true
-}
-
-func codexPayloadHead(b []byte) (body []byte, ok bool) {
-	if len(b) == 0 || b[0] != ',' || !bytes.HasPrefix(b[1:], codexPayloadKey) {
-		return nil, false
-	}
-	return b[1+len(codexPayloadKey):], true
-}
-
-func codexLeadingType(b []byte) (value, rest []byte, ok bool) {
-	if !bytes.HasPrefix(b, codexTypeKey) {
-		return nil, nil, false
-	}
-	return codexTypeValue(b)
-}
-
-func scanCodexLegacy(records []codexRecord, parent func() []codexCount) []model.Turn {
-	var (
-		sessionID string
-		project   string
-		branch    string
-		modelID   string
-		provider  string
-		forked    bool
-		subagent  bool
-		turns     []codexSnapshot
-		replay    codexReplay
-
-		lastSig codexSig
-		counts  int // token counts read, for the inherited prefix
-		seq     int // position a call's key is built from
-	)
-	inherited, proven := codexInherited(records, parent)
-
-	for _, r := range records {
-		if r.Type == "session_meta" {
-			if sessionID == "" {
-				sessionID = cmp.Or(r.Payload.ID, r.Payload.SessionID)
-				project = r.Payload.CWD
-				if r.Payload.Git != nil {
-					branch = gitBranch(r.Payload.Git.Branch)
-				}
-				provider = r.Payload.ModelProvider
-				if r.Payload.Model != "" {
-					modelID = r.Payload.Model
-				}
-				subagent = r.Payload.ThreadSource == "subagent"
-				forked = subagent || r.Payload.ForkedFromID != "" || r.Payload.ParentThreadID != ""
-				if forked && !proven {
-					replay.open()
-				}
+	exactOnly := resuming && progress.Sequence == 0
+	exact := replies.exact
+	if structured || exactOnly {
+		replies.end(records)
+		backfillModels(exact)
+		if progress != nil {
+			if replies.covered && !replies.missing && !session.subagent && progress.matches(exact, replies.model, replies.project) {
+				progress.TurnID = replies.active
+				progress.ready = true
 			}
-			continue
+			progress.finish(exact, forRecord, tier, modelKnown)
 		}
-
-		// turn_context carries the model in force for the coming turn, which
-		// can differ from session_meta when the user switches mid-thread.
-		if r.Type == "turn_context" {
-			if r.Payload.Model != "" {
-				modelID = r.Payload.Model
-			}
-			if r.Payload.CWD != "" {
-				project = r.Payload.CWD
-			}
-			continue
-		}
-
-		if r.Payload.Type != "token_count" || r.Payload.Info == nil || r.Payload.Info.Last == nil {
-			continue
-		}
-		lu := *r.Payload.Info.Last
-		sig := codexSignature(r.Payload.Info.Total, lu)
-		repeat := sig == lastSig
-		lastSig = sig
-		counts++
-		if r.covered {
-			continue
-		}
-		// Skip a snapshot whose cache is negative or larger than gross input.
-		usage, ok := structuredCodexUsage(lu)
-		if !ok {
-			continue
-		}
-		// dropped history still takes a position, so a call has the same key on
-		// a machine that has the parent and one that does not
-		seq++
-		if counts <= inherited {
-			continue
-		}
-
-		turn := codexSnapshot{Turn: model.Turn{
-			SessionID:       sessionID,
-			Agent:           model.AgentCodex,
-			Timestamp:       parseTime(r.Timestamp),
-			Model:           modelID,
-			Provider:        provider,
-			Project:         project,
-			Branch:          branch,
-			CommandDir:      r.commandDir,
-			Usage:           usage,
-			Subagent:        subagent,
-			ReplayHeuristic: forked && !proven,
-			ServiceTier:     r.tier,
-		}, seq: seq, repeat: repeat}
-
-		turns = append(turns, replay.admit(turn)...)
-	}
-	turns = append(turns, replay.settle()...)
-
-	all := make([]model.Turn, len(turns))
-	for i := range turns {
-		all[i] = turns[i].Turn
-	}
-	backfillModels(all)
-	n := 0
-	for i := range all {
-		all[i].Key = codexKey(sessionID, turns[i].seq)
-		if !turns[i].repeat {
-			all[n] = all[i]
-			n++
+		if exactOnly || !replies.missing {
+			return exact, forkOf
 		}
 	}
-	return all[:n]
+	space := newTurnSpace()
+	buf := space.free
+	if !structured {
+		buf = slices.Grow(buf, len(records))
+	}
+	legacyProgress := progress
+	if structured {
+		legacyProgress = nil
+	}
+	legacy := space.keep(scanCodexLegacy(records, parent, buf, legacyProgress, legacyModel, legacyProject))
+	if legacyProgress != nil {
+		legacyProgress.finish(legacy, forCount, tier, modelKnown)
+	} else if progress != nil && len(legacy) > 0 {
+		progress.ready = false
+	}
+	if len(legacy) == 0 {
+		return exact, forkOf
+	}
+	if len(exact) == 0 {
+		return legacy, forkOf
+	}
+	return slices.Concat(legacy, exact), forkOf
 }
 
-type codexReplayPhase uint8
-
-const (
-	replayNone codexReplayPhase = iota
-	replayHolding
-	replaySettled
-)
-
-type codexReplay struct {
-	phase  codexReplayPhase
-	held   []codexSnapshot
-	clock  time.Time // last dated held turn, zero until one arrives
-	opened bool      // a turn was admitted, so a burst can no longer open
-}
-
-func (r *codexReplay) open() {
-	if r.phase == replayNone && !r.opened {
-		r.phase = replayHolding
-	}
-}
-
-func (r *codexReplay) admit(turn codexSnapshot) []codexSnapshot {
-	r.opened = true
-	if r.phase != replayHolding {
-		return []codexSnapshot{turn}
-	}
-	ts := turn.Timestamp
-	if !ts.IsZero() && !r.clock.IsZero() && ts.Sub(r.clock) >= replayGap {
-		return append(r.settle(), turn)
-	}
-	if !ts.IsZero() {
-		r.clock = ts
-	}
-	r.held = append(r.held, turn)
-	return nil
-}
-
-// a singleton is ambiguous, so keep it until a replay burst has more than one event
-func (r *codexReplay) settle() []codexSnapshot {
-	if r.phase != replayHolding {
-		return nil
-	}
-	r.phase = replaySettled
-	held := r.held
-	r.held = nil
-	if len(held) == 1 {
-		return held
-	}
-	return nil
-}
-
-type codexSnapshot struct {
-	model.Turn
-	seq    int
-	repeat bool
-}
-
-type codexSig struct {
-	set      bool
-	hasTotal bool
-	usage    codexUsage
-}
-
-func codexSignature(total *codexUsage, last codexUsage) codexSig {
-	if total != nil {
-		return codexSig{set: true, hasTotal: true, usage: *total}
-	}
-	return codexSig{set: true, usage: last}
-}
-
-func backfillModels(turns []model.Turn) {
-	firstKnown := -1
-	for i := range turns {
-		if turns[i].Model != "" {
-			firstKnown = i
-			break
-		}
-	}
-	if firstKnown <= 0 {
-		return
-	}
-	for i := range firstKnown {
-		turns[i].Model = turns[firstKnown].Model
-	}
-}
-
-func codexKey(sessionID string, seq int) string {
-	if sessionID == "" {
-		return ""
-	}
-	return "codex|" + sessionID + "|" + strconv.Itoa(seq)
-}
+// read fills r from an ordinary line and reports false for anything it would
+// rather leave to encoding/json. Strings a rollout repeats are shared with the
+// record before.

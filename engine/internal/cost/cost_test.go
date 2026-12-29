@@ -72,6 +72,13 @@ func TestBatchTierHalvesCost(t *testing.T) {
 	near(t, batch.USD, 50)
 }
 
+func TestUSOnlyInferenceCostsATenthMoreAtAnthropic(t *testing.T) {
+	turn := model.Turn{Model: "m1", Provider: "anthropic", InferenceGeo: "us", Timestamp: at("2026-06-01"),
+		Usage: model.Usage{Input: 1_000_000, Output: 1_000_000, CacheRead: 1_000_000}}
+	// (10 + 100 + 1) * 1.1
+	near(t, Of(turn, table()).USD, 122.1)
+}
+
 func TestPriorityTierUsesItsOwnCard(t *testing.T) {
 	tbl := table()
 	tbl.Models["fast"] = &pricing.Model{ID: "fast", Rates: []pricing.Rate{{
@@ -208,6 +215,7 @@ func TestProviderDecidesBillingForMixedAgents(t *testing.T) {
 		Model: "m1", Agent: model.AgentOpenCode,
 		Timestamp: at("2026-06-01"), Usage: model.Usage{Output: 1_000_000},
 	}
+	pricer := NewPricer(table())
 	for provider, want := range map[string]Billing{
 		"openai":         BillingAPI,
 		"anthropic":      BillingAPI,
@@ -216,8 +224,24 @@ func TestProviderDecidesBillingForMixedAgents(t *testing.T) {
 		"ollama":         BillingLocal,
 	} {
 		base.Provider = provider
-		if got := Of(base, table()).Billing; got != want {
+		var r model.Record
+		r.Set(&base)
+		if got := pricer.Of(&r).Billing; got != want {
 			t.Errorf("provider %q billed as %v, want %v", provider, got, want)
+		}
+	}
+	// the same provider can switch routes without changing model or day
+	base.Provider = "openai"
+	for endpoint, want := range map[string]Billing{
+		"http://localhost:8000":    BillingLocal,
+		"https://chatgpt.com":      BillingSubscription,
+		"https://api.example.test": BillingAPI,
+	} {
+		base.Endpoint = endpoint
+		var r model.Record
+		r.Set(&base)
+		if got := pricer.Of(&r).Billing; got != want {
+			t.Errorf("endpoint %q billed as %v, want %v", endpoint, got, want)
 		}
 	}
 }

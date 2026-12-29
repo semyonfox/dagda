@@ -29,7 +29,7 @@ func TestOpenClawDedupsCurrentSQLiteAndJSONLByNativeEntryID(t *testing.T) {
 		}
 	}
 	header := `{"type":"session","id":"session","timestamp":"2026-09-01T00:00:00Z","cwd":"/work/repo"}`
-	call := `{"type":"message","id":"entry-1","timestamp":"2026-09-01T00:01:00Z","message":{"role":"assistant","provider":"anthropic","model":"claude-x","usage":{"input":10,"output":2,"cacheRead":3,"cacheWrite":4}}}`
+	call := `{"type":"message","id":"entry-1","timestamp":"2026-09-01T00:01:00Z","message":{"role":"assistant","provider":"anthropic","model":"claude-x","usage":{"input":10,"output":2,"cacheRead":3,"cacheWrite":4,"cacheWrite1h":2}}}`
 	if _, err := db.Exec(`INSERT INTO transcript_events VALUES('session',1,?,1),('session',2,?,2)`, header, call); err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func TestOpenClawDedupsCurrentSQLiteAndJSONLByNativeEntryID(t *testing.T) {
 		t.Fatalf("dedup: %+v", result)
 	}
 	turn := result.Turns[0]
-	if turn.Project != "/work/repo" || turn.Model != "claude-x" || turn.Provider != "anthropic" || turn.Usage.Total() != 19 {
+	if turn.Project != "/work/repo" || turn.Model != "claude-x" || turn.Provider != "anthropic" || turn.Usage.Total() != 19 || turn.Usage.CacheWrite1h != 2 {
 		t.Fatalf("turn: %+v", turn)
 	}
 }
@@ -88,6 +88,42 @@ func TestOpenClawCodexRuntimeLinkRequiresActiveBindingAndCodexWindow(t *testing.
 			}
 		})
 	}
+}
+
+func TestOpenClawRefreshesBindingsBesideCachedTranscript(t *testing.T) {
+	scanner, root := openClawCodexFixture(t, "codex", "active", "session")
+	sessions := filepath.Join(root, "agents", "main", "sessions")
+	writeFile(t, filepath.Join(sessions, "chat.jsonl"),
+		`{"type":"session","id":"chat","cwd":"/work"}`,
+		`{"type":"message","id":"cli","timestamp":"2026-09-01T00:02:00Z","message":{"role":"assistant","api":"cli","provider":"claude-cli","model":"example","usage":{"input":10,"output":5}}}`)
+	cache := t.TempDir()
+	check := func(sqlite, chat string, hits int) {
+		t.Helper()
+		res, err := RunCached(t.Context(), []Scanner{scanner}, cache)
+		if err != nil || len(res.Errors) > 0 || len(res.Turns) != 2 || sumUsage(res.Turns).Total() != 27 || res.CacheHits != hits {
+			t.Fatalf("want 2 calls, 27 tokens and %d hits, got %+v %v", hits, res, err)
+		}
+		if db, file := res.Turns[0].RuntimeSessionID, res.Turns[1].RuntimeSessionID; db != sqlite || file != chat {
+			t.Fatalf("got bindings %q and %q, want %q and %q", db, file, sqlite, chat)
+		}
+	}
+	check("codex-thread", "", 0)
+	check("codex-thread", "", 1)
+	writeFile(t, filepath.Join(sessions, "sessions.json"), `{"a":{"sessionId":"chat","cliSessionBindings":{"claude-cli":{"sessionId":"native"}}}}`)
+	check("codex-thread", "native", 0)
+	state, err := sql.Open("sqlite", scanner.stateDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer state.Close()
+	if _, err := state.Exec(`UPDATE plugin_state_entries SET expires_at=1`); err != nil {
+		t.Fatal(err)
+	}
+	check("", "native", 1)
+	if err := os.Remove(filepath.Join(sessions, "sessions.json")); err != nil {
+		t.Fatal(err)
+	}
+	check("", "", 0)
 }
 
 func TestOpenClawCodexRuntimeOverlapRequiresScannedNativeThread(t *testing.T) {

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/mattn/go-isatty"
 
@@ -50,25 +51,28 @@ func cmdExport(args []string) int {
 	}
 	scanners := ingest.Available(agents...)
 	if len(scanners) == 0 {
-		return failed(errNoSources)
+		return failed(noSources(agents))
 	}
 	progress := startProgress(os.Stderr, progressEnabled(false), "Finding agent logs...")
 	defer progress.Stop()
-	res, _, err := scanLocal(context.Background(), progress, scanners, *noCache)
+	res, _, err := scanLocal(context.Background(), progress, scanners, *noCache, time.Time{})
 	progress.Stop()
 	if err != nil {
 		return failed(err)
 	}
+	defer res.Wait()
 	printWarnings(res.Errors)
 	lineage, lineageErr := projectmeta.LoadProjectLineage(context.Background())
 	if lineageErr != nil {
 		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", lineageErr)
 	}
-	report.AttachRemotes(res.Turns, lineage)
+	turns := res.Turns
+	res.Turns = nil // the deferred Wait would keep the whole scan alive during compression
+	report.AttachRemotes(turns, lineage)
 	if output == "" {
-		err = ingest.WriteRecords(os.Stdout, res.Turns)
+		err = ingest.WriteRecords(os.Stdout, turns)
 	} else {
-		err = writeRecordsFile(output, res.Turns)
+		err = writeRecordsFile(output, turns)
 	}
 	if err != nil {
 		return failed(err)
@@ -76,7 +80,7 @@ func cmdExport(args []string) int {
 	return 0
 }
 
-func writeRecordsFile(path string, turns []model.Turn) error {
+func writeRecordsFile(path string, turns []*model.Record) error {
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
 	if err != nil {
 		return err

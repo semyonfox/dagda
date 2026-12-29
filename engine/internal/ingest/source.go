@@ -1,12 +1,14 @@
 package ingest
 
 import (
-	"crypto/sha256"
 	"embed"
-	"encoding/hex"
+	"fmt"
+	"io"
 	"io/fs"
 	"strings"
 	"sync"
+
+	"github.com/zeebo/xxh3"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -17,8 +19,9 @@ import (
 var parserFiles embed.FS
 
 var parserVersion = sync.OnceValue(func() string {
-	h := sha256.New()
-	h.Write(model.Source)
+	w := xxh3.New128()
+	w.Write(model.Source)
+	buf := make([]byte, 32<<10)
 	// embed returns names sorted, so the hash is stable
 	entries, _ := fs.ReadDir(parserFiles, ".")
 	for _, entry := range entries {
@@ -26,9 +29,14 @@ var parserVersion = sync.OnceValue(func() string {
 		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		raw, _ := parserFiles.ReadFile(name)
-		h.Write([]byte(name + "\x00"))
-		h.Write(raw)
+		w.WriteString(name + "\x00")
+		if f, err := parserFiles.Open(name); err == nil {
+			io.CopyBuffer(w, f, buf)
+			f.Close()
+		}
 	}
-	return hex.EncodeToString(h.Sum(nil))
+	return fmt.Sprintf("%x", w.Sum128().Bytes())
 })
+
+// PrepareCache fingerprints the readers while the CLI looks for logs.
+func PrepareCache() { go parserVersion() }

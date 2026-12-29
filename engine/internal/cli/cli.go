@@ -2,6 +2,8 @@ package cli
 
 import (
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"os"
 	"runtime/debug"
@@ -22,6 +24,7 @@ func version() string {
 }
 
 func Main(args []string) int {
+	delayGC()
 	if len(args) < 2 {
 		return cmdReport("summary", nil)
 	}
@@ -107,9 +110,8 @@ func printWarnings(errs []error) {
 }
 
 func writeJSON(v any) int {
-	enc := json.NewEncoder(os.Stdout)
-	enc.SetIndent("", "  ")
-	if err := enc.Encode(v); err != nil {
+	enc := jsontext.NewEncoder(os.Stdout, json.DefaultOptionsV1(), jsontext.WithIndent("  "))
+	if err := jsonv2.MarshalEncode(enc, v); err != nil {
 		return failed(err)
 	}
 	return 0

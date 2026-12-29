@@ -1,10 +1,12 @@
 package report
 
 import (
-	"math"
+	"maps"
+	"runtime"
 	"slices"
-	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/cost"
@@ -32,28 +34,17 @@ type Filter struct {
 	// Sessions match a session id by prefix, so a copied short id is enough
 	Sessions  []string
 	Subagents string
-
-	projectsResolved bool
-	exactProjects    []string
-	projectKeys      map[string]bool
-	modelsResolved   bool
-	modelNames       map[string]bool
 }
 
-func (f Filter) match(t model.Turn, resolvedModel string, project projectRef) bool {
+func (f *Filter) match(t *model.Record) bool {
 	if len(f.Agents) > 0 && !containsFold(f.Agents, string(t.Agent)) {
 		return false
 	}
-	if len(f.Models) > 0 && !f.matchesModel(t.Model, resolvedModel) {
-		return false
-	}
-	if len(f.Sessions) > 0 && !slices.ContainsFunc(f.Sessions, func(id string) bool {
-		return t.SessionID != "" && strings.HasPrefix(strings.ToLower(t.SessionID), strings.ToLower(id))
-	}) {
-		return false
-	}
-	if len(f.Projects) > 0 && !f.matchesProject(t.Project, project.key) {
-		return false
+	if len(f.Sessions) > 0 {
+		id := strings.ToLower(t.SessionID)
+		if id == "" || !slices.ContainsFunc(f.Sessions, func(s string) bool { return strings.HasPrefix(id, s) }) {
+			return false
+		}
 	}
 	switch f.Subagents {
 	case "only":
@@ -65,17 +56,14 @@ func (f Filter) match(t model.Turn, resolvedModel string, project projectRef) bo
 			return false
 		}
 	}
-	day := dayKey(t.Timestamp)
-	if (f.From != "" || f.To != "") && day == "" {
-		return false
-	}
-	if f.From != "" && day < f.From {
-		return false
-	}
-	if f.To != "" && day > f.To {
-		return false
-	}
 	return true
+}
+
+func (f *Filter) inRange(day string) bool {
+	if f.From == "" && f.To == "" {
+		return true
+	}
+	return day != "" && day >= f.From && (f.To == "" || day <= f.To)
 }
 
 type Totals struct {
@@ -170,6 +158,30 @@ type Period struct {
 	Turns  int     `json:"turns"`
 }
 
+// PeriodTotals applies the same filters and summation order as BuildTables
+// without constructing a second set of session and billing tables.
+func PeriodTotals(turns []*model.Record, tbl *pricing.Table, f Filter, lineage model.ProjectLineage) *Period {
+	var projects *projectCatalog
+	if len(f.Projects) > 0 {
+		projects = newProjectCatalog(turns, lineage)
+	}
+	sel := newSelection(turns, tbl, f, projects)
+	parts := make([]counts, chunksOf(len(turns)))
+	eachChunk(len(turns), func(chunk, from, to int) {
+		var part counts
+		sel.visit(from, to, func(in *call) {
+			in.checkOverflow = true
+			part.add(in)
+		})
+		parts[chunk] = part
+	})
+	var total counts
+	for i := range parts {
+		total.merge(&parts[i])
+	}
+	return &Period{From: f.From, To: f.To, Cost: total.cost, Tokens: total.usage.Total(), Turns: total.turns}
+}
+
 // PreviousWindow is the equal-length run of days ending the day before from
 func PreviousWindow(from, to string) (string, string, bool) {
 	a, err1 := time.Parse("2006-01-02", from)
@@ -199,12 +211,28 @@ type ExcludedOverlap struct {
 	ExcludedReason   string      `json:"excluded_reason"`
 }
 
-func Build(turns []model.Turn, tbl *pricing.Table, f Filter, g Granularity, duplicates int, groupBy []Dimension) *Report {
+func Build(turns []*model.Record, tbl *pricing.Table, f Filter, g Granularity, duplicates int, groupBy []Dimension) *Report {
 	return BuildWithProjectLineage(turns, tbl, f, g, duplicates, groupBy, model.ProjectLineage{})
 }
 
+// Tables says which groupings a report needs, since each one costs a pass over
+// every call.
+type Tables struct {
+	Series, Agents, Models, Projects, Sessions bool
+}
+
+var AllTables = Tables{Series: true, Agents: true, Models: true, Projects: true, Sessions: true}
+
+func (want Tables) NeedsProjects(f Filter, groupBy []Dimension) bool {
+	return want.Projects || len(f.Projects) > 0 || slices.Contains(groupBy, DimProject)
+}
+
 // the default Build never inspects machine state. callers supply verified project history here
-func BuildWithProjectLineage(turns []model.Turn, tbl *pricing.Table, f Filter, g Granularity, duplicates int, groupBy []Dimension, lineage model.ProjectLineage) *Report {
+func BuildWithProjectLineage(turns []*model.Record, tbl *pricing.Table, f Filter, g Granularity, duplicates int, groupBy []Dimension, lineage model.ProjectLineage) *Report {
+	return BuildTables(AllTables, turns, tbl, f, g, duplicates, groupBy, lineage)
+}
+
+func BuildTables(want Tables, turns []*model.Record, tbl *pricing.Table, f Filter, g Granularity, duplicates int, groupBy []Dimension, lineage model.ProjectLineage) *Report {
 	if g == "" {
 		g = Daily
 	}
@@ -213,118 +241,58 @@ func BuildWithProjectLineage(turns []model.Turn, tbl *pricing.Table, f Filter, g
 		ScannedTurns: len(turns), GroupBy: groupBy,
 	}
 
-	series := map[string]*acc{}
-	byAgent := map[string]*acc{}
-	byModel := map[string]*acc{}
-	byProject := map[string]*acc{}
-	bySession := map[string]*acc{}
-	unpricedModels := map[string]struct{}{}
-	unpricedReasons := map[string]struct{}{}
-	totals := newAcc(nil, false)
-	billing := map[string]float64{}
-	dayStrings := make(map[int]string, 32)
-	sessionKeys := make(map[sessionRef]string, 32)
-	sel := selectTurns(turns, tbl, f, lineage, func(t model.Turn, c cost.Cost, rawProject string) {
-		rep.MatchedTurns++
-		if t.Credits != nil && *t.Credits >= 0 && !math.IsInf(*t.Credits, 0) && !math.IsNaN(*t.Credits) {
-			if rep.Totals.CreditsByAgent == nil {
-				rep.Totals.CreditsByAgent = map[string]float64{}
-			}
-			rep.Totals.CreditsByAgent[string(t.Agent)] += *t.Credits
-		}
-		if t.Aggregate {
-			rep.Totals.AggregateTokens += t.Usage.Total()
-		}
-		var day string
-		if !t.Timestamp.IsZero() {
-			y, m, d := t.Timestamp.Local().Date()
-			ord := y*10000 + int(m)*100 + d
-			var ok bool
-			if day, ok = dayStrings[ord]; !ok {
-				day = formatYMD(y, int(m), d)
-				dayStrings[ord] = day
-			}
-			if rep.WindowFrom == "" || day < rep.WindowFrom {
-				rep.WindowFrom = day
-			}
-			if day > rep.WindowTo {
-				rep.WindowTo = day
-			}
-		}
-
-		totals.add(t, c, day, rawProject)
-		if !c.Priced() {
-			name := t.Model
-			if name == "" {
-				name = "(unknown)"
-			}
-			unpricedModels[name] = struct{}{}
-			if t.UnpricedReason != "" {
-				unpricedReasons[t.UnpricedReason] = struct{}{}
-			}
-		} else {
-			billing[c.Billing.String()] += c.USD
-			if c.RateNewerThanCall {
-				rep.Totals.StaleRatedTurns++
-				rep.Totals.StaleRatedCost += c.USD
-			}
-		}
-
-		var sKey string
-		switch {
-		case day == "":
-			sKey = "(undated)"
-		case g == Daily:
-			sKey = day
-		case g == Monthly:
-			sKey = day[:7]
-		default:
-			sKey = bucketKey(t.Timestamp, g)
-		}
-		addTo(series, sKey, t, c, day, groupBy, rawProject, false)
-		addTo(byAgent, string(t.Agent), t, c, day, groupBy, rawProject, false)
-		addTo(byModel, displayModel(t, c), t, c, day, groupBy, rawProject, false)
-		addTo(byProject, t.Project, t, c, day, groupBy, rawProject, true)
-		if t.SessionID != "" {
-			ref := sessionRef{agent: t.Agent, id: t.SessionID}
-			sk, ok := sessionKeys[ref]
-			if !ok {
-				sk = string(t.Agent) + ":" + t.SessionID
-				sessionKeys[ref] = sk
-			}
-			addTo(bySession, sk, t, c, day, groupBy, rawProject, false)
-		}
+	var projects *projectCatalog
+	if want.NeedsProjects(f, groupBy) {
+		projects = newProjectCatalog(turns, lineage)
+	}
+	sel := newSelection(turns, tbl, f, projects)
+	parts := make([]*tallies, chunksOf(len(turns)))
+	eachChunk(len(turns), func(chunk, from, to int) {
+		part := newTallies(want, g, groupBy)
+		part.excluded = sel.visit(from, to, part.add)
+		parts[chunk] = part
 	})
-	rep.FilterMatches, rep.ExcludedOverlaps = sel.matches, sel.excluded
-	projects := sel.projects
-
-	rep.Totals.Usage = totals.usage
-	rep.Totals.Cost = totals.cost
-	rep.Totals.Turns = totals.turns
-	rep.Totals.Sessions = len(totals.sessions)
-	rep.Totals.UnpricedTurns = totals.unpriced
-	rep.Totals.AggregateRecords = totals.aggregates
-	rep.Totals.HeuristicRecords = totals.heuristic
-	rep.Totals.CostByBilling = billing
-	for m := range unpricedModels {
-		rep.Totals.UnpricedModels = append(rep.Totals.UnpricedModels, m)
+	var all *tallies
+	if len(parts) == 0 {
+		all = newTallies(want, g, groupBy)
+	} else {
+		all = parts[0]
+		for _, part := range parts[1:] {
+			all.merge(part)
+		}
 	}
-	sort.Strings(rep.Totals.UnpricedModels)
-	for reason := range unpricedReasons {
-		rep.Totals.UnpricedReasons = append(rep.Totals.UnpricedReasons, reason)
-	}
-	sort.Strings(rep.Totals.UnpricedReasons)
+	rep.FilterMatches, rep.ExcludedOverlaps = sel.matches, all.excluded
 
-	rep.Series = sortedByKey(series)
-	rep.ByAgent = sortedByCost(byAgent)
-	rep.ByModel = sortedByCost(byModel)
-	rep.ByProject = sortedByCost(byProject)
+	totals := &all.totals
+	rep.MatchedTurns = totals.turns
+	rep.WindowFrom, rep.WindowTo = totals.firstDay, totals.lastDay
+	rep.Totals = Totals{
+		Usage: totals.usage, Cost: totals.cost, Turns: totals.turns, Sessions: len(all.sessionRefs),
+		UnpricedTurns: totals.unpriced, AggregateRecords: totals.aggregates, HeuristicRecords: totals.heuristic,
+		AggregateTokens: all.aggregateTokens, StaleRatedTurns: all.staleTurns, StaleRatedCost: all.staleCost,
+		CostByBilling: all.billing.byName(), CreditsByAgent: all.credits,
+		UnpricedModels: slices.Sorted(maps.Keys(all.unpricedModels)), UnpricedReasons: slices.Sorted(maps.Keys(all.unpricedReasons)),
+	}
+
+	bySession := make(map[string]*acc, len(all.sessions))
+	for id, a := range all.sessions {
+		if a != nil {
+			ref := all.sessionRefs[id]
+			bySession[string(ref.agent)+":"+ref.id] = a
+		}
+	}
+	rep.Series = sortedByKey(all.series.rows)
+	rep.ByAgent = sortedByCost(all.byAgent.rows)
+	rep.ByModel = sortedByCost(all.byModel.rows)
+	rep.ByProject = sortedByCost(all.byProject.rows)
 	rep.Sessions = sortedByCost(bySession)
-	projects.decorate(rep.Series, false, groupBy)
-	projects.decorate(rep.ByAgent, false, groupBy)
-	projects.decorate(rep.ByModel, false, groupBy)
-	projects.decorate(rep.ByProject, true, groupBy)
-	projects.decorate(rep.Sessions, false, groupBy)
+	if projects != nil {
+		projects.decorate(rep.Series, false, groupBy)
+		projects.decorate(rep.ByAgent, false, groupBy)
+		projects.decorate(rep.ByModel, false, groupBy)
+		projects.decorate(rep.ByProject, true, groupBy)
+		projects.decorate(rep.Sessions, false, groupBy)
+	}
 	for i, b := range rep.Sessions {
 		agent, id, _ := strings.Cut(b.Key, ":")
 		rep.Sessions[i].Title = lineage.SessionTitles[model.ProjectSession{Agent: model.Agent(agent), SessionID: id}]
@@ -335,91 +303,186 @@ func BuildWithProjectLineage(turns []model.Turn, tbl *pricing.Table, f Filter, g
 	return rep
 }
 
-type selection struct {
-	projects *projectCatalog
-	matches  []FilterMatch
-	excluded []ExcludedOverlap
+type runtimeSource struct {
+	agent   model.Agent
+	session string
 }
 
-// selectTurns calls visit for every turn the filters keep, priced, with its
-// project resolved to the canonical family key. Overlapping runtime records
-// are left out and returned for audit
-func selectTurns(turns []model.Turn, tbl *pricing.Table, f Filter, lineage model.ProjectLineage, visit func(t model.Turn, c cost.Cost, rawProject string)) selection {
-	var sel selection
-	sel.projects = newProjectCatalog(turns, lineage)
-	var projectMatches, modelMatches []FilterMatch
-	f, projectMatches = sel.projects.resolveProjects(f)
-	f, modelMatches = resolveModels(f, turns, tbl)
-	sel.matches = append(projectMatches, modelMatches...)
-	type runtimeSource struct {
-		agent   model.Agent
-		session string
-	}
-	var linkedAgents map[model.Agent]bool
-	for i := range turns {
-		if turns[i].RuntimeAgent != "" && turns[i].RuntimeSessionID != "" {
-			if linkedAgents == nil {
-				linkedAgents = make(map[model.Agent]bool)
-			}
-			linkedAgents[turns[i].RuntimeAgent] = true
-		}
-	}
-	var matchedNative map[runtimeSource]bool
-	if len(linkedAgents) > 0 {
-		matchedNative = make(map[runtimeSource]bool)
-		for i := range turns {
-			t := turns[i]
-			if !linkedAgents[t.Agent] || t.SessionID == "" || t.RuntimeSessionID != "" || t.Usage.IsZero() || t.ExcludedReason != "" {
-				continue
-			}
-			c := cost.Of(t, tbl)
-			if !f.match(t, c.Model, sel.projects.ref(t)) {
-				continue
-			}
-			matchedNative[runtimeSource{t.Agent, t.SessionID}] = true
-		}
-	}
+type selection struct {
+	turns    []*model.Record
+	tbl      *pricing.Table
+	filter   Filter
+	models   map[string]bool
+	projects *projectCatalog
+	matches  []FilterMatch
+	// native lists sessions kept by the filters that a wrapper could repeat
+	native func() map[runtimeSource]bool
+}
 
-	for i := range turns {
-		t := turns[i]
-		c := cost.Of(t, tbl)
-		project := sel.projects.ref(t)
-		if !f.match(t, c.Model, project) {
-			continue
-		}
-		if t.RuntimeAgent != "" && t.RuntimeSessionID != "" {
-			reason := runtimeOverlapReason(t)
-			if t.ExcludedReason == "" || t.ExcludedReason == reason {
-				if matchedNative[runtimeSource{t.RuntimeAgent, t.RuntimeSessionID}] {
-					t.ExcludedReason = reason
-				} else {
-					t.ExcludedReason = ""
-				}
-			}
-		}
-		if t.ExcludedReason != "" {
-			sel.excluded = append(sel.excluded, ExcludedOverlap{
-				Agent: t.Agent, SessionID: t.SessionID, Model: t.Model, Timestamp: t.Timestamp,
-				Usage: t.Usage, RuntimeAgent: t.RuntimeAgent, RuntimeSessionID: t.RuntimeSessionID, ExcludedReason: t.ExcludedReason,
-			})
-			continue
-		}
-		rawProject := project.raw
-		// Keep the recorded path for JSON audit trails while every aggregation
-		// path uses the same canonical project-family key.
-		t.Project = project.key
-		visit(t, c, rawProject)
+func newSelection(turns []*model.Record, tbl *pricing.Table, f Filter, projects *projectCatalog) *selection {
+	sel := &selection{turns: turns, tbl: tbl, projects: projects}
+	var projectMatches, modelMatches []FilterMatch
+	if projects != nil {
+		projectMatches = projects.resolveProjects(f.Projects)
 	}
+	if len(f.Sessions) > 0 {
+		f.Sessions = slices.Clone(f.Sessions)
+		for i, id := range f.Sessions {
+			f.Sessions[i] = strings.ToLower(id)
+		}
+	}
+	sel.models, modelMatches = resolveModels(f.Models, turns, tbl)
+	sel.filter = f
+	sel.matches = append(projectMatches, modelMatches...)
+	sel.native = sync.OnceValue(sel.nativeSessions)
 	return sel
 }
 
-func runtimeOverlapReason(t model.Turn) string {
+// only a wrapper that made it through the filters needs this second
+// pass. The native session can be anywhere, including in a later chunk
+func (s *selection) nativeSessions() map[runtimeSource]bool {
+	linked := map[model.Agent]bool{}
+	for _, t := range s.turns {
+		if t.RuntimeAgent != "" && t.RuntimeSessionID != "" {
+			linked[t.RuntimeAgent] = true
+		}
+	}
+	native := map[runtimeSource]bool{}
+	pricer := cost.NewPricer(s.tbl)
+	var days dayNames
+	for i, t := range s.turns {
+		if !linked[t.Agent] || t.SessionID == "" || t.RuntimeSessionID != "" || t.Usage.IsZero() || t.ExcludedReason != "" {
+			continue
+		}
+		if !s.filter.inRange(days.of(t.Timestamp)) {
+			continue
+		}
+		if s.projects.at(i).excluded || !s.filter.match(t) {
+			continue
+		}
+		if s.models == nil || s.models[t.Model] || s.models[pricer.Of(t).Model] {
+			native[runtimeSource{t.Agent, t.SessionID}] = true
+		}
+	}
+	return native
+}
+
+// chunkSize is how many calls are worked on together. It doesn't depend on the
+// machine, so sums come out the same however many cores there are.
+const chunkSize = 4096
+
+func chunksOf(n int) int { return (n + chunkSize - 1) / chunkSize }
+
+func eachChunk(n int, do func(chunk, from, to int)) {
+	if n > 0 && n <= chunkSize {
+		do(0, 0, n)
+		return
+	}
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	limit := chunksOf(n)
+	work := func() {
+		for {
+			chunk := int(next.Add(1)) - 1
+			if chunk >= limit {
+				return
+			}
+			do(chunk, chunk*chunkSize, min((chunk+1)*chunkSize, n))
+		}
+	}
+	for range min(runtime.GOMAXPROCS(0), limit) - 1 {
+		wg.Go(work)
+	}
+	work()
+	wg.Wait()
+}
+
+// visit passes on every call in a range that the filters keep. Each is priced
+// and has its project resolved to the canonical family key. Overlapping runtime
+// records are left out and returned for audit. A call is reused once add
+// returns.
+func (s *selection) visit(from, to int, add func(*call)) (excluded []ExcludedOverlap) {
+	pricer := cost.NewPricer(s.tbl)
+	var in call
+	f := &s.filter
+	filterTurns := len(f.Agents) > 0 || len(f.Sessions) > 0 || f.Subagents != ""
+	for n := from; n < to; n++ {
+		t := s.turns[n]
+		day := in.periods.of(t.Timestamp)
+		if !f.inRange(day) {
+			continue
+		}
+		if filterTurns && !f.match(t) {
+			continue
+		}
+		if s.projects != nil {
+			project := s.projects.at(n)
+			if project.excluded {
+				continue
+			}
+			in.project, in.rawProject = project.key, project.raw
+		}
+		in.turn, in.cost, in.day = t, pricer.Of(t), day
+		in.tokens, in.session = 0, -1
+		if s.models != nil && !s.models[t.Model] && !s.models[in.cost.Model] {
+			continue
+		}
+		reason := t.ExcludedReason
+		if t.RuntimeAgent != "" && t.RuntimeSessionID != "" {
+			overlapReason := runtimeOverlapReason(t)
+			if reason == "" || reason == overlapReason {
+				reason = ""
+				if s.native()[runtimeSource{t.RuntimeAgent, t.RuntimeSessionID}] {
+					reason = overlapReason
+				}
+			}
+		}
+		if reason != "" {
+			excluded = append(excluded, overlap(in.turn, reason))
+			continue
+		}
+		add(&in)
+	}
+	return excluded
+}
+
+func (s *selection) each(visit func(*call)) { s.visit(0, len(s.turns), visit) }
+
+func overlap(t *model.Record, reason string) ExcludedOverlap {
+	return ExcludedOverlap{
+		Agent: t.Agent, SessionID: t.SessionID, Model: t.Model, Timestamp: t.Timestamp,
+		Usage: t.Usage, RuntimeAgent: t.RuntimeAgent, RuntimeSessionID: t.RuntimeSessionID, ExcludedReason: reason,
+	}
+}
+
+// dayNames remembers the last day asked for, since calls come in time order.
+type dayNames struct {
+	name           string
+	from, until    int64
+	week, hourName string
+	hour           int
+}
+
+func (d *dayNames) of(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	if at := t.Unix(); d.name == "" || at < d.from || at >= d.until {
+		var day pricing.Date
+		day, d.from, d.until = pricing.LocalDay(t)
+		d.name = formatYMD(day.Y, day.M, day.D)
+		d.week, d.hourName = "", ""
+	}
+	return d.name
+}
+
+func runtimeOverlapReason(t *model.Record) string {
 	return string(t.Agent) + " record overlaps its explicitly linked " + string(t.RuntimeAgent) + " session; native history counted, mirrored or mixed usage excluded without guessing a residual"
 }
 
-func displayModel(t model.Turn, c cost.Cost) string {
-	if c.Model != "" {
-		return c.Model
+func displayModel(t *model.Record, resolved string) string {
+	if resolved != "" {
+		return resolved
 	}
 	if t.Model != "" {
 		return t.Model
@@ -427,27 +490,37 @@ func displayModel(t model.Turn, c cost.Cost) string {
 	return string(t.Agent) + " (unknown model)"
 }
 
-func bucketKey(ts time.Time, g Granularity) string {
-	if ts.IsZero() {
+// one call is reused throughout a chunk. Its calendar keys can serve both
+// the main series and every nested breakdown.
+func (in *call) period(g Granularity) string {
+	if in.day == "" {
 		return "(undated)"
 	}
-	local := ts.Local()
+	d := &in.periods
 	switch g {
 	case Hourly:
-		key := local.Format("2006-01-02 15:00")
-		if laterRepeatedHour(local) {
-			key += local.Format(" -07:00")
+		local := in.turn.Timestamp.Local()
+		h := local.Hour()
+		// on the second occurrence of a local hour, retain the UTC offset
+		if prev := local.Add(-time.Hour); prev.Hour() == h && CalendarDay(prev) == CalendarDay(local) {
+			return local.Format("2006-01-02 15:00 -07:00")
 		}
-		return key
+		if d.hourName == "" || d.hour != h {
+			d.hour = h
+			d.hourName = local.Format("2006-01-02 15:00")
+		}
+		return d.hourName
 	case Monthly:
-		return local.Format("2006-01")
+		return in.day[:len(in.day)-3]
 	case Weekly:
-		// ISO week, anchored to the Monday, so a week key is also a real date.
-		wd := (int(local.Weekday()) + 6) % 7
-		return CalendarDay(local).AddDate(0, 0, -wd).Format("2006-01-02")
-	default:
-		return local.Format("2006-01-02")
+		if d.week == "" {
+			local := in.turn.Timestamp.Local()
+			wd := (int(local.Weekday()) + 6) % 7
+			d.week = CalendarDay(local).AddDate(0, 0, -wd).Format("2006-01-02")
+		}
+		return d.week
 	}
+	return in.day
 }
 
 // CalendarDay is midnight UTC on t's own date. Step days from it, because local
@@ -455,10 +528,6 @@ func bucketKey(ts time.Time, g Granularity) string {
 func CalendarDay(t time.Time) time.Time {
 	y, m, d := t.Date()
 	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
-}
-
-func laterRepeatedHour(t time.Time) bool {
-	return t.Add(-time.Hour).Format("2006-01-02 15") == t.Format("2006-01-02 15")
 }
 
 func formatYMD(y, m, d int) string {

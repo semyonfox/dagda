@@ -11,7 +11,7 @@ func isolateProviderDiscovery(t *testing.T) {
 	t.Helper()
 	// Discovery must not inspect the developer's agent directories.
 	for _, name := range []string{
-		"AMP_DATA_DIR", "CLAUDE_CONFIG_DIR", "CLAUDE_CONFIG_DIRS", "CLINE_DATA_DIR", "CLINE_DIR", "CLINE_SESSION_DATA_DIR", "CODEBUFF_DATA_DIR", "CODEWHALE_HOME", "CODEX_HOME", "COPILOT_HOME", "COPILOT_OTEL_FILE_EXPORTER_PATH", "DSH_HOME", "FACTORY_DIR", "FORGE_CONFIG", "GEMINI_CONFIG_DIR", "GOOSE_PATH_ROOT", "GROK_HOME", "HERMES_HOME", "KILO_DB", "KIMI_CODE_HOME", "KIMI_SHARE_DIR", "LINGTAI_HOME", "LINGTAI_TUI_HOME", "OPENCLAUDE_CONFIG_DIR", "OPENCLAW_STATE_DIR", "OPENCODE_DATA_DIR", "OPENCODE_DB", "PI_CODING_AGENT_DIR", "QUICKWORK_HOME", "QWEN_DATA_DIR", "QWEN_HOME", "DAGDA_ANTIGRAVITY_DIR", "DAGDA_CURSOR_AGENT_DIR", "DAGDA_CURSOR_CSV", "DAGDA_CURSOR_DB", "DAGDA_VERCEL_REPORT", "VIBE_HOME", "WARP_DB_PATH", "ZS_DATA_DIR",
+		"AMP_DATA_DIR", "CLAUDE_CONFIG_DIR", "CLAUDE_CONFIG_DIRS", "CLINE_DATA_DIR", "CLINE_DIR", "CLINE_SESSION_DATA_DIR", "CODEBUFF_DATA_DIR", "CODEWHALE_HOME", "CODEX_HOME", "COPILOT_HOME", "COPILOT_OTEL_FILE_EXPORTER_PATH", "DSH_HOME", "FACTORY_DIR", "FORGE_CONFIG", "GJC_CODING_AGENT_DIR", "GEMINI_CONFIG_DIR", "GOOSE_PATH_ROOT", "GROK_HOME", "HERMES_HOME", "KILO_DB", "KIMI_CODE_HOME", "KIMI_SHARE_DIR", "LINGTAI_HOME", "LINGTAI_TUI_HOME", "OPENCLAUDE_CONFIG_DIR", "OPENCLAW_STATE_DIR", "OPENCODE_DATA_DIR", "OPENCODE_DB", "PI_CODING_AGENT_DIR", "QUICKWORK_HOME", "QODERCN_CONFIG_DIR", "QODER_CONFIG_DIR", "QWEN_DATA_DIR", "QWEN_HOME", "REASONIX_HOME", "REASONIX_STATE_HOME", "RAVEN_HOME", "SABLE_HOME", "SENPI_CODING_AGENT_DIR", "DAGDA_ANTIGRAVITY_DIR", "DAGDA_CURSOR_AGENT_DIR", "DAGDA_CURSOR_CSV", "DAGDA_CURSOR_DB", "DAGDA_VERCEL_REPORT", "VIBE_HOME", "WARP_DB_PATH", "ZS_DATA_DIR",
 	} {
 		t.Setenv(name, "")
 	}
@@ -33,12 +33,12 @@ func TestCatalogSeparatesScannersFromSourceLimits(t *testing.T) {
 		}
 		seen[id] = true
 	}
-	if len(seen) != 41 {
-		t.Fatalf("registered %d scanners, want 41", len(seen))
+	if len(seen) != 56 {
+		t.Fatalf("registered %d scanners, want 56", len(seen))
 	}
 	rows := Catalog()
-	if len(rows) != 43 {
-		t.Fatalf("catalog has %d entries, want 43", len(rows))
+	if len(rows) != 58 {
+		t.Fatalf("catalog has %d entries, want 58", len(rows))
 	}
 	for _, row := range rows {
 		if row.Status == "source-limited" && (seen[row.Agent] || row.Coverage == "") {
@@ -65,15 +65,15 @@ func TestProviderRegistryMatchesScannersAndSourceLimits(t *testing.T) {
 			continue
 		}
 		scanners++
-		if scanner := provider.newScanner(); scanner.Agent() != provider.agent {
+		if scanner := provider.newScanner(new(discovery)); scanner.Agent() != provider.agent {
 			t.Fatalf("constructor agent %q does not match registry id %q", scanner.Agent(), provider.agent)
 		}
 	}
-	if scanners != 41 || sourceLimited != 2 {
-		t.Fatalf("registry has %d scanners and %d source-limited adapters, want 41 and 2", scanners, sourceLimited)
+	if scanners != 56 || sourceLimited != 2 {
+		t.Fatalf("registry has %d scanners and %d source-limited adapters, want 56 and 2", scanners, sourceLimited)
 	}
 
-	wantOrder := []string{"claude", "codex", "hermes", "opencode", "gemini", "pi", "cline", "cline-cli", "copilot", "kilo-code", "roo-code", "mux", "zerostack", "quickdesk", "antigravity", "vercel-gateway", "cursor-agent", "qwen", "kimi", "kimicode", "mistral-vibe", "zcode", "forge", "goose", "zed", "openclaude", "openclaw", "omp", "droid", "ibm-bob", "kiro", "cursor", "grok", "codewhale", "codebuff", "devin", "open-design", "lingtai-tui", "warp", "dsh", "amp"}
+	wantOrder := []string{"claude", "codex", "hermes", "opencode", "gemini", "pi", "cline", "cline-cli", "copilot", "kilo-code", "roo-code", "mux", "zerostack", "quickdesk", "antigravity", "vercel-gateway", "cursor-agent", "qwen", "kimi", "kimicode", "mistral-vibe", "zcode", "forge", "goose", "zed", "openclaude", "openclaw", "omp", "droid", "ibm-bob", "kiro", "cursor", "grok", "codewhale", "codebuff", "devin", "open-design", "lingtai-tui", "warp", "dsh", "amp", "command-code", "codebuddy", "workbuddy", "reasonix", "junie", "mimo-code", "senpi", "gajae-code", "zoo-code", "muse", "qoder", "free-pi", "kimchi", "sable", "raven"}
 	got := All()
 	if len(got) != len(wantOrder) {
 		t.Fatalf("scanner order has %d entries, want %d", len(got), len(wantOrder))
@@ -89,7 +89,7 @@ func TestKnownAgentDoesNotConstructScanners(t *testing.T) {
 	called := false
 	providers = append(providers, providerEntry{
 		agent: "test-no-probe",
-		newScanner: func() Scanner {
+		newScanner: func(*discovery) Scanner {
 			called = true
 			return nil
 		},

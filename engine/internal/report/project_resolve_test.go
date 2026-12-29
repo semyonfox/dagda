@@ -26,13 +26,13 @@ func TestProjectDeletedPathInsideLiveCheckoutJoinsIt(t *testing.T) {
 
 	catalog := newProjectCatalog(nil, model.ProjectLineage{})
 	for _, raw := range []string{agentWorktree, deletedSrc} {
-		if got, want := catalog.ref(model.Turn{Project: raw}).key, normalizeProjectPath(repo); got != want {
+		if got, want := catalog.ref(recordOf(&model.Turn{Project: raw})).key, normalizeProjectPath(repo); got != want {
 			t.Errorf("deleted %q grouped as %q, want %q", raw, got, want)
 		}
 	}
 
 	orphan := filepath.Join(t.TempDir(), "gone", "away")
-	if got, want := catalog.ref(model.Turn{Project: orphan}).key, normalizeProjectPath(orphan); got != want {
+	if got, want := catalog.ref(recordOf(&model.Turn{Project: orphan})).key, normalizeProjectPath(orphan); got != want {
 		t.Errorf("orphan grouped as %q, want %q", got, want)
 	}
 }
@@ -58,22 +58,22 @@ func TestProjectMovedRootsFollowRecordedMoves(t *testing.T) {
 		filepath.Join(oldRoot, "scripts", "parser"),
 		`C:\Users\u\code\swim\client`,
 	} {
-		if got, want := catalog.ref(model.Turn{Project: raw}).key, normalizeProjectPath(repo); got != want {
+		if got, want := catalog.ref(recordOf(&model.Turn{Project: raw})).key, normalizeProjectPath(repo); got != want {
 			t.Errorf("moved %q grouped as %q, want %q", raw, got, want)
 		}
 	}
 
-	if got, want := catalog.ref(model.Turn{Project: `C:\Users\u`}).key, normalizeProjectPath(home); got != want {
+	if got, want := catalog.ref(recordOf(&model.Turn{Project: `C:\Users\u`})).key, normalizeProjectPath(home); got != want {
 		t.Errorf("moved home grouped as %q, want %q", got, want)
 	}
 	// a folder that never arrived keeps its recorded spelling instead of
 	// inventing a path under the new home
-	if got, want := catalog.ref(model.Turn{Project: `C:\Users\u\AppData\Game`}).key, "C:/Users/u/AppData/Game"; got != want {
+	if got, want := catalog.ref(recordOf(&model.Turn{Project: `C:\Users\u\AppData\Game`})).key, "C:/Users/u/AppData/Game"; got != want {
 		t.Errorf("unmatched Windows folder grouped as %q, want %q", got, want)
 	}
 	// a move whose target never existed is not evidence
 	stale := filepath.Join(base, "x", "sub")
-	if got, want := catalog.ref(model.Turn{Project: stale}).key, normalizeProjectPath(stale); got != want {
+	if got, want := catalog.ref(recordOf(&model.Turn{Project: stale})).key, normalizeProjectPath(stale); got != want {
 		t.Errorf("move to a missing root grouped %q as %q, want %q", stale, got, want)
 	}
 }
@@ -84,7 +84,7 @@ func TestProjectMovedRootIgnoredWhileOldPathStillExists(t *testing.T) {
 	newRepo := filepath.Join(base, "new")
 	mkdirs(t, oldRoot, filepath.Join(newRepo, ".git"))
 	catalog := newProjectCatalog(nil, model.ProjectLineage{MovedRoots: map[string]string{oldRoot: newRepo}})
-	if got, want := catalog.ref(model.Turn{Project: oldRoot}).key, normalizeProjectPath(oldRoot); got != want {
+	if got, want := catalog.ref(recordOf(&model.Turn{Project: oldRoot})).key, normalizeProjectPath(oldRoot); got != want {
 		t.Errorf("existing old root grouped as %q, want %q", got, want)
 	}
 }
@@ -104,7 +104,7 @@ func TestProjectCommandDirOnlyMovesTurnsOutsideAnyRepo(t *testing.T) {
 	inRepo := turn("in-repo", "dear", repoA, at, 1_000_000)
 	inRepo.CommandDir = repoB
 
-	rep := BuildWithProjectLineage([]model.Turn{worked, chatted, nowhere, inRepo}, tbl(), Filter{}, Daily, 0, nil, model.ProjectLineage{})
+	rep := BuildWithProjectLineage(recordsOf([]*model.Turn{worked, chatted, nowhere, inRepo}), tbl(), Filter{}, Daily, 0, nil, model.ProjectLineage{})
 	want := map[string]float64{
 		normalizeProjectPath(repoB): 1,
 		normalizeProjectPath(home):  2 + 4,
@@ -142,11 +142,11 @@ func TestProjectMovedFolderNeitherBlocksNorBecomesCommandDir(t *testing.T) {
 	}}
 	catalog := newProjectCatalog(nil, lineage)
 
-	worked := catalog.ref(model.Turn{Project: `C:\Users\u`, CommandDir: repo})
+	worked := catalog.ref(recordOf(&model.Turn{Project: `C:\Users\u`, CommandDir: repo}))
 	if got, want := worked.key, normalizeProjectPath(repo); got != want {
 		t.Errorf("moved home with a repo command grouped as %q, want %q", got, want)
 	}
-	idle := catalog.ref(model.Turn{Project: `C:\Users\u`, CommandDir: `C:\Users\u\scratch`})
+	idle := catalog.ref(recordOf(&model.Turn{Project: `C:\Users\u`, CommandDir: `C:\Users\u\scratch`}))
 	if got, want := idle.key, normalizeProjectPath(home); got != want {
 		t.Errorf("moved home with a non-repo command grouped as %q, want %q", got, want)
 	}

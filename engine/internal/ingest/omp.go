@@ -3,16 +3,22 @@ package ingest
 import (
 	"cmp"
 	"context"
-	"encoding/json"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-type OMP struct{ root string }
+// OMP reads Oh My Pi, and forks of it that kept its session format.
+type OMP struct {
+	root string
+	fork model.Agent
+}
 
 func NewOMP() *OMP {
 	agentDir := os.Getenv("PI_CODING_AGENT_DIR")
@@ -23,8 +29,23 @@ func NewOMP() *OMP {
 	}
 	return &OMP{root: existingDir(filepath.Join(agentDir, "sessions"))}
 }
+
+// NewGajaeCode reads gjc, an Oh My Pi fork.
+func NewGajaeCode() *OMP {
+	agentDir := os.Getenv("GJC_CODING_AGENT_DIR")
+	if agentDir != "" {
+		return &OMP{root: existingDir(filepath.Join(agentDir, "sessions")), fork: "gajae-code"}
+	}
+	if data := os.Getenv("XDG_DATA_HOME"); data != "" {
+		if root := existingDir(filepath.Join(data, "gjc", "sessions")); root != "" {
+			return &OMP{root: root, fork: "gajae-code"}
+		}
+	}
+	return &OMP{root: homeSubdir(".gjc", "agent", "sessions"), fork: "gajae-code"}
+}
+
 func newOMPAt(root string) *OMP   { return &OMP{root: root} }
-func (o *OMP) Agent() model.Agent { return model.Agent("omp") }
+func (o *OMP) Agent() model.Agent { return cmp.Or(o.fork, model.Agent("omp")) }
 func (o *OMP) Roots() []string {
 	if o.root == "" {
 		return nil
@@ -32,38 +53,27 @@ func (o *OMP) Roots() []string {
 	return []string{o.root}
 }
 
-type ompUsage struct{ Input, Output, CacheRead, CacheWrite int64 }
-type ompRecord struct {
-	Type, ID, ParentID, Timestamp, CWD, ParentSession, Provider, Model, ResponseID string
-	Message                                                                        struct {
-		Role, Provider, Model, ResponseID string
-		Usage                             *ompUsage `json:"usage"`
-	} `json:"message"`
-	Usage *ompUsage `json:"usage"`
-}
-
 func (o *OMP) Scan(ctx context.Context, emit func(model.Turn)) error {
-	if o.root == "" {
-		return nil
-	}
-	return scanJSONL(ctx, o.root, o.scanFile, emit)
+	return emitLogs(ctx, o, emit)
 }
 
-func (o *OMP) scanFile(path string) []model.Turn {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil
+func (o *OMP) scanLogs(ctx context.Context, _ time.Time) ([][]model.Record, error) {
+	if o.root == "" {
+		return nil, nil
 	}
-	defer f.Close()
+	paths, err := jsonlPaths(ctx, o.root)
+	logs, scanErr := readLogs(ctx, paths, time.Time{}, logParser{name: string(o.Agent()) + "-v1", parse: o.readFile})
+	return logs, errors.Join(err, scanErr)
+}
+
+func (o *OMP) readFile(path string, f io.Reader) ([]model.Record, string, error) {
 	session := strings.TrimSuffix(filepath.Base(path), ".jsonl")
 	project, parentSession, currentModel, currentProvider := "", "", "", ""
-	var turns []model.Turn
+	space := newTurnSpace()
+	turns := space.free
 	index := 0
-	for line := range jsonLines(f) {
-		var r ompRecord
-		if json.Unmarshal(line, &r) != nil {
-			continue
-		}
+	nested := ompNestedSession(o.root, path)
+	for r := range piEvents(f, true) {
 		switch r.Type {
 		case "session":
 			session = cmp.Or(r.ID, session)
@@ -79,7 +89,7 @@ func (o *OMP) scanFile(path string) []model.Turn {
 			}
 			continue
 		}
-		var usage *ompUsage
+		var usage *piUsage
 		modelID, provider, responseID := "", "", ""
 		if r.Type == "message" && r.Message.Role == "assistant" {
 			usage = r.Message.Usage
@@ -96,8 +106,7 @@ func (o *OMP) scanFile(path string) []model.Turn {
 		if usage == nil {
 			continue
 		}
-		u := model.Usage{Input: usage.Input, Output: usage.Output, CacheRead: usage.CacheRead, CacheWrite: usage.CacheWrite}
-		u, ok := u.Sanitize()
+		u, ok := usage.measured().Sanitize()
 		if !ok || u.IsZero() {
 			continue
 		}
@@ -108,18 +117,18 @@ func (o *OMP) scanFile(path string) []model.Turn {
 		unpriced := ""
 		if modelID == "" {
 			modelID = "unknown"
-			unpriced = "OMP session entry does not record the request model"
+			unpriced = "session entry does not record the request model"
 		}
-		key := identityKey("omp-session", session, strconv.Itoa(index))
+		key := identityKey(string(o.Agent())+"-session", session, strconv.Itoa(index))
 		if responseID != "" {
-			key = identityKey("omp-response", responseID)
+			key = identityKey(string(o.Agent())+"-response", responseID)
 		} else if r.ID != "" {
-			key = identityKey("omp-entry", r.ID)
+			key = identityKey(string(o.Agent())+"-entry", r.ID)
 		}
-		turns = append(turns, model.Turn{Key: key, SessionID: session, Agent: model.Agent("omp"), Timestamp: parseTime(r.Timestamp), Model: modelID, Provider: provider,
-			Project: project, Usage: u, Subagent: parentSession != "" || ompNestedSession(o.root, path), UnpricedReason: unpriced})
+		turns = model.AppendRecord(turns, model.Turn{Key: key, SessionID: session, Agent: o.Agent(), Timestamp: parseTime(r.Timestamp), Model: modelID, Provider: provider,
+			Project: project, Usage: u, Subagent: parentSession != "" || nested, UnpricedReason: unpriced})
 	}
-	return turns
+	return space.keep(turns), "", nil
 }
 
 func ompNestedSession(root, path string) bool {
@@ -127,5 +136,5 @@ func ompNestedSession(root, path string) bool {
 	if err != nil {
 		return false
 	}
-	return len(strings.Split(filepath.Clean(rel), string(filepath.Separator))) > 2
+	return strings.Count(rel, string(filepath.Separator)) >= 2
 }

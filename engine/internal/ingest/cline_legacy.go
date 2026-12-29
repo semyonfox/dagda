@@ -6,12 +6,20 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
+
+// lazyRegexp compiles a pattern on first use. Package-level patterns compiled
+// at init would cost every run, including statusline, which never parses a log.
+func lazyRegexp(expr string) func() *regexp.Regexp {
+	return sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(expr) })
+}
 
 const clineExtensionID = "saoudrizwan.claude-dev"
 
@@ -22,7 +30,11 @@ type Cline struct {
 }
 
 func NewCline() *Cline {
-	roots := vscodeGlobalStorageRoots(clineExtensionID)
+	return new(discovery).cline()
+}
+
+func (d *discovery) cline() *Cline {
+	roots := d.vscodeGlobalStorageRoots(clineExtensionID)
 	if data := clineDataDir(); data != "" {
 		roots = append(roots, data)
 	}

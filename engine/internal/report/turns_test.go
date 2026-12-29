@@ -14,12 +14,12 @@ func TestTurnsFindsCacheMisses(t *testing.T) {
 		"m": {ID: "m", Rates: []pricing.Rate{{From: pricing.MustParseDate("2026-01-01"), In: 3, Out: 15, CacheRead: 0.3, CacheWrite: 3.75}}},
 	}}
 	at := func(min int) time.Time { return time.Date(2026, 9, 1, 10, min, 0, 0, time.UTC) }
-	call := func(key, agent, session string, min int, u model.Usage) model.Turn {
-		return model.Turn{Key: key, Agent: model.Agent(agent), SessionID: session, Model: "m", Timestamp: at(min), Usage: u}
+	call := func(key, agent, session string, min int, u model.Usage) *model.Turn {
+		return &model.Turn{Key: key, Agent: model.Agent(agent), SessionID: session, Model: "m", Timestamp: at(min), Usage: u}
 	}
 	sub := call("sub", "claude", "s1", 5, model.Usage{Input: 500})
 	sub.Subagent = true
-	turns := []model.Turn{
+	turns := []*model.Turn{
 		call("t1", "claude", "s1", 0, model.Usage{Input: 100, CacheWrite: 100_000, Output: 1000}),
 		call("t2", "claude", "s1", 1, model.Usage{Input: 100, CacheRead: 100_100, CacheWrite: 2000}),
 		sub,
@@ -31,7 +31,7 @@ func TestTurnsFindsCacheMisses(t *testing.T) {
 		call("c2", "codex", "s2", 1, model.Usage{Input: 5000, CacheRead: 50_000}),
 		call("c3", "codex", "s2", 21, model.Usage{Input: 60_000}),
 	}
-	got := Turns(turns, table, Filter{}, model.ProjectLineage{}, 0)
+	got := Turns(recordsOf(turns), table, Filter{}, model.ProjectLineage{}, 0)
 
 	// worked by hand: t3 re-sent 102,200 tokens (t2's whole prompt) as cache
 	// writes, 102,200 * (3.75 - 0.3) / 1M = $0.35259. c3 re-sent c2's 55,000
@@ -54,7 +54,9 @@ func TestTurnsFindsCacheMisses(t *testing.T) {
 	if len(got.Expensive) != 8 || !got.Expensive[0].Timestamp.Equal(at(0)) || !near(got.Expensive[0].Cost, 0.3903) || !near(got.Expensive[1].Cost, 0.38655) {
 		t.Errorf("expensive = %+v", got.Expensive[:2])
 	}
-	if capped := Turns(turns, table, Filter{}, model.ProjectLineage{}, 1); len(capped.CacheMisses) != 1 || capped.MissCount != 2 || !near(capped.MissExtraCost, 0.50109) {
+	capped := Turns(recordsOf(turns), table, Filter{}, model.ProjectLineage{}, 1)
+	if len(capped.Expensive) != 1 || !near(capped.Expensive[0].Cost, 0.3903) ||
+		len(capped.CacheMisses) != 1 || capped.MissCount != 2 || !near(capped.MissExtraCost, 0.50109) {
 		t.Errorf("a limit must cap the lists but not the totals: %+v", capped)
 	}
 }

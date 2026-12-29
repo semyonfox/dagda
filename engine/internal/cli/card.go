@@ -40,7 +40,8 @@ func cmdCard(args []string) int {
 		progress.Stop()
 		return failed(err)
 	}
-	rep := report.BuildWithProjectLineage(data.res.Turns, data.tbl, opts.filter, report.Daily, data.res.Duplicates, nil, data.lineage)
+	defer data.res.Wait()
+	rep := report.BuildTables(opts.tables(), data.res.Turns, data.tbl, opts.filter, report.Daily, data.res.Duplicates, nil, data.lineage)
 	progress.Stop()
 	printWarnings(data.warnings(data.res))
 	printFilterMatches(rep.FilterMatches)

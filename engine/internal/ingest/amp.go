@@ -4,12 +4,16 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
+
+	gojson "github.com/goccy/go-json"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -59,11 +63,25 @@ func (a *Amp) Agent() model.Agent { return ampAgent }
 func (a *Amp) Roots() []string { return a.roots }
 
 type ampThread struct {
-	ID       string            `json:"id"`
-	Messages []json.RawMessage `json:"messages"`
+	ID       string    `json:"id"`
+	Messages []ampSlot `json:"messages"`
 	Ledger   *struct {
 		Events []json.RawMessage `json:"events"`
 	} `json:"usageLedger"`
+}
+
+// keep the index for replies without an id and discard tool output
+type ampSlot struct{ reply *ampMessage }
+
+func (s *ampSlot) UnmarshalJSON(b []byte) error {
+	s.reply = nil
+	if usageCandidate(b, 0) {
+		var m ampMessage
+		if gojson.Unmarshal(b, &m) == nil && m.Role == "assistant" && m.Usage != nil {
+			s.reply = &m
+		}
+	}
+	return nil
 }
 
 type ampMessage struct {
@@ -97,6 +115,10 @@ type ampLedgerEvent struct {
 }
 
 func (a *Amp) Scan(ctx context.Context, emit func(model.Turn)) error {
+	return emitLogs(ctx, a, emit)
+}
+
+func (a *Amp) scanLogs(ctx context.Context, _ time.Time) ([][]model.Record, error) {
 	var paths []string
 	var scanErr error
 	for _, root := range a.roots {
@@ -114,32 +136,28 @@ func (a *Amp) Scan(ctx context.Context, emit func(model.Turn)) error {
 			return nil
 		})
 		if err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return errors.Join(scanErr, mapFiles(ctx, paths, func(path string) []model.Turn {
-		return cachedParsedFile(ctx, path, "amp-thread-v1", func() []model.Turn { return scanAmpThread(path) })
-	}, emit))
+	logs, err := readLogs(ctx, paths, time.Time{}, logParser{name: "amp-thread-v1", parse: scanAmpThread})
+	return logs, errors.Join(scanErr, err)
 }
 
-func scanAmpThread(path string) []model.Turn {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return nil
-	}
+func scanAmpThread(path string, f io.Reader) ([]model.Record, string, error) {
 	var thread ampThread
-	if json.Unmarshal(raw, &thread) != nil {
-		return nil
+	if jsonv2.UnmarshalRead(f, &thread, recordOptions) != nil {
+		return nil, "", nil
 	}
 	threadID := cmp.Or(thread.ID, strings.TrimSuffix(filepath.Base(path), ".json"))
 
-	var turns []model.Turn
+	space := newTurnSpace()
+	turns := space.free
 	byMessage := make(map[string]int)
-	for i, rawMessage := range thread.Messages {
-		var m ampMessage
-		if json.Unmarshal(rawMessage, &m) != nil || m.Role != "assistant" || m.Usage == nil {
+	for i, slot := range thread.Messages {
+		if slot.reply == nil {
 			continue
 		}
+		m := slot.reply
 		u := m.Usage
 		usage := model.Usage{Input: u.Input, Output: u.Output, CacheRead: u.CacheRead, CacheWrite: u.CacheWrite}
 		bare := usage.IsZero()
@@ -171,20 +189,22 @@ func scanAmpThread(path string) []model.Turn {
 		if messageID != "" {
 			byMessage[messageID] = len(turns)
 		}
-		turns = append(turns, turn)
+		turns = model.AppendRecord(turns, turn)
 	}
 
 	if thread.Ledger == nil {
-		return turns
+		return space.keep(turns), "", nil
 	}
 	for i, rawEvent := range thread.Ledger.Events {
 		var e ampLedgerEvent
-		if json.Unmarshal(rawEvent, &e) != nil {
+		if gojson.Unmarshal(rawEvent, &e) != nil {
 			continue
 		}
 		if at, ok := byMessage[ampID(e.ToMessageID)]; ok {
 			if turns[at].Credits == nil {
-				turns[at].Credits = e.Credits
+				updated := turns[at].Turn()
+				updated.Credits = e.Credits
+				turns[at].Set(&updated)
 			}
 			continue
 		}
@@ -211,9 +231,9 @@ func scanAmpThread(path string) []model.Turn {
 		if turn.Model == "unknown" {
 			turn.UnpricedReason = "Amp ledger event does not record the request model"
 		}
-		turns = append(turns, turn)
+		turns = model.AppendRecord(turns, turn)
 	}
-	return turns
+	return space.keep(turns), "", nil
 }
 
 func ampID(raw json.RawMessage) string {

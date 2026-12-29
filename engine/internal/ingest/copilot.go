@@ -18,10 +18,12 @@ type Copilot struct {
 	otelPath    string
 }
 
-func NewCopilot() *Copilot {
+func NewCopilot() *Copilot { return new(discovery).copilot() }
+
+func (d *discovery) copilot() *Copilot {
 	return &Copilot{
 		root:        envDir("COPILOT_HOME", ".copilot"),
-		vscodeRoots: vscodeUserDirs(false),
+		vscodeRoots: d.vscodeUserDirs(false),
 		otelPath:    copilotOTelExporterPath(),
 	}
 }

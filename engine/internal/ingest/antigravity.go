@@ -1,6 +1,7 @@
 package ingest
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -39,19 +40,16 @@ func NewAntigravity() *Antigravity {
 		return &Antigravity{}
 	}
 
-	var roots []string
-	candidates := []string{
-		filepath.Join(home, ".gemini", "antigravity"),
-		filepath.Join(home, ".gemini", "antigravity-cli"),
-		filepath.Join(home, ".gemini", "antigravity-ide"),
-		filepath.Join(home, ".gemini", "antigravity-backup"),
-		filepath.Join(home, ".config", "antigravity"),
+	var candidates, roots []string
+	if base := homeSubdir(".gemini"); base != "" {
+		for _, name := range []string{"antigravity", "antigravity-cli", "antigravity-ide", "antigravity-backup"} {
+			candidates = append(candidates, filepath.Join(base, name))
+		}
 	}
+	candidates = append(candidates, filepath.Join(home, ".config", "antigravity"))
 	for _, root := range candidates {
-		if conversations := existingDir(filepath.Join(root, "conversations")); conversations != "" {
-			roots = append(roots, conversations)
-		} else if direct := existingDir(root); direct != "" {
-			roots = append(roots, direct)
+		if existingDir(root) != "" {
+			roots = append(roots, cmp.Or(existingDir(filepath.Join(root, "conversations")), root))
 		}
 	}
 	// a T3 profile home also holds auth tokens and caches, so only its

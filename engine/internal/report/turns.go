@@ -51,45 +51,80 @@ type TurnReport struct {
 	PricingUpdated pricing.Date  `json:"pricing_updated"`
 }
 
-// Turns ranks single calls by list cost and finds cache misses. limit caps
-// both lists; the miss totals cover every miss
-func Turns(turns []model.Turn, tbl *pricing.Table, f Filter, lineage model.ProjectLineage, limit int) *TurnReport {
+type pricedTurn struct {
+	turn    *model.Record
+	usd     float64
+	model   string
+	project string
+}
+
+// Turns ranks individual calls by list cost. The limit caps both lists
+// while the totals include every cache miss
+func Turns(turns []*model.Record, tbl *pricing.Table, f Filter, lineage model.ProjectLineage, limit int) *TurnReport {
 	out := &TurnReport{PricingUpdated: tbl.Updated}
 	type stream struct {
 		agent   model.Agent
 		session string
 		model   string
 	}
-	var rows []TurnRow
-	streams := map[stream][]model.Turn{}
-	sel := selectTurns(turns, tbl, f, lineage, func(t model.Turn, c cost.Cost, _ string) {
+	// keep the source calls and their resolved price, and only expand
+	// the rows the report will show
+	rows := make([]pricedTurn, 0, len(turns))
+	ordered := true
+	sel := newSelection(turns, tbl, f, newProjectCatalog(turns, lineage))
+	sel.each(func(in *call) {
+		t, c := in.turn, in.cost
 		out.MatchedTurns++
 		if !c.Priced() || t.Aggregate {
 			return
 		}
-		rows = append(rows, row(t, c))
-		// subagents share their parent's session id but not its prompt, so
-		// only the main thread has a prefix to compare against
-		if t.SessionID != "" && !t.Subagent && !t.Timestamp.IsZero() {
-			k := stream{t.Agent, t.SessionID, c.Model}
-			streams[k] = append(streams[k], t)
+		if n := len(rows); n > 0 && t.Timestamp.Before(rows[n-1].turn.Timestamp) {
+			ordered = false
 		}
+		rows = append(rows, pricedTurn{t, c.USD, c.Model, in.project})
 	})
 	out.FilterMatches = sel.matches
 
-	slices.SortFunc(rows, func(a, b TurnRow) int {
-		return cmp.Or(cmp.Compare(b.Cost, a.Cost), a.Timestamp.Compare(b.Timestamp))
+	indices := topCalls(len(rows), limit, func(i, j int) int {
+		a, b := &rows[i], &rows[j]
+		if v := cmp.Compare(b.usd, a.usd); v != 0 {
+			return v
+		}
+		return a.turn.Timestamp.Compare(b.turn.Timestamp)
 	})
-	out.Expensive = capped(rows, limit)
+	out.Expensive = make([]TurnRow, len(indices))
+	for i, j := range indices {
+		r := &rows[j]
+		out.Expensive[i] = r.row()
+	}
 
+	// ranking uses the original order to break ties. Compare prompts chronologically
+	if !ordered {
+		slices.SortStableFunc(rows, func(a, b pricedTurn) int { return a.turn.Timestamp.Compare(b.turn.Timestamp) })
+	}
 	var misses []CacheMiss
-	for _, calls := range streams {
-		slices.SortStableFunc(calls, func(a, b model.Turn) int { return a.Timestamp.Compare(b.Timestamp) })
-		for i := 1; i < len(calls); i++ {
-			if m, ok := cacheMiss(calls[i-1], calls[i], tbl); ok {
-				misses = append(misses, m)
+	type prior struct{ turn *model.Record }
+	last := map[stream]*prior{}
+	var recent stream
+	var prev *prior
+	for i := range rows {
+		cur := &rows[i]
+		t := cur.turn
+		// a subagent has its parent's session id but a different prompt
+		if t.SessionID == "" || t.Subagent || t.Timestamp.IsZero() {
+			continue
+		}
+		key := stream{t.Agent, t.SessionID, cur.model}
+		if recent != key {
+			recent, prev = key, last[key]
+			if prev == nil {
+				prev = &prior{t}
+				last[key] = prev
+				continue
 			}
 		}
+		misses = appendMiss(misses, prev.turn, cur, tbl)
+		prev.turn = t
 	}
 	slices.SortFunc(misses, func(a, b CacheMiss) int {
 		return cmp.Or(cmp.Compare(b.ExtraCost, a.ExtraCost), a.Timestamp.Compare(b.Timestamp))
@@ -102,6 +137,37 @@ func Turns(turns []model.Turn, tbl *pricing.Table, f Filter, lineage model.Proje
 	return out
 }
 
+// for a short list most calls lose to the last place. Keep the
+// full sort for ties so they come out in the same order at any limit
+func topCalls(n, limit int, compare func(int, int) int) []int {
+	if limit > 0 && limit <= 32 && n > limit {
+		best := make([]int, 0, limit)
+		for i := range n {
+			if len(best) == limit && compare(i, best[limit-1]) > 0 {
+				continue
+			}
+			pos, tie := slices.BinarySearchFunc(best, i, compare)
+			if tie {
+				best = nil
+				break
+			}
+			if len(best) == limit {
+				best = best[:limit-1]
+			}
+			best = slices.Insert(best, pos, i)
+		}
+		if best != nil {
+			return best
+		}
+	}
+	order := make([]int, n)
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortFunc(order, compare)
+	return capped(order, limit)
+}
+
 // Call is one matched call for line-by-line export. Cost is zero when
 // Unpriced is set, which is not the same as free
 type Call struct {
@@ -112,9 +178,12 @@ type Call struct {
 }
 
 // Calls visits every call the filters keep, in log order
-func Calls(turns []model.Turn, tbl *pricing.Table, f Filter, lineage model.ProjectLineage, visit func(Call)) []FilterMatch {
-	sel := selectTurns(turns, tbl, f, lineage, func(t model.Turn, c cost.Cost, _ string) {
-		call := Call{TurnRow: row(t, c), Unpriced: !c.Priced(), Subagent: t.Subagent}
+func Calls(turns []*model.Record, tbl *pricing.Table, f Filter, lineage model.ProjectLineage, visit func(Call)) []FilterMatch {
+	sel := newSelection(turns, tbl, f, newProjectCatalog(turns, lineage))
+	sel.each(func(in *call) {
+		t, c := in.turn, in.cost
+		priced := pricedTurn{t, c.USD, c.Model, in.project}
+		call := Call{TurnRow: priced.row(), Unpriced: !c.Priced(), Subagent: t.Subagent}
 		if c.Priced() {
 			call.Billing = c.Billing.String()
 		}
@@ -123,47 +192,48 @@ func Calls(turns []model.Turn, tbl *pricing.Table, f Filter, lineage model.Proje
 	return sel.matches
 }
 
-func row(t model.Turn, c cost.Cost) TurnRow {
+func (p pricedTurn) row() TurnRow {
+	t := p.turn
 	return TurnRow{
 		Timestamp: t.Timestamp, Agent: t.Agent, SessionID: t.SessionID,
-		Model: displayModel(t, c), Project: t.Project, Branch: t.Branch, Usage: t.Usage, Cost: c.USD,
+		Model: displayModel(t, p.model), Project: p.project, Branch: t.Branch, Usage: t.Usage, Cost: p.usd,
 	}
 }
 
 func prompt(u model.Usage) int64 { return u.Input + u.CacheRead + u.CacheWrite }
 
-// cacheMiss compares a call with the one before it in the same session and
+// appendMiss compares a call with the one before it in the same session and
 // model. The previous call left its whole prompt cached, so the next one
 // should read about that much back. A miss reads far less while the prompt
 // stayed as large, which rules out compaction and a fresh conversation
-func cacheMiss(prev, cur model.Turn, tbl *pricing.Table) (CacheMiss, bool) {
+func appendMiss(misses []CacheMiss, prev *model.Record, next *pricedTurn, tbl *pricing.Table) []CacheMiss {
+	cur := next.turn
 	before, now := prompt(prev.Usage), prompt(cur.Usage)
 	if prev.Usage.CacheRead+prev.Usage.CacheWrite < minCachedPrefix || now*5 < before*4 {
-		return CacheMiss{}, false
+		return misses
 	}
 	resent := min(before, now) - cur.Usage.CacheRead
 	if resent < minResent || resent*2 < before {
-		return CacheMiss{}, false
+		return misses
 	}
-	c := cost.Of(cur, tbl)
 	// price the same call as if the re-sent tokens had come from cache,
 	// taking them from cache writes first, as Anthropic bills a rebuilt
 	// prefix, then from plain input, as OpenAI does
-	hit := cur
+	hit := cur.Turn()
 	move := min(resent, hit.Usage.CacheWrite)
 	hit.Usage.CacheWrite -= move
 	hit.Usage.CacheWrite1h = min(hit.Usage.CacheWrite1h, hit.Usage.CacheWrite)
 	rest := min(resent-move, hit.Usage.Input)
 	hit.Usage.Input -= rest
 	hit.Usage.CacheRead += move + rest
-	extra := c.USD - cost.Of(hit, tbl).USD
+	extra := next.usd - cost.Of(hit, tbl).USD
 	if extra <= 0 {
-		return CacheMiss{}, false
+		return misses
 	}
-	return CacheMiss{
-		TurnRow: row(cur, c), PreviousPrompt: before, Resent: resent, ExtraCost: extra,
+	return append(misses, CacheMiss{
+		TurnRow: next.row(), PreviousPrompt: before, Resent: resent, ExtraCost: extra,
 		IdleSeconds: int64(cur.Timestamp.Sub(prev.Timestamp).Seconds()),
-	}, true
+	})
 }
 
 func capped[T any](items []T, limit int) []T {

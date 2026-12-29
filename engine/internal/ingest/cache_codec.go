@@ -4,6 +4,8 @@ import (
 	"encoding/binary"
 	"errors"
 	"math"
+	"math/bits"
+	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -20,15 +22,13 @@ type cacheEncoder struct {
 func (e *cacheEncoder) uint(v uint64) { e.buf = binary.AppendUvarint(e.buf, v) }
 func (e *cacheEncoder) int(v int64)   { e.buf = binary.AppendVarint(e.buf, v) }
 
-func (e *cacheEncoder) bool(v bool) {
-	if v {
-		e.buf = append(e.buf, 1)
-	} else {
-		e.buf = append(e.buf, 0)
-	}
+func (e *cacheEncoder) text(s string) {
+	e.uint(uint64(len(s)))
+	e.buf = append(e.buf, s...)
 }
 
-func (e *cacheEncoder) string(s string) {
+// shared writes a string that is likely to come up again.
+func (e *cacheEncoder) shared(s string) {
 	if i, ok := e.strings[s]; ok {
 		e.uint(i)
 		return
@@ -36,98 +36,197 @@ func (e *cacheEncoder) string(s string) {
 	i := uint64(len(e.strings))
 	e.strings[s] = i
 	e.uint(i)
-	e.uint(uint64(len(s)))
-	e.buf = append(e.buf, s...)
+	e.text(s)
 }
 
-func encodeCacheRecord(record scanCacheRecord) ([]byte, error) {
-	e := cacheEncoder{buf: make([]byte, 0, 64+len(record.Turns)*96), strings: map[string]uint64{}}
-	e.uint(uint64(record.Version))
-	e.string(record.Namespace)
-	e.string(record.Fingerprint)
-	e.uint(uint64(len(record.Turns)))
-	for i := range record.Turns {
-		t := &record.Turns[i]
-		e.string(t.Key)
-		e.string(t.SessionID)
-		e.string(string(t.Agent))
-		stamp, err := t.Timestamp.MarshalBinary()
-		if err != nil {
-			return nil, err
+// a turn's shared strings take the low bits of its mask, set when one changed
+const (
+	turnShared       = 15
+	modelIndex       = 2
+	commandIndex     = 6
+	attributeChanges = (1<<turnShared - 1) &^ (1<<modelIndex | 1<<commandIndex)
+)
+
+const (
+	turnSubagent = 1 << (turnShared + iota)
+	turnAggregate
+	turnReplay
+	turnCredits
+	turnZoned
+	turnCopies
+)
+
+func sharedStrings(t *model.Record) [turnShared]string {
+	return [turnShared]string{
+		t.SessionID, string(t.Agent), t.Model, t.Provider, t.Endpoint, t.Project, t.CommandDir, t.ProjectRemote,
+		t.Branch, string(t.RuntimeAgent), t.RuntimeSessionID, t.ExcludedReason, t.ServiceTier, t.InferenceGeo, t.UnpricedReason,
+	}
+}
+
+func turnCount(logs [][]model.Record) int {
+	n := 0
+	for _, turns := range logs {
+		n += len(turns)
+	}
+	return n
+}
+
+// encode all the blocks as one run of changes, including across block boundaries
+func (e *cacheEncoder) turns(logs ...[]model.Record) error {
+	e.uint(uint64(turnCount(logs)))
+	if e.strings == nil {
+		e.strings = map[string]uint64{}
+	}
+	clear(e.strings)
+	var last, now [turnShared]string
+	var clock int64
+	for _, turns := range logs {
+		for i := range turns {
+			t := &turns[i]
+			var mask uint64
+			if i > 0 && t.Attributes == turns[i-1].Attributes {
+				if last[modelIndex] != t.Model {
+					now[modelIndex] = t.Model
+					mask |= 1 << modelIndex
+				}
+				if last[commandIndex] != t.CommandDir {
+					now[commandIndex] = t.CommandDir
+					mask |= 1 << commandIndex
+				}
+			} else {
+				now = sharedStrings(t)
+				for j := range now {
+					if now[j] != last[j] {
+						mask |= 1 << j
+					}
+				}
+			}
+			zoned := t.Timestamp.Location() != time.UTC
+			mask |= flag(t.Subagent, turnSubagent) | flag(t.Aggregate, turnAggregate) | flag(t.ReplayHeuristic, turnReplay) |
+				flag(t.Credits != nil, turnCredits) | flag(zoned, turnZoned) | flag(t.Copies != 0, turnCopies)
+			e.uint(mask)
+			// only write the changed fields, in their original order
+			for changed := mask & (1<<turnShared - 1); changed != 0; changed &= changed - 1 {
+				j := bits.TrailingZeros64(changed)
+				e.shared(now[j])
+				last[j] = now[j]
+			}
+			e.text(t.Key)
+			if zoned {
+				stamp, err := t.Timestamp.MarshalBinary()
+				if err != nil {
+					return err
+				}
+				e.text(string(stamp))
+			} else {
+				sec := t.Timestamp.Unix()
+				e.int(sec - clock)
+				e.uint(uint64(t.Timestamp.Nanosecond()))
+				clock = sec
+			}
+			u := &t.Usage
+			counts := [...]int64{u.Input, u.Output, u.CacheRead, u.CacheWrite, u.CacheWrite1h, u.Reasoning, u.ContextTokens, u.Unclassified}
+			at := len(e.buf)
+			e.buf = append(e.buf, 0)
+			var present byte
+			for j, v := range counts {
+				if v != 0 {
+					present |= 1 << j
+					e.int(v)
+				}
+			}
+			e.buf[at] = present
+			if t.Credits != nil {
+				e.buf = binary.LittleEndian.AppendUint64(e.buf, math.Float64bits(*t.Credits))
+			}
+			if t.Copies != 0 {
+				e.int(t.Copies)
+			}
 		}
-		e.uint(uint64(len(stamp)))
-		e.buf = append(e.buf, stamp...)
-		e.string(t.Model)
-		e.string(t.Provider)
-		e.string(t.Endpoint)
-		e.string(t.Project)
-		e.string(t.CommandDir)
-		e.string(t.ProjectRemote)
-		e.string(t.Branch)
-		u := t.Usage
-		for _, v := range [...]int64{u.Input, u.Output, u.CacheRead, u.CacheWrite, u.CacheWrite1h, u.Reasoning, u.ContextTokens, u.Unclassified} {
-			e.int(v)
-		}
-		e.string(string(t.RuntimeAgent))
-		e.string(t.RuntimeSessionID)
-		e.string(t.ExcludedReason)
-		e.string(t.ServiceTier)
-		e.bool(t.Subagent)
-		e.bool(t.Aggregate)
-		e.string(t.UnpricedReason)
-		e.bool(t.Credits != nil)
-		if t.Credits != nil {
-			e.buf = binary.LittleEndian.AppendUint64(e.buf, math.Float64bits(*t.Credits))
-		}
-		e.bool(t.ReplayHeuristic)
+	}
+	return nil
+}
+
+func flag(set bool, bit uint64) uint64 {
+	if set {
+		return bit
+	}
+	return 0
+}
+
+func encodeCacheRecord(namespace, fingerprint string, logs ...[]model.Record) ([]byte, error) {
+	e := cacheEncoder{buf: make([]byte, 0, 64+turnCount(logs)*96)}
+	e.uint(scanCacheVersion)
+	e.text(namespace)
+	e.text(fingerprint)
+	if err := e.turns(logs...); err != nil {
+		return nil, err
 	}
 	// a fixed trailer catches a file cut short at a field boundary
 	e.buf = append(e.buf, "end"...)
 	return e.buf, nil
 }
 
+// cacheDecoder hands out strings that share the record's memory, so a call
+// costs no allocation of its own.
 type cacheDecoder struct {
-	buf     []byte
+	buf     string
 	strings []string
 	err     error
 }
 
 func (d *cacheDecoder) uint() uint64 {
-	v, n := binary.Uvarint(d.buf)
-	if n <= 0 {
-		d.fail()
-		return 0
+	if len(d.buf) >= 3 {
+		a := d.buf[0]
+		if a < 128 {
+			d.buf = d.buf[1:]
+			return uint64(a)
+		}
+		b := d.buf[1]
+		if b < 128 {
+			d.buf = d.buf[2:]
+			return uint64(a-128) | uint64(b)<<7
+		}
+		if c := d.buf[2]; c < 128 {
+			d.buf = d.buf[3:]
+			return uint64(a-128) | uint64(b-128)<<7 | uint64(c)<<14
+		}
 	}
-	d.buf = d.buf[n:]
-	return v
+	return d.long()
+}
+
+func (d *cacheDecoder) long() uint64 {
+	var v uint64
+	for i := range min(len(d.buf), binary.MaxVarintLen64) {
+		c := d.buf[i]
+		if c < 0x80 {
+			d.buf = d.buf[i+1:]
+			return v | uint64(c)<<(7*i)
+		}
+		v |= uint64(c&0x7f) << (7 * i)
+	}
+	d.fail()
+	return 0
 }
 
 func (d *cacheDecoder) int() int64 {
-	v, n := binary.Varint(d.buf)
-	if n <= 0 {
-		d.fail()
-		return 0
-	}
-	d.buf = d.buf[n:]
-	return v
+	v := d.uint()
+	return int64(v>>1) ^ -int64(v&1)
 }
 
-func (d *cacheDecoder) bytes(n uint64) []byte {
+func (d *cacheDecoder) bytes(n uint64) string {
 	if n > uint64(len(d.buf)) {
 		d.fail()
-		return nil
+		return ""
 	}
 	b := d.buf[:n]
 	d.buf = d.buf[n:]
 	return b
 }
 
-func (d *cacheDecoder) bool() bool {
-	b := d.bytes(1)
-	return len(b) == 1 && b[0] == 1
-}
+func (d *cacheDecoder) text() string { return d.bytes(d.uint()) }
 
-func (d *cacheDecoder) string() string {
+func (d *cacheDecoder) shared() string {
 	i := d.uint()
 	switch {
 	case d.err != nil:
@@ -135,7 +234,7 @@ func (d *cacheDecoder) string() string {
 	case i < uint64(len(d.strings)):
 		return d.strings[i]
 	case i == uint64(len(d.strings)):
-		s := string(d.bytes(d.uint()))
+		s := d.text()
 		d.strings = append(d.strings, s)
 		return s
 	}
@@ -147,60 +246,98 @@ func (d *cacheDecoder) fail() {
 	if d.err == nil {
 		d.err = errCacheCodec
 	}
-	d.buf = nil
+	d.buf = ""
+}
+
+func (d *cacheDecoder) turns() []model.Record { return d.turnsExtra(0) }
+func (d *cacheDecoder) turnsExtra(extra int) []model.Record {
+	n := d.uint()
+	// at least a mask, key length, two clock fields and a token mask
+	if d.err != nil || n > uint64(len(d.buf))/5 {
+		d.fail()
+		return nil
+	}
+	var turns []model.Record
+	var space *turnSpace
+	if n > 0 && n <= minTurnSpace && extra == 0 {
+		space = newTurnSpace()
+		turns = space.free[:n]
+	} else {
+		turns = make([]model.Record, n, int(n)+extra)
+	}
+	var clock int64
+	// only the marked strings change from one call to the next
+	var attrs model.Attributes
+	var modelID, dir string
+	shared := [turnShared]*string{
+		&attrs.SessionID, (*string)(&attrs.Agent), &modelID, &attrs.Provider, &attrs.Endpoint, &attrs.Project, &dir, &attrs.ProjectRemote,
+		&attrs.Branch, (*string)(&attrs.RuntimeAgent), &attrs.RuntimeSessionID, &attrs.ExcludedReason, &attrs.ServiceTier, &attrs.InferenceGeo, &attrs.UnpricedReason,
+	}
+	var current *model.Attributes
+	var flags uint64
+	for i := range turns {
+		mask := d.uint()
+		for changed := mask & (1<<turnShared - 1); changed != 0; changed &= changed - 1 {
+			*shared[bits.TrailingZeros64(changed)] = d.shared()
+		}
+		t := &turns[i]
+		*t = model.Record{Model: modelID, CommandDir: dir}
+		u := &t.Usage
+		fields := [...]*int64{&u.Input, &u.Output, &u.CacheRead, &u.CacheWrite, &u.CacheWrite1h, &u.Reasoning, &u.ContextTokens, &u.Unclassified}
+		t.Key = d.text()
+		if mask&turnZoned != 0 {
+			if err := t.Timestamp.UnmarshalBinary([]byte(d.text())); err != nil {
+				d.fail()
+			}
+		} else {
+			clock += d.int()
+			t.Timestamp = time.Unix(clock, int64(d.uint())).UTC()
+		}
+		if len(d.buf) == 0 {
+			d.fail()
+			return nil
+		}
+		counts := d.buf[0]
+		d.buf = d.buf[1:]
+		for ; counts != 0; counts &= counts - 1 {
+			*fields[bits.TrailingZeros8(counts)] = d.int()
+		}
+		attrs.Credits = nil
+		if mask&turnCredits != 0 {
+			if b := d.bytes(8); len(b) == 8 {
+				credits := math.Float64frombits(binary.LittleEndian.Uint64([]byte(b)))
+				attrs.Credits = &credits
+			}
+		}
+		if mask&turnCopies != 0 {
+			t.Copies = d.int()
+		}
+		if d.err != nil {
+			return nil
+		}
+		// model and command directory can change without new shared attributes
+		state := mask & (turnSubagent | turnAggregate | turnReplay | turnCredits)
+		if current == nil || state != flags || mask&(attributeChanges|turnCredits) != 0 {
+			attrs.Subagent, attrs.Aggregate, attrs.ReplayHeuristic = mask&turnSubagent != 0, mask&turnAggregate != 0, mask&turnReplay != 0
+			current = new(attrs)
+			flags = state
+		}
+		t.Attributes = current
+	}
+	if space != nil {
+		return space.keep(turns)
+	}
+	return turns
 }
 
 func decodeCacheRecord(raw []byte) (scanCacheRecord, error) {
-	d := cacheDecoder{buf: raw}
+	d := cacheDecoder{buf: string(raw)}
 	var record scanCacheRecord
 	record.Version = int(d.uint())
-	record.Namespace = d.string()
-	record.Fingerprint = d.string()
-	n := d.uint()
-	// every turn takes well over one byte, so a larger count is corruption
-	if d.err != nil || n > uint64(len(d.buf)) {
-		return record, errCacheCodec
-	}
-	record.Turns = make([]model.Turn, n)
-	for i := range record.Turns {
-		t := &record.Turns[i]
-		t.Key = d.string()
-		t.SessionID = d.string()
-		t.Agent = model.Agent(d.string())
-		if err := t.Timestamp.UnmarshalBinary(d.bytes(d.uint())); err != nil {
-			d.fail()
-		}
-		t.Model = d.string()
-		t.Provider = d.string()
-		t.Endpoint = d.string()
-		t.Project = d.string()
-		t.CommandDir = d.string()
-		t.ProjectRemote = d.string()
-		t.Branch = d.string()
-		u := &t.Usage
-		for _, v := range [...]*int64{&u.Input, &u.Output, &u.CacheRead, &u.CacheWrite, &u.CacheWrite1h, &u.Reasoning, &u.ContextTokens, &u.Unclassified} {
-			*v = d.int()
-		}
-		t.RuntimeAgent = model.Agent(d.string())
-		t.RuntimeSessionID = d.string()
-		t.ExcludedReason = d.string()
-		t.ServiceTier = d.string()
-		t.Subagent = d.bool()
-		t.Aggregate = d.bool()
-		t.UnpricedReason = d.string()
-		if d.bool() {
-			b := d.bytes(8)
-			if len(b) == 8 {
-				credits := math.Float64frombits(binary.LittleEndian.Uint64(b))
-				t.Credits = &credits
-			}
-		}
-		t.ReplayHeuristic = d.bool()
-		if d.err != nil {
-			return record, d.err
-		}
-	}
-	if string(d.bytes(3)) != "end" || len(d.buf) != 0 || d.err != nil {
+	record.Namespace = d.text()
+	record.Fingerprint = d.text()
+	record.Turns = d.turns()
+	if d.bytes(3) != "end" || d.buf != "" || d.err != nil {
 		return record, errCacheCodec
 	}
 	return record, nil

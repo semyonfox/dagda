@@ -3,14 +3,19 @@ package ingest
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
+
+	gojson "github.com/goccy/go-json"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -78,6 +83,7 @@ type openClawUsage struct {
 	Output           int64 `json:"output"`
 	CacheRead        int64 `json:"cacheRead"`
 	CacheWrite       int64 `json:"cacheWrite"`
+	CacheWrite1h     int64 `json:"cacheWrite1h"`
 	InputTokens      int64 `json:"inputTokens"`
 	OutputTokens     int64 `json:"outputTokens"`
 	CacheReadTokens  int64 `json:"cacheReadInputTokens"`
@@ -90,17 +96,29 @@ type openClawRecord struct {
 		ModelID  string `json:"modelId"`
 	} `json:"data"`
 	Message struct {
-		Role, Model, Provider, ResponseID string
-		Usage                             *openClawUsage `json:"usage"`
+		Role, API, Model, Provider, ResponseID string
+		Usage                                  *openClawUsage `json:"usage"`
+		Meta                                   struct {
+			CLISessionID string `json:"cliSessionId"`
+		} `json:"__openclaw"`
 	} `json:"message"`
 }
 type openClawState struct {
 	session, project, modelID, provider, runtimeSession string
-	subagent                                            bool
-	index                                               int
+	// cliSessions maps a cli backend to the session it runs this chat in
+	cliSessions map[string]string
+	subagent    bool
+	index       int
 }
 
 func (o *OpenClaw) Scan(ctx context.Context, emit func(model.Turn)) error {
+	return emitLogs(ctx, o, emit)
+}
+
+// Only the transcripts are cacheable. SQLite bindings can expire even if
+// neither the database nor any of its logs has changed.
+func (o *OpenClaw) scanLogs(ctx context.Context, _ time.Time) ([][]model.Record, error) {
+	var logs [][]model.Record
 	var scanErr error
 	bindings, err := loadOpenClawCodexBindings(ctx, o.stateDB)
 	if err != nil {
@@ -117,11 +135,14 @@ func (o *OpenClaw) Scan(ctx context.Context, emit func(model.Turn)) error {
 				continue
 			}
 			if ctx.Err() != nil {
-				return ctx.Err()
+				return logs, ctx.Err()
 			}
 			base := filepath.Join(root, agent.Name())
 			if db := filepath.Join(base, "agent", "openclaw-agent.sqlite"); fileExists(db) {
-				if err := scanOpenClawDB(ctx, db, bindings, emit); err != nil {
+				var current []model.Record
+				err := scanOpenClawDB(ctx, db, bindings, func(t model.Turn) { current = model.AppendRecord(current, t) })
+				logs = append(logs, current)
+				if err != nil {
 					scanErr = errors.Join(scanErr, err)
 				}
 			}
@@ -144,32 +165,47 @@ func (o *OpenClaw) Scan(ctx context.Context, emit func(model.Turn)) error {
 			})
 			if walkErr != nil {
 				if errors.Is(walkErr, context.Canceled) || errors.Is(walkErr, context.DeadlineExceeded) {
-					return walkErr
+					return logs, walkErr
 				}
 				scanErr = errors.Join(scanErr, walkErr)
 			}
-			scanErr = errors.Join(scanErr, mapFiles(ctx, paths, func(path string) []model.Turn {
-				return scanOpenClawFile(path, agent.Name())
-			}, emit))
+			linked := loadOpenClawCLISessions(filepath.Join(base, "sessions"))
+			parsed, err := readLogs(ctx, paths, time.Time{}, openClawParser(agent.Name(), linked))
+			logs = append(logs, parsed...)
+			if err != nil {
+				scanErr = errors.Join(scanErr, err)
+			}
 		}
 	}
-	return scanErr
+	return logs, scanErr
 }
 
-func scanOpenClawFile(path, fallbackProject string) []model.Turn {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil
+func openClawParser(project string, linked map[string]map[string]string) logParser {
+	return logParser{
+		name: "openclaw-jsonl-v1",
+		parse: func(path string, r io.Reader) ([]model.Record, string, error) {
+			session := openClawFileSession(path)
+			state := openClawState{session: session, project: project, cliSessions: linked[session]}
+			space := newTurnSpace()
+			turns := space.free
+			for line := range jsonLines(r) {
+				if turn, ok := parseOpenClawEvent(line, &state); ok {
+					turns = model.AppendRecord(turns, turn)
+				}
+			}
+			return space.keep(turns), path, nil
+		},
+		// a change in sessions.json only affects the chat whose links changed
+		stamp: func(path string) string {
+			ids := linked[openClawFileSession(path)]
+			if len(ids) == 0 {
+				return ""
+			}
+			raw, _ := json.Marshal(ids)
+			sum := sha256.Sum256(raw)
+			return string(sum[:])
+		},
 	}
-	defer f.Close()
-	state := openClawState{session: openClawFileSession(path), project: fallbackProject}
-	var turns []model.Turn
-	for line := range jsonLines(f) {
-		if turn, ok := parseOpenClawEvent(line, &state); ok {
-			turns = append(turns, turn)
-		}
-	}
-	return turns
 }
 
 func openClawFileSession(path string) string {
@@ -181,8 +217,12 @@ func openClawFileSession(path string) string {
 }
 
 func parseOpenClawEvent(raw []byte, state *openClawState) (model.Turn, bool) {
+	// session and model headers, model-snapshot events and assistant replies
+	if !usageCandidate(raw, sessionHeader|modelHeader) {
+		return model.Turn{}, false
+	}
 	var r openClawRecord
-	if json.Unmarshal(raw, &r) != nil {
+	if gojson.Unmarshal(raw, &r) != nil {
 		return model.Turn{}, false
 	}
 	switch r.Type {
@@ -205,7 +245,11 @@ func parseOpenClawEvent(raw []byte, state *openClawState) (model.Turn, bool) {
 		return model.Turn{}, false
 	}
 	u0 := r.Message.Usage
-	u := model.Usage{Input: firstPositive(u0.Input, u0.InputTokens), Output: firstPositive(u0.Output, u0.OutputTokens), CacheRead: firstPositive(u0.CacheRead, u0.CacheReadTokens), CacheWrite: firstPositive(u0.CacheWrite, u0.CacheWriteTokens)}
+	u := model.Usage{
+		Input: firstPositive(u0.Input, u0.InputTokens), Output: firstPositive(u0.Output, u0.OutputTokens),
+		CacheRead: firstPositive(u0.CacheRead, u0.CacheReadTokens), CacheWrite: firstPositive(u0.CacheWrite, u0.CacheWriteTokens),
+		CacheWrite1h: u0.CacheWrite1h,
+	}
 	u, ok := u.Sanitize()
 	if !ok || u.IsZero() {
 		return model.Turn{}, false
@@ -229,8 +273,53 @@ func parseOpenClawEvent(raw []byte, state *openClawState) (model.Turn, bool) {
 	if state.runtimeSession != "" {
 		turn.RuntimeAgent = model.AgentCodex
 		turn.RuntimeSessionID = state.runtimeSession
+	} else if agent := openClawCLIAgents[provider]; agent != "" && r.Message.API == "cli" {
+		if session := cmp.Or(r.Message.Meta.CLISessionID, state.cliSessions[provider]); session != "" {
+			turn.RuntimeAgent, turn.RuntimeSessionID = agent, session
+		}
 	}
 	return turn, true
+}
+
+// a cli backend runs the vendor's own agent, which logs the same reply itself
+var openClawCLIAgents = map[string]model.Agent{
+	"claude-cli":        model.AgentClaude,
+	"codex-cli":         model.AgentCodex,
+	"google-gemini-cli": model.AgentGemini,
+}
+
+// loadOpenClawCLISessions reads which cli session each chat in a sessions
+// folder is bound to.
+func loadOpenClawCLISessions(dir string) map[string]map[string]string {
+	raw, err := os.ReadFile(filepath.Join(dir, "sessions.json"))
+	if err != nil {
+		return nil
+	}
+	var entries map[string]struct {
+		SessionID string            `json:"sessionId"`
+		IDs       map[string]string `json:"cliSessionIds"`
+		Bindings  map[string]struct {
+			SessionID string `json:"sessionId"`
+		} `json:"cliSessionBindings"`
+	}
+	if json.Unmarshal(raw, &entries) != nil {
+		return nil
+	}
+	sessions := make(map[string]map[string]string)
+	for _, e := range entries {
+		if e.SessionID == "" || len(e.IDs)+len(e.Bindings) == 0 {
+			continue
+		}
+		linked := maps.Clone(e.IDs)
+		if linked == nil {
+			linked = map[string]string{}
+		}
+		for provider, b := range e.Bindings {
+			linked[provider] = b.SessionID
+		}
+		sessions[e.SessionID] = linked
+	}
+	return sessions
 }
 
 func firstPositive(primary, legacy int64) int64 {

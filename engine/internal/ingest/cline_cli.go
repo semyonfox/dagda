@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -157,6 +158,7 @@ func (c *ClineCLI) scanManifest(path string) []model.Turn {
 	subagent := doc.Agent != "" && doc.Agent != "lead"
 	turns := make([]model.Turn, 0, len(doc.Messages))
 	hadMetrics := false
+	source, sourceSession, importedAt := clineImportSource(manifest)
 	for i, message := range doc.Messages {
 		if message.Role != "assistant" || message.Metrics == nil {
 			continue
@@ -205,7 +207,7 @@ func (c *ClineCLI) scanManifest(path string) []model.Turn {
 		if timestamp.IsZero() {
 			timestamp = fallbackTime
 		}
-		turns = append(turns, model.Turn{
+		turn := model.Turn{
 			Key:       "cline-cli|" + owner + "|" + messageID,
 			SessionID: owner,
 			Agent:     model.Agent("cline-cli"),
@@ -215,12 +217,31 @@ func (c *ClineCLI) scanManifest(path string) []model.Turn {
 			Project:   project,
 			Usage:     usage,
 			Subagent:  subagent,
-		})
+		}
+		if source != "" && message.TS > 0 && !timestamp.After(importedAt) {
+			turn.RuntimeAgent, turn.RuntimeSessionID = source, sourceSession
+		}
+		turns = append(turns, turn)
 	}
 	if hadMetrics {
 		return turns
 	}
 	return c.clineRollup(manifest, sessionID)
+}
+
+// clineImportSource names the session an import was copied from. Replies dated
+// after the import are new work.
+func clineImportSource(manifest clineManifest) (model.Agent, string, time.Time) {
+	var from struct {
+		Tool            string `json:"tool"`
+		SourceSessionID string `json:"sourceSessionId"`
+		ImportedAt      string `json:"importedAt"`
+	}
+	if json.Unmarshal(manifest.Metadata["importedFrom"], &from) != nil {
+		return "", "", time.Time{}
+	}
+	agent := map[string]model.Agent{"claude-code": model.AgentClaude, "codex": model.AgentCodex, "opencode": model.AgentOpenCode}[from.Tool]
+	return agent, from.SourceSessionID, parseTime(from.ImportedAt)
 }
 
 type clineRollupUsage struct {
