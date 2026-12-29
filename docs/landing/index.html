@@ -8,11 +8,10 @@
     <title>Dagda | Token usage across coding agents</title>
     <link rel="icon" type="image/svg+xml" href="mark.svg">
     <link rel="stylesheet" href="page.css">
-    <script defer src="sample.js"></script>
     <script defer src="page.js"></script>
   </head>
   <body id="top">
-    <a class="skip" href="#sample">Skip to sample report</a>
+    <a class="skip" href="#main">Skip to content</a>
     <header class="wrap">
       <a class="brand" href="#top" aria-label="Dagda home"><img src="mark.svg" width="38" height="38" alt="">Dagda</a>
       <nav aria-label="Main">
@@ -27,16 +26,14 @@
         </button>
       </nav>
     </header>
-    <main>
+    <main id="main" tabindex="-1">
       <section class="intro wrap" aria-labelledby="headline">
         <div>
           <h1 id="headline">Where did your tokens go?</h1>
           <p>Dagda is a CLI that reads local logs from Claude Code, Codex and other coding agents. See which models used your tokens and what those calls would cost at API list prices.</p>
           <div class="actions">
-            <a class="primary" href="#sample">Explore the sample
-              <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14m-6-6 6 6 6-6"/></svg>
-            </a>
-            <a href="#install">Get Dagda</a>
+            <a class="primary" href="#install">Get Dagda</a>
+            <a href="#more">See more reports</a>
           </div>
         </div>
 <div class="terminal"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -66,7 +63,7 @@
 <span class="w">  </span>gemini-2.5-flash <span class="w">          </span>  <span class="ge">#</span>                   <span class="w">   </span>   $0.97</pre></div>
       </section>
 
-      <section class="more wrap" aria-labelledby="more-name">
+      <section class="more wrap" id="more" tabindex="-1" aria-labelledby="more-name">
         <h2 id="more-name">More than a total</h2>
         <div class="terminals">
 <article>
@@ -120,48 +117,9 @@
 dagda: wrote dagda-card.png</pre><img src="card.webp" width="1200" height="630" alt="The card: 413.3M tokens and $165.13 at API list prices over 30 days, with bars for the top agents and models."></div>
 </article>
         </div>
-        <p class="made-up">Copied from Dagda 0.8.0 running on made-up logs, trimmed to fit.</p>
-      </section>
-
-      <section class="report" id="sample" aria-labelledby="report-name" tabindex="-1">
-        <div class="wrap">
-          <div class="report-heading">
-            <div>
-              <h2 id="report-name">A week in tokens</h2>
-              <p>Simulated usage, 7–13 December 2026</p>
-            </div>
-            <fieldset id="metric" hidden>
-              <legend class="sr-only">Chart and ranking</legend>
-              <label><input type="radio" name="unit" value="tokens" checked>Tokens</label>
-              <label><input type="radio" name="unit" value="cost">API list value</label>
-            </fieldset>
-          </div>
-          <p id="fallback">The sample needs JavaScript. You can still <a href="#install">install Dagda</a> and run the report below.</p>
-          <div id="explorer" hidden>
-            <div class="graph">
-              <div class="plot">
-                <div id="scale" aria-hidden="true"></div>
-                <fieldset id="days" aria-describedby="hint">
-                  <legend class="sr-only">Day to inspect</legend>
-                </fieldset>
-              </div>
-              <p id="hint">Select a day to see the breakdown.</p>
-            </div>
-            <div class="ledger">
-              <div class="day-heading">
-                <h3 id="date"></h3>
-                <span id="calls"></span>
-              </div>
-              <div id="rows"></div>
-              <p id="insight"></p>
-              <p id="coverage"></p>
-              <p id="announcement" class="sr-only" role="status"></p>
-            </div>
-          </div>
-          <div class="report-note">
-            <p>Dollar figures use published API rates. Subscription fees and payments are separate.</p>
-            <a href="https://github.com/semyonfox/dagda#accounting">How pricing works</a>
-          </div>
+        <div class="report-note">
+          <p>Copied from Dagda 0.8.0 running on made-up logs, trimmed to fit. Dollar figures are API list prices, not a bill.</p>
+          <a href="https://github.com/semyonfox/dagda#accounting">How pricing works</a>
         </div>
       </section>
 
