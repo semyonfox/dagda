@@ -127,19 +127,8 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	if cmd == "turns" && !limitSet {
 		opts.limit = 10
 	}
-	var cursorIDE, cursorSDK bool
-	for _, agent := range agents {
-		if !ingest.KnownAgent(agent) {
-			return opts, fmt.Errorf("unknown agent %q; use `dagda agents` to list supported identifiers", agent)
-		}
-		if reason := ingest.SourceLimitation(agent); reason != "" {
-			return opts, fmt.Errorf("%s: %s", agent, reason)
-		}
-		cursorIDE = cursorIDE || strings.EqualFold(agent, "cursor")
-		cursorSDK = cursorSDK || strings.EqualFold(agent, "cursor-agent")
-	}
-	if cursorIDE && cursorSDK && ingest.CursorCSVConfigured() {
-		return opts, fmt.Errorf("the Cursor CSV export and SDK results may contain the same usage without shared request IDs; select --agent cursor or --agent cursor-agent separately")
+	if err := checkAgents(agents); err != nil {
+		return opts, err
 	}
 	opts.filter = report.Filter{
 		From: *since, To: *until,
@@ -194,6 +183,24 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 		opts.dimensions = []report.Dimension{report.DimModel}
 	}
 	return opts, nil
+}
+
+func checkAgents(agents []string) error {
+	var cursorIDE, cursorSDK bool
+	for _, agent := range agents {
+		if !ingest.KnownAgent(agent) {
+			return fmt.Errorf("unknown agent %q; use `dagda agents` to list supported identifiers", agent)
+		}
+		if reason := ingest.SourceLimitation(agent); reason != "" {
+			return fmt.Errorf("%s: %s", agent, reason)
+		}
+		cursorIDE = cursorIDE || strings.EqualFold(agent, "cursor")
+		cursorSDK = cursorSDK || strings.EqualFold(agent, "cursor-agent")
+	}
+	if cursorIDE && cursorSDK && ingest.CursorCSVConfigured() {
+		return fmt.Errorf("the Cursor CSV export and SDK results may contain the same usage without shared request IDs; select --agent cursor or --agent cursor-agent separately")
+	}
+	return nil
 }
 
 // systemZone is the zone the process started in, before any --timezone

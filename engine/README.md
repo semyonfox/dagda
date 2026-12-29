@@ -350,8 +350,9 @@ disjoint buckets. Saved SDK results remain available through
 
 The IDE database and SDK stores never hold the same run, so they combine in one
 report. The dashboard CSV does bill SDK runs, so while `DAGDA_CURSOR_CSV` is set
-the SDK source needs `--agent cursor-agent` and the CLI rejects selecting both
-`cursor` and `cursor-agent`. Neither importer fetches account data automatically.
+the SDK source needs `--agent cursor-agent` and reports and exports both reject
+selecting `cursor` and `cursor-agent` together. Neither importer fetches account
+data automatically.
 
 ## Plan costs
 
