@@ -3,6 +3,8 @@
 1	.github/workflows/ci.yml
 1	.github/workflows/release.yml
 4	Makefile
+2	docs/landing/page.js
+1	docs/landing/sample.js
 1	engine/.gitattributes
 1	engine/cmd/dagda/main.go
 8	engine/cmd/pricing-sync/backfill.go

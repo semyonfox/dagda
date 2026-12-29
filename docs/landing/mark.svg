@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="#1b1d24">
+  <style>@media (prefers-color-scheme: dark) { svg { fill:#faf8f3 } .cut { stroke:#14161c } }</style>
+  <path d="M7 17h34c-3 6 6 10 0 19l-4 4 2 4H33l-2-2q-7 2-14 0l-2 2H9l2-4-4-4c-6-9 3-13 0-19Z"/>
+  <rect x="3" y="12" width="42" height="4" rx="2"/>
+  <path fill="#dc9511" d="M12 10c6-1-2-7 7-9-5 5 3 8-7 9M22 10c6-1-2-7 7-9-5 5 3 8-7 9M32 10c6-1-2-7 7-9-5 5 3 8-7 9"/>
+  <path class="cut" d="m16 24 6 5-6 5m9-1h7" fill="none" stroke="#faf8f3" stroke-width="3.5"/>
+</svg>
