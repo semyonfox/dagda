@@ -19,17 +19,16 @@ func TestMultiLineCellAlignment(t *testing.T) {
 	var buf bytes.Buffer
 	tbl.render(&buf)
 	lines := strings.Split(strings.TrimRight(buf.String(), "\n"), "\n")
-	for i, l := range lines {
-		t.Logf("%d: %q", i, l)
+	if len(lines) != 6 {
+		t.Fatalf("want three model lines between the rules, got:\n%s", buf.String())
 	}
 	base := strings.Index(lines[2], "- aaa")
-	for _, want := range []string{"- bbbbb", "- cc"} {
-		for _, l := range lines[3:] {
-			if strings.Contains(l, want) {
-				if got := strings.Index(l, want); got != base {
-					t.Errorf("%q at col %d, want %d", want, got, base)
-				}
-			}
+	if base < 0 {
+		t.Fatalf("missing first model in %q", lines[2])
+	}
+	for i, want := range []string{"- bbbbb", "- cc"} {
+		if got := strings.Index(lines[3+i], want); got != base {
+			t.Errorf("%q at col %d, want %d in %q", want, got, base, lines[3+i])
 		}
 	}
 }
@@ -47,7 +46,11 @@ func TestBlankStyledCellKeepsWidth(t *testing.T) {
 	var buf bytes.Buffer
 	tbl.render(&buf)
 	lines := strings.Split(strings.TrimRight(buf.String(), "\n"), "\n")
-	if a, b := strings.Index(lines[2], "here"), strings.Index(lines[3], "here"); a != b {
+	if len(lines) != 5 {
+		t.Fatalf("want two data rows between the rules, got:\n%s", buf.String())
+	}
+	a, b := strings.Index(lines[2], "here"), strings.Index(lines[3], "here")
+	if a < 0 || b < 0 || a != b {
 		t.Errorf("column C at %d with a filled cell, %d with a blank one:\n%q\n%q", a, b, lines[2], lines[3])
 	}
 }
