@@ -4,8 +4,8 @@ Start with the [project README](../README.md) for installation and a short
 description of the local CLI. The [CLI reference](../engine/README.md) covers
 everyday reports, filters, cache behavior, pricing and provider setup.
 
-Open [the sample report](landing/index.html) locally to explore a simulated week
-by agent and model. Keep the files in `landing/` together.
+Open [the project page](landing/index.html) locally to see the main reports run on
+made-up logs. Keep the files in `landing/` together.
 
 The [provider inventory](provider-inventory.md) lists the 58 audited adapters,
 their identifiers and their source limits. `dagda agents` shows the catalog on a
