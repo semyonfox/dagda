@@ -146,7 +146,7 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 		if showModels {
 			cells = append(cells, plain(""))
 		}
-		cells = append(cells, numbers(th, tot.Usage, tot.Cost, fmtNum, th.strong)...)
+		cells = appendNumbers(cells, th, tot.Usage, tot.Cost, fmtNum, th.strong)
 		markUnpriced(th, cells, tot)
 		t.addRuled(cells...)
 	}
@@ -156,7 +156,7 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 }
 
 func emitGroup(t *table, th theme, b report.Bucket, topLabel string, depth, nDims int, showModels, showTitles, showDates bool, fmtNum func(int64) string, spaced bool) {
-	cells := make([]cell, 0, nDims+9)
+	cells := make([]cell, 0, len(t.cols))
 
 	if depth == 0 {
 		cells = append(cells, styled(topLabel, th.strong))
@@ -202,7 +202,7 @@ func emitGroup(t *table, th theme, b report.Bucket, topLabel string, depth, nDim
 	if depth == 0 {
 		costStyle = func(s string) string { return th.strong(th.money(s)) }
 	}
-	cells = append(cells, numbers(th, b.Usage, b.Cost, fmtNum, costStyle)...)
+	cells = appendNumbers(cells, th, b.Usage, b.Cost, fmtNum, costStyle)
 	markUnpriced(th, cells, b)
 	if spaced {
 		t.addGroup(cells...)
@@ -238,12 +238,12 @@ func markUnpriced(th theme, cells []cell, b report.Bucket) {
 	}
 }
 
-func numbers(th theme, u model.Usage, cost float64, fmtNum func(int64) string, costStyle func(string) string) []cell {
-	cells := []cell{
+func appendNumbers(cells []cell, th theme, u model.Usage, cost float64, fmtNum func(int64) string, costStyle func(string) string) []cell {
+	cells = append(cells,
 		num(th, u.Input, fmtNum), num(th, u.Output, fmtNum),
 		num(th, u.CacheWrite, fmtNum), num(th, u.CacheRead, fmtNum),
 		num(th, u.Total(), fmtNum),
-	}
+	)
 	if th.hideCost {
 		return cells
 	}
