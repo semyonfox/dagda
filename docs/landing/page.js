@@ -1,46 +1,3 @@
-const total = document.querySelector(".total");
-const when = document.querySelector(".when");
-const worth = document.querySelector(".worth");
-const whole = [total, when, worth].map((line) => line.textContent);
-
-for (const group of document.querySelectorAll(".pot [role=slider]")) {
-  const marks = [...group.querySelectorAll("path")];
-  const clear = () => {
-    for (const mark of marks) mark.classList.remove("on");
-    [total, when, worth].forEach((line, i) => { line.textContent = whole[i]; });
-  };
-  const show = (index) => {
-    clear();
-    const { n, at } = marks[index].dataset;
-    marks[index].classList.add("on");
-    group.setAttribute("aria-valuenow", index);
-    group.setAttribute("aria-valuetext", `${n} tokens ${at}`);
-    total.textContent = n;
-    when.textContent = "tokens";
-    worth.textContent = at;
-  };
-  const point = (event) => {
-    const box = group.querySelector(".hit").getBoundingClientRect();
-    const first = marks[0].getBoundingClientRect();
-    const last = marks.at(-1).getBoundingClientRect();
-    const start = first.x + first.width / 2;
-    const step = (last.x + last.width / 2 - start) / (marks.length - 1);
-    if (event.clientY >= box.top) show(Math.max(0, Math.min(marks.length - 1, Math.round((event.clientX - start) / step))));
-  };
-  group.addEventListener("pointermove", point);
-  group.addEventListener("pointerdown", point);
-  group.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") clear(); });
-  group.addEventListener("focus", () => { if (group.matches(":focus-visible")) show(Number(group.getAttribute("aria-valuenow"))); });
-  group.addEventListener("blur", clear);
-  group.addEventListener("keydown", (event) => {
-    const now = Number(group.getAttribute("aria-valuenow"));
-    const next = { ArrowRight: now + 1, ArrowUp: now + 1, ArrowLeft: now - 1, ArrowDown: now - 1, Home: 0, End: marks.length - 1 }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    show(Math.max(0, Math.min(marks.length - 1, next)));
-  });
-}
-
 const ask = document.querySelector(".ask");
 const list = ask.querySelector(".tabs");
 const tabs = [...list.children];
@@ -72,7 +29,7 @@ tabs.forEach((tab, i) => {
 ask.classList.add("live");
 pick(Math.max(0, panels.findIndex((panel) => `#${panel.id}` === location.hash)));
 
-const windows = [...document.querySelectorAll(".terminal pre")];
+const windows = [...document.querySelectorAll(".terminal pre, .command pre, .line")];
 const reach = () => {
   for (const pre of windows) {
     if (pre.scrollWidth > pre.clientWidth) pre.tabIndex = 0;
