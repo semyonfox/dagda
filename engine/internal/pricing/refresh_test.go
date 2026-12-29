@@ -1,13 +1,13 @@
 package pricing
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -122,12 +122,12 @@ func TestCachedDataFallback(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		t.Fatal(err)
 	}
-	bundled := []byte(`{"schema":2,"updated":"2026-09-01","models":{"x":{"rates":[{"from":"2026-09-01","in":1,"out":2}]}}}`)
-	for _, bad := range []string{`{`, `{"schema":99}`, `{"schema":2,"updated":"2026-08-01","models":{"x":{"rates":[{"from":"2026-08-01","in":1,"out":2}]}}}`, `{"schema":2,"updated":"2026-09-02","models":{"x":null}}`} {
+	bundled := `{"schema":2,"updated":"2026-09-01","models":{"x":{"rates":[{"from":"2026-09-01","in":1,"out":2}]}}}`
+	for _, bad := range []string{`{`, `{"schema":99}`, `{"schema":2,"updated":"2026-08-01","models":{"x":{"rates":[{"from":"2026-08-01","in":1,"out":2}]}}}`, `{"schema":2,"updated":"2026-09-02","models":{"x":null}}`, `{"schema":2,"updated":"2026-09-02","models":{"x":{"rates":[{"from":"2026-09-02","in":2`} {
 		if err := os.WriteFile(path, []byte(bad), 0600); err != nil {
 			t.Fatal(err)
 		}
-		if f, err := datasetAt(bundled, path); err != nil || f.Updated.String() != "2026-09-01" {
+		if d, err := currentDataset(bundled, path); err != nil || d.updated.String() != "2026-09-01" {
 			t.Fatalf("accepted invalid or older cache: %s", bad)
 		}
 	}
@@ -135,8 +135,25 @@ func TestCachedDataFallback(t *testing.T) {
 	if err := os.WriteFile(path, newer, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if f, err := datasetAt(bundled, path); err != nil || f.Updated.String() != "2026-09-02" || f.Models["x"].Rates[0].In != 2 {
+	d, err := currentDataset(bundled, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, ok := d.model("x"); !ok || d.updated.String() != "2026-09-02" || m.Rates[0].In != 2 {
 		t.Fatal("newer cache ignored")
+	}
+	// same size and date, with a price change after a long common prefix
+	padded := strings.Repeat(" ", 70_000) + bundled
+	changed := strings.Replace(padded, `"out":2`, `"out":4`, 1)
+	if err := os.WriteFile(path, []byte(changed), 0600); err != nil {
+		t.Fatal(err)
+	}
+	d, err = currentDataset(padded, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, ok := d.model("x"); !ok || m.Rates[0].Out != 4 {
+		t.Fatal("missed a price change late in the cached file")
 	}
 	t.Setenv("DAGDA_OFFLINE", "1")
 	Refresh()
@@ -149,7 +166,7 @@ func TestRefreshCachesAndThrottles(t *testing.T) {
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		_, _ = w.Write(dataJSON)
+		_, _ = io.WriteString(w, dataJSON)
 	}))
 	defer server.Close()
 	path := filepath.Join(t.TempDir(), "prices.json")
@@ -171,7 +188,7 @@ func TestRefreshKeepsNewerDataAtRequestedPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write(dataJSON)
+		_, _ = io.WriteString(w, dataJSON)
 	}))
 	defer server.Close()
 
@@ -186,6 +203,23 @@ func TestRefreshKeepsNewerDataAtRequestedPath(t *testing.T) {
 }
 
 func TestRefreshRechecksAfterSixHoursWithETag(t *testing.T) {
+	date := Date{2099, 1, 1}
+	prices := fileFormat{
+		Schema:  SchemaVersion,
+		Updated: date,
+		Models: map[string]*Model{
+			"alpha": {Rates: []Rate{{From: date, In: 2}}},
+			"bravo": {Rates: []Rate{{From: date, In: 5}}},
+			"gamma": {Rates: []Rate{{From: date, In: 7}}},
+		},
+		ByProvider: map[string]*Model{"cloud" + providerSep + "bravo": {Rates: []Rate{{From: date, In: 9}}}},
+		Aliases:    map[string]string{"newest": "bravo"},
+	}
+	feed, err := json.MarshalIndent(prices, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	feed = append(feed, '\n')
 	var tags []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tags = append(tags, r.Header.Get("If-None-Match"))
@@ -194,7 +228,7 @@ func TestRefreshRechecksAfterSixHoursWithETag(t *testing.T) {
 			return
 		}
 		w.Header().Set("ETag", `"v1"`)
-		_, _ = w.Write(dataJSON)
+		_, _ = w.Write(feed)
 	}))
 	defer server.Close()
 	path := filepath.Join(t.TempDir(), "prices.json")
@@ -214,117 +248,61 @@ func TestRefreshRechecksAfterSixHoursWithETag(t *testing.T) {
 	if len(tags) != 2 || tags[0] != "" || tags[1] != `"v1"` {
 		t.Fatalf("requests sent If-None-Match %q, want an unconditional first check and one conditional recheck after 7h", tags)
 	}
-	raw, err := os.ReadFile(path)
-	if _, ok := parseDataset(raw); err != nil || !ok {
-		t.Fatalf("a 304 lost the cached prices: %v", err)
-	}
-}
-
-func TestDecodedDatasetFollowsTheDownloadedCopy(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "pricing.json")
-	want, err := datasetAt(dataJSON, path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for range 2 {
-		got, err := decodedDataset(dataJSON, path)
-		if err != nil || !reflect.DeepEqual(got, want) {
-			t.Fatalf("decoded dataset differs from the bundled JSON: %v", err)
-		}
-	}
-
-	bundled := []byte(`{"schema":2,"updated":"2026-09-01","models":{"x":{"rates":[{"from":"2026-09-01","in":1,"out":2}]}}}`)
-	for i, in := range []float64{2, 3} {
-		newer := `{"schema":2,"updated":"2026-09-0` + strconv.Itoa(i+2) + `","models":{"x":{"rates":[{"from":"2026-09-01","in":` + strconv.FormatFloat(in, 'f', -1, 64) + `,"out":2}]}}}`
-		if err := os.WriteFile(path, []byte(newer), 0600); err != nil {
+	check := func(first, last float64) {
+		t.Helper()
+		d, err := currentDataset(dataJSON, path)
+		if err != nil {
 			t.Fatal(err)
 		}
-		for range 2 {
-			if f, err := decodedDataset(bundled, path); err != nil || f.Models["x"].Rates[0].In != in {
-				t.Fatalf("download %d: got %+v, %v", i, f.Models["x"], err)
+		table := d.table()
+		for id, want := range map[string]float64{"alpha": first, "bravo": 5, "gamma": last} {
+			rate, _, ok := table.Lookup(id, "", time.Date(2099, 1, 2, 12, 0, 0, 0, time.UTC))
+			if !ok || rate.In != want {
+				t.Fatalf("%s input price %g (found %v), want %g", id, rate.In, ok, want)
 			}
 		}
 	}
-	if err := os.WriteFile(strings.TrimSuffix(path, ".json")+".table.bin", []byte("not bin"), 0600); err != nil {
+	check(2, 7)
+	// same file length and date, but the keys are no longer in order
+	reordered := strings.NewReplacer(`"alpha":`, `"gamma":`, `"gamma":`, `"alpha":`).Replace(string(feed))
+	if err := os.WriteFile(path, []byte(reordered), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if f, err := decodedDataset(bundled, path); err != nil || f.Models["x"].Rates[0].In != 3 {
-		t.Fatalf("corrupt cache: got %+v, %v", f.Models["x"], err)
-	}
+	check(7, 2)
 }
 
-func TestPricingCodecRoundTripsEveryField(t *testing.T) {
-	var fill func(v reflect.Value, n *int)
-	fill = func(v reflect.Value, n *int) {
-		*n++
-		switch v.Kind() {
-		case reflect.Bool:
-			v.SetBool(true)
-		case reflect.Int, reflect.Int64:
-			v.SetInt(int64(*n))
-		case reflect.Float64:
-			v.SetFloat(float64(*n) + 0.25)
-		case reflect.String:
-			v.SetString("val-" + strconv.Itoa(*n))
-		case reflect.Ptr:
-			p := reflect.New(v.Type().Elem())
-			fill(p.Elem(), n)
-			v.Set(p)
-		case reflect.Slice:
-			s := reflect.MakeSlice(v.Type(), 2, 2)
-			for i := range 2 {
-				fill(s.Index(i), n)
-			}
-			v.Set(s)
-		case reflect.Map:
-			m := reflect.MakeMap(v.Type())
-			for range 2 {
-				k := reflect.New(v.Type().Key()).Elem()
-				fill(k, n)
-				val := reflect.New(v.Type().Elem()).Elem()
-				fill(val, n)
-				m.SetMapIndex(k, val)
-			}
-			v.Set(m)
-		case reflect.Struct:
-			for i := range v.NumField() {
-				fill(v.Field(i), n)
-			}
-		default:
-			t.Fatalf("unsupported kind in pricing codec test: %s", v.Kind())
-		}
-	}
-
-	var want fileFormat
-	n := 0
-	fill(reflect.ValueOf(&want).Elem(), &n)
-
-	raw := encodeDecodedRecord("test-key", want)
-	got, ok := decodeDecodedRecord(raw, "test-key")
+// the index is read by hand, so encoding/json has to agree about all of it
+func TestIndexedDatasetMatchesTheWholeFile(t *testing.T) {
+	want, ok := parseDataset([]byte(dataJSON))
 	if !ok {
-		t.Fatal("decodeDecodedRecord failed on valid payload")
+		t.Fatal("bundled dataset is invalid")
 	}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("round-trip mismatch:\ngot:  %+v\nwant: %+v", got, want)
+	if len(want.Models) < 100 {
+		t.Fatalf("dataset has only %d models, expected the full table", len(want.Models))
 	}
-	if _, ok := decodeDecodedRecord(raw, "wrong-key"); ok {
-		t.Fatal("mismatched key must be rejected")
-	}
-	if _, ok := decodeDecodedRecord(raw[:len(raw)-1], "test-key"); ok {
-		t.Fatal("truncated payload must be rejected")
-	}
-
-	entries, err := os.ReadDir(".")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, entry := range entries {
-		name := entry.Name()
-		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
-			continue
+	// a different but equivalent file takes the downloaded index path
+	for _, raw := range []string{dataJSON, dataJSON + "\n"} {
+		tbl := bundledTable(t, raw)
+		if tbl.Updated != want.Updated || !reflect.DeepEqual(tbl.Schedules, want.Schedules) {
+			t.Fatal("dates or schedules differ")
 		}
-		if _, err := sourceFiles.ReadFile(name); err != nil {
-			t.Fatalf("pricing source file %s is missing from //go:embed sourceFiles in load.go", name)
+		for from, to := range want.Aliases {
+			if got, ok := tbl.alias(from); !ok || got != to {
+				t.Fatalf("alias %q = %q, want %q", from, got, to)
+			}
+		}
+		for id, m := range want.Models {
+			sortRates(m)
+			if got, ok := tbl.model(id); !ok || !reflect.DeepEqual(got, m) {
+				t.Fatalf("%q = %+v, want %+v", id, got, m)
+			}
+		}
+		for key, m := range want.ByProvider {
+			sortRates(m)
+			provider, id, _ := strings.Cut(key, providerSep)
+			if got, ok := tbl.byProvider(provider, id); !ok || !reflect.DeepEqual(got, m) {
+				t.Fatalf("%q = %+v, want %+v", key, got, m)
+			}
 		}
 	}
 }
@@ -335,7 +313,7 @@ func BenchmarkRefreshNotModified(b *testing.B) {
 	}))
 	defer server.Close()
 	path := filepath.Join(b.TempDir(), "prices.json")
-	if err := os.WriteFile(path, dataJSON, 0600); err != nil {
+	if err := os.WriteFile(path, []byte(dataJSON), 0600); err != nil {
 		b.Fatal(err)
 	}
 	b.ReportAllocs()
@@ -347,7 +325,7 @@ func BenchmarkRefreshNotModified(b *testing.B) {
 
 func BenchmarkRefreshDownload(b *testing.B) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write(dataJSON)
+		_, _ = io.WriteString(w, dataJSON)
 	}))
 	defer server.Close()
 	dir := b.TempDir()

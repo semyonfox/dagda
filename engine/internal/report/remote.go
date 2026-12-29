@@ -83,19 +83,28 @@ func configValue(config, section, key string) string {
 // AttachRemotes records each call's project origin on the call, for an
 // export: the other machine has no checkout at this path but may have one of
 // the same repository somewhere else
-func AttachRemotes(turns []model.Turn, lineage model.ProjectLineage) {
+func AttachRemotes(turns []*model.Record, lineage model.ProjectLineage) {
 	catalog := newProjectCatalog(turns, lineage)
 	remotes := map[string]string{}
+	var previous, updated *model.Attributes
 	for i := range turns {
 		if turns[i].ProjectRemote != "" {
 			continue
 		}
-		key := catalog.ref(turns[i]).key
+		key := catalog.at(i).key
 		remote, ok := remotes[key]
 		if !ok {
 			remote = originRemote(key)
 			remotes[key] = remote
 		}
-		turns[i].ProjectRemote = remote
+		if remote == "" {
+			continue
+		}
+		if previous != turns[i].Attributes || updated.ProjectRemote != remote {
+			previous = turns[i].Attributes
+			updated = new(*previous)
+			updated.ProjectRemote = remote
+		}
+		turns[i].Attributes = updated
 	}
 }

@@ -21,6 +21,23 @@ func DateOf(t time.Time) Date {
 	return Date{Y: y, M: int(m), D: d}
 }
 
+// LocalDay returns t's local date and a run of Unix seconds around t with the
+// same date, so calls close together needn't each work it out. It ends early
+// if the clocks change that day.
+func LocalDay(t time.Time) (day Date, from, until int64) {
+	t = t.Local()
+	from = t.Unix() - int64(t.Hour()*3600+t.Minute()*60+t.Second())
+	until = from + 86400
+	start, end := t.ZoneBounds()
+	if !start.IsZero() {
+		from = max(from, start.Unix())
+	}
+	if !end.IsZero() {
+		until = min(until, end.Unix())
+	}
+	return DateOf(t), from, until
+}
+
 func parseDateFast(b []byte) (Date, bool) {
 	if len(b) != 10 || b[4] != '-' || b[7] != '-' {
 		return Date{}, false

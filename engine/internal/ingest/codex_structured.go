@@ -3,83 +3,92 @@ package ingest
 import (
 	"cmp"
 	"encoding/json"
+	"slices"
+	"strings"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
 func identityKey(kind string, parts ...string) string {
+	if !slices.ContainsFunc(parts, needsEscape) {
+		if len(parts) == 2 {
+			return kind + `|["` + parts[0] + `","` + parts[1] + `"]`
+		}
+		return kind + `|["` + strings.Join(parts, `","`) + `"]`
+	}
 	b, _ := json.Marshal(parts) // strings are always JSON-encodable
 	return kind + "|" + string(b)
 }
 
+func needsEscape(s string) bool {
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c < 0x20 || c >= 0x7f || c == '"' || c == '\\' || c == '<' || c == '>' || c == '&' {
+			return true
+		}
+	}
+	return false
+}
+
 // ADR-0002
-func codexStructured(records []codexRecord) ([]codexRecord, []model.Turn) {
-	var ownID, modelID, provider, project, branch, activeTurn string
-	var subagent bool
-	segment := 0
-	segments := make([]int, len(records))
-	covered := map[int]bool{}
-	var exact []model.Turn
-	for i, r := range records {
-		p := r.Payload
-		if r.Type == "session_meta" && ownID == "" {
-			ownID = cmp.Or(p.ID, p.SessionID)
-			modelID, provider, project = p.Model, p.ModelProvider, p.CWD
-			if p.Git != nil {
-				branch = gitBranch(p.Git.Branch)
-			}
-			subagent = p.ThreadSource == "subagent"
-		}
-		if r.Type == "turn_context" || (r.Type == "event_msg" && (p.Type == "task_started" || p.Type == "turn_started")) {
-			if p.TurnID == "" || p.TurnID != activeTurn {
-				segment++
-			}
-			activeTurn = p.TurnID
-			if p.Model != "" {
-				modelID = p.Model
-			}
-			if p.CWD != "" {
-				project = p.CWD
-			}
-		}
-		segments[i] = segment
-		if r.Type != "token_usage_record" || p.Usage == nil || p.ThreadID == "" || p.ResponseID == "" {
-			continue
-		}
-		ts := parseTime(r.Timestamp)
-		if ts.IsZero() {
-			continue
-		}
-		u, ok := structuredCodexUsage(*p.Usage)
-		if !ok {
-			continue
-		}
-		// response ownership survives copying into a fork. only the original rollout supplies its clock and model
-		if p.ThreadID != ownID {
-			covered[segment] = true
-			continue
-		}
-		if activeTurn != "" && p.TurnID != "" && activeTurn != p.TurnID {
-			// Inconsistent context cannot safely replace a legacy turn's usage.
-			continue
-		}
-		covered[segment] = true
-		exact = append(exact, model.Turn{
-			Key:       identityKey("codex-response", p.ThreadID, p.ResponseID),
-			SessionID: ownID, Agent: model.AgentCodex, Timestamp: ts,
-			Model: modelID, Provider: provider, Project: project, Branch: branch, CommandDir: r.commandDir,
-			Usage: u, Subagent: subagent, ServiceTier: r.tier,
-		})
+// exact responses can be kept as we go. Only legacy counts need to wait
+// until the end of their turn, as a later response can still replace them
+type codexResponses struct {
+	space                      *turnSpace
+	exact                      []model.Record
+	model, project, active     string
+	start                      int
+	observed, covered, missing bool
+}
+
+func (c *codexResponses) begin(records []codexSnapshot, id, modelID, cwd string) {
+	if id == "" || id != c.active {
+		c.end(records)
+		c.start = len(records)
+		c.covered, c.observed = false, false
 	}
-	var legacy []codexRecord
-	for i, r := range records {
-		if covered[segments[i]] && r.Type == "event_msg" && r.Payload.Type == "token_count" {
-			r.covered = true
-		}
-		legacy = append(legacy, r)
+	c.active = id
+	c.model, c.project = cmp.Or(modelID, c.model), cmp.Or(cwd, c.project)
+}
+
+func (c *codexResponses) end(records []codexSnapshot) {
+	if !c.covered {
+		c.missing = c.missing || c.observed
+		return
 	}
-	backfillModels(exact)
-	return legacy, exact
+	for i := c.start; i < len(records); i++ {
+		records[i].covered = true
+	}
+}
+
+func (c *codexResponses) accept(r *codexRecord, session codexSession, dir, tier string) {
+	p := &r.Payload
+	if p.Usage == nil || p.ThreadID == "" || p.ResponseID == "" || r.Timestamp.IsZero() {
+		return
+	}
+	usage, ok := structuredCodexUsage(*p.Usage)
+	if !ok {
+		return
+	}
+	// a response copied into a fork belongs to its original rollout
+	if p.ThreadID != session.id {
+		c.covered = true
+		return
+	}
+	if c.active != "" && p.TurnID != "" && c.active != p.TurnID {
+		return
+	}
+	c.covered = true
+	if c.space == nil {
+		c.space = newTurnSpace()
+		c.exact = c.space.free
+	}
+	c.exact = model.AppendRecord(c.exact, model.Turn{
+		Key:       identityKey("codex-response", p.ThreadID, p.ResponseID),
+		SessionID: session.id, Agent: model.AgentCodex, Timestamp: r.Timestamp.Time,
+		Model: c.model, Provider: session.provider, Project: c.project, Branch: session.branch,
+		CommandDir: dir, Usage: usage, Subagent: session.subagent, ServiceTier: tier,
+	})
 }
 
 func structuredCodexUsage(u codexUsage) (model.Usage, bool) {

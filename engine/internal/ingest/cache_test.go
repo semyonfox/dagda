@@ -3,7 +3,6 @@ package ingest
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -119,6 +118,30 @@ func TestRunCachedInvalidatesAppendAddDeleteAndWAL(t *testing.T) {
 	}
 	if scanner.calls != 4 {
 		t.Fatalf("scanner calls = %d, want four cold parses", scanner.calls)
+	}
+}
+
+func TestRunCachedTracksSQLiteWALAtCustomPath(t *testing.T) {
+	path, cache := filepath.Join(t.TempDir(), "history"), t.TempDir()
+	db := openKiloFixture(t, path, true, false)
+	if _, err := db.Exec(`PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0`); err != nil {
+		t.Fatal(err)
+	}
+	sources := []Scanner{&OpenCode{dbPath: path}, &Kilo{dbPaths: []string{path}}}
+	for _, step := range []struct {
+		id   string
+		want int64
+	}{{"one", 3}, {"two", 6}} {
+		insertKiloCurrent(t, db, step.id, "ses_main", "assistant", 1788256800000, `{"model":{"id":"m"},"tokens":{"output":3}}`)
+		for _, s := range sources {
+			result, err := RunCached(t.Context(), []Scanner{s}, cache)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := totalOut(result.Turns); got != step.want || len(result.Errors) > 0 {
+				t.Errorf("%s after %s: output %d, want %d, errors %v", s.Agent(), step.id, got, step.want, result.Errors)
+			}
+		}
 	}
 }
 
@@ -249,7 +272,7 @@ func TestRunCachedSanitizesEndpointWithoutChangingBillingLabel(t *testing.T) {
 	if cold.Turns[0].Endpoint != "https://chatgpt.com" || !reflect.DeepEqual(cold.Turns, warm.Turns) || warm.CacheHits != 1 {
 		t.Fatalf("cold=%+v warm=%+v", cold, warm)
 	}
-	if cost.Of(cold.Turns[0], &pricing.Table{}).Billing != cost.BillingSubscription ||
+	if cost.Of(cold.Turns[0].Turn(), &pricing.Table{}).Billing != cost.BillingSubscription ||
 		cost.Of(turn, &pricing.Table{}).Billing != cost.BillingSubscription {
 		t.Fatal("endpoint sanitization changed billing classification")
 	}
@@ -289,268 +312,189 @@ func TestRunCachedScannerErrorBypassesPersistenceAndPreservesWarning(t *testing.
 	}
 }
 
-func TestCachedParsedFileWarmHitAndAppendInvalidation(t *testing.T) {
-	root, cacheDir := t.TempDir(), t.TempDir()
-	path := filepath.Join(root, "rollout.jsonl")
-	writeFile(t, path, "one")
-	ctx := withFileCache(context.Background(), cacheDir, "test-namespace", model.AgentCodex)
-	parses := 0
-	parse := func() []model.Turn {
-		parses++
-		return []model.Turn{cacheTestTurn("one", int64(parses))}
+func TestCacheNoticesAReplacementWithTheSameSizeAndDate(t *testing.T) {
+	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
+		t.Skip("requires a file number in the log stamp")
 	}
-	first := cachedParsedFile(ctx, path, "parser-v1", parse)
-	second := cachedParsedFile(ctx, path, "parser-v1", parse)
-	if parses != 1 || !reflect.DeepEqual(first, second) {
-		t.Fatalf("parses=%d first=%+v second=%+v", parses, first, second)
+	root, cache := t.TempDir(), t.TempDir()
+	path := filepath.Join(root, "p", "history.jsonl")
+	at := time.Unix(1791500000, 0)
+	for _, output := range []int64{12, 34} {
+		writeFile(t, path+".new", claudeLine("a", "r", "claude-opus-4-6", "2026-10-09T12:00:00Z", 100, output, 0, 0))
+		if err := os.Chtimes(path+".new", at, at); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Rename(path+".new", path); err != nil {
+			t.Fatal(err)
+		}
+		res, err := RunCached(context.Background(), []Scanner{&Claude{roots: []string{root}}}, cache)
+		if err != nil || len(res.Turns) != 1 {
+			t.Fatalf("result %v error %v", res, err)
+		}
+		if got := res.Turns[0].Usage.Output; got != output {
+			t.Fatalf("got %d after replacing the log, want %d", got, output)
+		}
 	}
+}
+
+func TestClaudeRechecksThePrefixOfAGrowingLog(t *testing.T) {
+	root, cache := t.TempDir(), t.TempDir()
+	f, err := os.Create(filepath.Join(root, "live.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	write := func(s string) {
+		t.Helper()
+		if _, err := f.WriteString(s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	call := func(id string, output int64) string {
+		return claudeLine(id, "r"+id, "model", "2026-09-01T10:00:00Z", 1, output, 0, 0) + "\n"
+	}
+	check := func(output int64, dir string) {
+		t.Helper()
+		res, err := RunCached(context.Background(), []Scanner{&Claude{roots: []string{root}}}, cache)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(res.Errors) != 0 || len(res.Turns) == 0 {
+			t.Fatalf("got %d calls and errors %v", len(res.Turns), res.Errors)
+		}
+		got, first := totalOut(res.Turns), res.Turns[0].CommandDir
+		if got != output || first != dir {
+			t.Fatalf("got %d output and first directory %q, want %d and %q", got, first, output, dir)
+		}
+	}
+
+	write(call("a", 2))
+	// cross the threshold for reusing a complete transcript prefix
+	line := `{"type":"user","text":"` + strings.Repeat("x", 64<<10) + `"}` + "\n"
+	for range 128 {
+		write(line)
+	}
+	check(2, "")
+	write(call("b", 3))
+	check(5, "")
+	// a later tool block can supply a directory for the original call
+	write(strings.Replace(call("a", 2), `"usage":`, `"content":[{"type":"tool_use","name":"Bash","input":{"command":"cd /work/site && make"}}],"usage":`, 1))
+	check(5, "/work/site")
+	if _, err := f.WriteAt([]byte(call("a", 7)), 0); err != nil {
+		t.Fatal(err)
+	}
+	next := call("c", 4)
+	write(next[:40])
+	check(10, "/work/site")
+	write(next[40:])
+	check(14, "/work/site")
+	check(14, "/work/site")
+}
+
+func TestCodexReconcilesAChangingRolloutAcrossCachedReads(t *testing.T) {
+	root, cache := t.TempDir(), t.TempDir()
+	path := filepath.Join(root, "sessions", "rollout-long.jsonl")
+	writeFile(t, path, codexMeta("s", "", "user", "gpt-5.4"), codexContextWithID("one", "gpt-5.4"))
 	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, _ = f.WriteString("two")
-	_ = f.Close()
-	third := cachedParsedFile(ctx, path, "parser-v1", parse)
-	if parses != 2 || third[0].Usage.Output != 2 {
-		t.Fatalf("parses=%d third=%+v", parses, third)
-	}
-}
-
-func TestRunCachedIgnoresSQLiteSHMButBypassesNestedSymlink(t *testing.T) {
-	root, cacheDir := t.TempDir(), t.TempDir()
-	db := filepath.Join(root, "history.db")
-	writeFile(t, db, "db")
-	scanner := &cacheTestScanner{agent: "cache-test", inputs: []string{root}, turns: []model.Turn{cacheTestTurn("one", 1)}}
-	if _, err := RunCached(context.Background(), []Scanner{scanner}, cacheDir); err != nil {
-		t.Fatal(err)
-	}
-	writeFile(t, db+"-shm", "reader bookkeeping")
-	if result, err := RunCached(context.Background(), []Scanner{scanner}, cacheDir); err != nil || result.CacheHits != 1 {
-		t.Fatalf("SHM result=%+v err=%v", result, err)
-	}
-
-	target := filepath.Join(t.TempDir(), "target.jsonl")
-	writeFile(t, target, "target")
-	link := filepath.Join(root, "nested.jsonl")
-	if err := os.Symlink(target, link); err != nil {
-		t.Skipf("symlink unavailable: %v", err)
-	}
-	for range 2 {
-		result, err := RunCached(context.Background(), []Scanner{scanner}, cacheDir)
-		if err != nil || result.CacheHits != 0 || result.CacheMisses != 1 {
-			t.Fatalf("nested symlink result=%+v err=%v", result, err)
-		}
-	}
-}
-
-type fileCacheTestScanner struct {
-	root   string
-	parses int
-}
-
-func (s *fileCacheTestScanner) Agent() model.Agent    { return "cache-test" }
-func (s *fileCacheTestScanner) Roots() []string       { return []string{s.root} }
-func (s *fileCacheTestScanner) cacheInputs() []string { return []string{s.root} }
-func (s *fileCacheTestScanner) Scan(ctx context.Context, emit func(model.Turn)) error {
-	entries, err := os.ReadDir(s.root)
-	if err != nil {
-		return err
-	}
-	for _, entry := range entries {
-		path := filepath.Join(s.root, entry.Name())
-		for _, turn := range cachedParsedFile(ctx, path, "test-v1", func() []model.Turn {
-			s.parses++
-			raw, _ := os.ReadFile(path)
-			return []model.Turn{cacheTestTurn(entry.Name(), int64(len(raw)))}
-		}) {
-			emit(turn)
-		}
-	}
-	return nil
-}
-
-// offloaded rollouts are symlinked per file, which rules out the provider
-// snapshot but must still hit the per-file cache and follow target changes
-func TestRunCachedNestedSymlinkKeepsFileCache(t *testing.T) {
-	root, cacheDir := t.TempDir(), t.TempDir()
-	target := filepath.Join(t.TempDir(), "rollout.jsonl")
-	writeFile(t, target, "one")
-	if err := os.Symlink(target, filepath.Join(root, "rollout.jsonl")); err != nil {
-		t.Skipf("symlink unavailable: %v", err)
-	}
-	scanner := &fileCacheTestScanner{root: root}
-	output := func() int64 {
+	defer f.Close()
+	write := func(line string) {
 		t.Helper()
-		result, err := RunCached(context.Background(), []Scanner{scanner}, cacheDir)
-		if err != nil || result.CacheHits != 0 || len(result.Turns) != 1 {
-			t.Fatalf("result=%+v err=%v", result, err)
-		}
-		return result.Turns[0].Usage.Output
-	}
-	if cold, warm := output(), output(); cold != 4 || warm != 4 || scanner.parses != 1 {
-		t.Fatalf("cold=%d warm=%d parses=%d", cold, warm, scanner.parses)
-	}
-	writeFile(t, target, "one", "two")
-	if got := output(); got != 8 || scanner.parses != 2 {
-		t.Fatalf("retarget output=%d parses=%d", got, scanner.parses)
-	}
-}
-
-func TestRunCachedRootSymlinkTracksResolvedTarget(t *testing.T) {
-	target, cacheDir := t.TempDir(), t.TempDir()
-	writeFile(t, filepath.Join(target, "source"), "one")
-	parent := t.TempDir()
-	link := filepath.Join(parent, "linked-root")
-	if err := os.Symlink(target, link); err != nil {
-		t.Skipf("symlink unavailable: %v", err)
-	}
-	scanner := &cacheTestScanner{agent: "cache-test", inputs: []string{link}, turns: []model.Turn{cacheTestTurn("one", 1)}}
-	if _, err := RunCached(context.Background(), []Scanner{scanner}, cacheDir); err != nil {
-		t.Fatal(err)
-	}
-	if result, err := RunCached(context.Background(), []Scanner{scanner}, cacheDir); err != nil || result.CacheHits != 1 {
-		t.Fatalf("warm result=%+v err=%v", result, err)
-	}
-	writeFile(t, filepath.Join(target, "source"), "changed-size")
-	if result, err := RunCached(context.Background(), []Scanner{scanner}, cacheDir); err != nil || result.CacheMisses != 1 {
-		t.Fatalf("retarget result=%+v err=%v", result, err)
-	}
-}
-
-func BenchmarkRunCachedWarm(b *testing.B) {
-	root, cacheDir := b.TempDir(), b.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "source"), []byte("one"), 0o600); err != nil {
-		b.Fatal(err)
-	}
-	scanner := &cacheTestScanner{agent: "cache-bench", inputs: []string{root}, turns: []model.Turn{cacheTestTurn("one", 1)}}
-	_, _ = RunCached(context.Background(), []Scanner{scanner}, cacheDir)
-	b.ResetTimer()
-	for range b.N {
-		_, _ = RunCached(context.Background(), []Scanner{scanner}, cacheDir)
-	}
-}
-
-func TestWriteScanCacheReplacesVersionOneJSON(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "providers", "claude-abc.gob")
-	legacy := filepath.Join(dir, "providers", "claude-abc.json")
-	writeFile(t, legacy, `{"version":1}`)
-	turns := []model.Turn{{Key: "k", Agent: model.AgentClaude, Usage: model.Usage{Input: 3, Output: 4}}}
-	if err := writeScanCache(path, "ns", "fp", turns); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(legacy); !os.IsNotExist(err) {
-		t.Fatalf("version 1 cache was left behind: %v", err)
-	}
-	got, ok := loadScanCache(path, "ns", "fp")
-	if !ok || len(got) != 1 || got[0].Usage.Total() != 7 {
-		t.Fatalf("round trip: %v %+v", ok, got)
-	}
-	if _, ok := loadScanCache(path, "ns", "other"); ok {
-		t.Fatal("a different fingerprint must miss")
-	}
-}
-
-// Sets every Turn field, so a field added to Turn but not to the cache codec
-// comes back zero and fails here instead of silently dropping from reports.
-func TestCacheCodecRoundTripsEveryTurnField(t *testing.T) {
-	var turn model.Turn
-	n := 0
-	fill(t, reflect.ValueOf(&turn).Elem(), &n)
-	shared := turn
-	shared.Key = "second"
-	record := scanCacheRecord{Version: scanCacheVersion, Namespace: "ns", Fingerprint: "fp", Turns: []model.Turn{turn, shared, {}}}
-	raw, err := encodeCacheRecord(record)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := decodeCacheRecord(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(got.Turns, record.Turns) || got.Namespace != "ns" || got.Fingerprint != "fp" || got.Version != scanCacheVersion {
-		t.Fatalf("round trip changed the record:\n got %+v\nwant %+v", got, record)
-	}
-	for n := range raw {
-		if _, err := decodeCacheRecord(raw[:n]); err == nil {
-			t.Fatalf("accepted a record cut to %d of %d bytes", n, len(raw))
+		if _, err := f.WriteString(line + "\n"); err != nil {
+			t.Fatal(err)
 		}
 	}
-}
-
-// fill gives every field a distinct value, so two fields swapped in the codec
-// also fail the comparison
-func fill(t *testing.T, v reflect.Value, n *int) {
-	t.Helper()
-	switch v.Kind() {
-	case reflect.Struct:
-		if v.Type() == reflect.TypeOf(time.Time{}) {
-			v.Set(reflect.ValueOf(time.Date(2026, 11, 28, 17, 0, 0, 123, time.FixedZone("", 3600))))
-			return
-		}
-		for i := range v.NumField() {
-			fill(t, v.Field(i), n)
-		}
-		return
-	case reflect.Pointer:
-		v.Set(reflect.New(v.Type().Elem()))
-		fill(t, v.Elem(), n)
-		return
+	const ts = "2026-09-01T10:00:00Z"
+	line := `{"type":"response_item","payload":{"type":"function_call_output","output":"` + strings.Repeat("x", 64<<10) + `"}}`
+	for range 128 {
+		write(line)
 	}
-	*n++
-	switch v.Kind() {
-	case reflect.String:
-		v.SetString(fmt.Sprintf("value-%d", *n))
-	case reflect.Int64:
-		v.SetInt(int64(*n))
-	case reflect.Bool:
-		v.SetBool(true)
-	case reflect.Float64:
-		v.SetFloat(float64(*n) + 0.5)
-	default:
-		t.Fatalf("fill does not handle %s; extend it and the cache codec", v.Type())
-	}
-}
-
-type panicTestScanner struct {
-	root  string
-	calls int
-}
-
-func (s *panicTestScanner) Agent() model.Agent    { return "cache-test" }
-func (s *panicTestScanner) Roots() []string       { return []string{s.root} }
-func (s *panicTestScanner) cacheInputs() []string { return []string{s.root} }
-func (s *panicTestScanner) Scan(ctx context.Context, emit func(model.Turn)) error {
-	s.calls++
-	paths := []string{filepath.Join(s.root, "bad"), filepath.Join(s.root, "good")}
-	return mapFiles(ctx, paths, func(path string) []model.Turn {
-		if filepath.Base(path) == "bad" {
-			panic("boom")
-		}
-		return []model.Turn{cacheTestTurn("good", 5)}
-	}, emit)
-}
-
-// a parser panic loses only its own file, is reported, and keeps the
-// incomplete result out of the cache
-func TestParserPanicIsReportedAndNotCached(t *testing.T) {
-	root, cacheDir := t.TempDir(), t.TempDir()
-	writeFile(t, filepath.Join(root, "bad"), "x")
-	writeFile(t, filepath.Join(root, "good"), "y")
-	scanner := &panicTestScanner{root: root}
-	for run := range 2 {
-		res, err := RunCached(context.Background(), []Scanner{scanner}, cacheDir)
+	check := func(want int64) {
+		t.Helper()
+		res, err := RunCached(t.Context(), []Scanner{newCodexAt(root)}, cache)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(res.Turns) != 1 || res.Turns[0].Usage.Output != 5 {
-			t.Fatalf("run %d turns = %+v, want only the good file's", run, res.Turns)
-		}
-		if len(res.Errors) != 1 || !strings.Contains(res.Errors[0].Error(), filepath.Join(root, "bad")+": parser panicked: boom") {
-			t.Fatalf("run %d errors = %v", run, res.Errors)
+		if got := totalOut(res.Turns); len(res.Errors) > 0 || got != want {
+			t.Fatalf("got %d output tokens, want %d, warnings %v", got, want, res.Errors)
 		}
 	}
-	if scanner.calls != 2 {
-		t.Fatalf("scanned %d times, want 2: the incomplete result must not be cached", scanner.calls)
+
+	write(codexTokens(ts, 1, 0, 2))
+	check(2)
+	write(codexTokens(ts, 1, 0, 3))
+	check(5)
+	write(codexTokens(ts, 1, 0, 3))
+	write(codexTokens(ts, 1, 0, 4))
+	check(9)
+
+	// the first per-response record replaces all earlier snapshots
+	// of this turn. Its coverage extends to subsequent snapshots too.
+	write(structuredLine("s", "one", "r1", ts, codexUsage{Output: 11}))
+	check(11)
+	write(codexTokens(ts, 1, 0, 8))
+	check(11)
+	write(structuredLine("s", "other", "r2", ts, codexUsage{Output: 50}))
+	write(structuredLine("s", "one", "r3", ts, codexUsage{Output: 5}))
+	check(16)
+	write(codexContextWithID("two", "gpt-5.4"))
+	write(codexTokens(ts, 1, 0, 11))
+	check(27)
+	write(structuredLine("s", "two", "r4", ts, codexUsage{Output: 7}))
+	check(23)
+}
+
+func TestLogCacheKeepsLatestRecordAndSurvivesTornWrite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "logs.gob")
+	put := func(log string, output int64) {
+		t.Helper()
+		c := openLogCache(path, "ns")
+		for name := range c.records {
+			if name != log {
+				c.load(name, "p", "s", nil)
+			}
+		}
+		c.store(cachedLog{path: log, parser: "p", stamp: "s"}, model.AppendRecord(nil, cacheTestTurn(log, output)))
+		if err := c.save(); err != nil {
+			t.Fatal(err)
+		}
 	}
+	want := func(namespace, log string, output int64) {
+		t.Helper()
+		turns, ok := openLogCache(path, namespace).load(log, "p", "s", nil)
+		if ok != (output > 0) || ok && (len(turns) != 1 || turns[0].Usage.Output != output) {
+			t.Fatalf("%s: got %v %+v, want output %d", log, ok, turns, output)
+		}
+	}
+	put("a", 1)
+	put("b", 2)
+	put("a", 3)
+	want("ns", "a", 3)
+	want("ns", "b", 2)
+	want("other", "a", 0)
+
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// cut into the last record: the older copy of a is all that's left
+	if err := os.WriteFile(path, raw[:len(raw)-3], 0o600); err != nil {
+		t.Fatal(err)
+	}
+	want("ns", "b", 2)
+	put("c", 4)
+	want("ns", "b", 2)
+	want("ns", "c", 4)
+
+	raw, err = os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw[len(raw)-1] ^= 1
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	want("ns", "c", 0)
 }

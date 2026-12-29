@@ -1,14 +1,16 @@
 package ingest
 
 import (
+	"cmp"
 	"context"
-	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
+
+	json "github.com/goccy/go-json"
+	"zombiezen.com/go/sqlite"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -110,6 +112,11 @@ type kiloCurrentMessage struct {
 	Time   struct {
 		Created int64 `json:"created"`
 	} `json:"time"`
+	Content []struct {
+		Native struct {
+			SessionID string `json:"sessionID"`
+		} `json:"native"`
+	} `json:"content"`
 }
 
 type kiloLegacyMessage struct {
@@ -126,12 +133,13 @@ type kiloCandidate struct {
 	// key remains set when a current row has no usable usage. That row must
 	// still mask a stale legacy copy with the same message ID.
 	key     string
-	turn    model.Turn
+	turn    *model.Turn
 	current bool
 }
 
 func (k *Kilo) Scan(ctx context.Context, emit func(model.Turn)) error {
-	byID := make(map[string]kiloCandidate)
+	var byID map[string]int
+	var ordered []kiloCandidate
 	var scanErr error
 	for _, path := range k.Roots() {
 		if err := ctx.Err(); err != nil {
@@ -141,28 +149,34 @@ func (k *Kilo) Scan(ctx context.Context, emit func(model.Turn)) error {
 		if err != nil {
 			scanErr = errors.Join(scanErr, fmt.Errorf("kilo database %q: %w", path, err))
 		}
+		if byID == nil {
+			byID = make(map[string]int, len(candidates))
+			// merging only writes to slots we have already read
+			ordered = candidates[:0]
+		}
 		for _, candidate := range candidates {
-			previous, exists := byID[candidate.key]
-			if !exists || preferKiloCandidate(candidate, previous) {
-				byID[candidate.key] = candidate
+			if index, exists := byID[candidate.key]; !exists {
+				byID[candidate.key] = len(ordered)
+				ordered = append(ordered, candidate)
+			} else if preferKiloCandidate(candidate, ordered[index]) {
+				ordered[index] = candidate
 			}
 		}
 	}
-
-	turns := make([]model.Turn, 0, len(byID))
-	for _, candidate := range byID {
-		if candidate.turn.Key != "" {
+	turns := make([]*model.Turn, 0, len(ordered))
+	for _, candidate := range ordered {
+		if candidate.turn != nil {
 			turns = append(turns, candidate.turn)
 		}
 	}
-	sort.Slice(turns, func(i, j int) bool {
-		if turns[i].Timestamp.Equal(turns[j].Timestamp) {
-			return turns[i].Key < turns[j].Key
+	slices.SortFunc(turns, func(a, b *model.Turn) int {
+		if diff := a.Timestamp.Compare(b.Timestamp); diff != 0 {
+			return diff
 		}
-		return turns[i].Timestamp.Before(turns[j].Timestamp)
+		return cmp.Compare(a.Key, b.Key)
 	})
 	for _, turn := range turns {
-		emit(turn)
+		emit(*turn)
 	}
 	return scanErr
 }
@@ -171,20 +185,20 @@ func preferKiloCandidate(next, previous kiloCandidate) bool {
 	if next.current != previous.current {
 		return next.current
 	}
-	if (next.turn.Key != "") != (previous.turn.Key != "") {
-		return next.turn.Key != ""
+	if (next.turn != nil) != (previous.turn != nil) {
+		return next.turn != nil
 	}
-	return next.turn.Key != "" && moreCompleteUsage(next.turn.Usage, previous.turn.Usage)
+	return next.turn != nil && moreCompleteUsage(next.turn.Usage, previous.turn.Usage)
 }
 
 func scanKiloDB(ctx context.Context, path string) ([]kiloCandidate, error) {
-	db, err := openSQLite(path)
+	db, err := openMessageDB(ctx, path)
 	if err != nil {
 		return nil, err
 	}
 	defer db.Close()
 
-	tables, err := sqliteTables(ctx, db)
+	tables, err := messageNames(db, "")
 	if err != nil {
 		return nil, err
 	}
@@ -194,29 +208,29 @@ func scanKiloDB(ctx context.Context, path string) ([]kiloCandidate, error) {
 	if !tables["session"] {
 		return nil, errors.New("unsupported schema: session table is missing")
 	}
-	if err := requireKiloColumns(ctx, db, "session", "id", "directory", "parent_id"); err != nil {
+	if err := requireKiloColumns(db, "session", "id", "directory", "parent_id"); err != nil {
 		return nil, err
 	}
 
 	var candidates []kiloCandidate
 	var formatErr error
 	if tables["session_message"] {
-		if err := requireKiloColumns(ctx, db, "session_message", "id", "session_id", "type", "seq", "time_created", "data"); err != nil {
+		if err := requireKiloColumns(db, "session_message", "id", "session_id", "type", "seq", "time_created", "data"); err != nil {
 			formatErr = errors.Join(formatErr, err)
 		} else {
-			rows, err := scanKiloCurrent(ctx, db)
+			rows, err := scanKiloCurrent(db)
 			if err != nil {
 				formatErr = errors.Join(formatErr, err)
 			} else {
-				candidates = append(candidates, rows...)
+				candidates = rows
 			}
 		}
 	}
 	if tables["message"] {
-		if err := requireKiloColumns(ctx, db, "message", "id", "session_id", "time_created", "data"); err != nil {
+		if err := requireKiloColumns(db, "message", "id", "session_id", "time_created", "data"); err != nil {
 			formatErr = errors.Join(formatErr, err)
 		} else {
-			rows, err := scanKiloLegacy(ctx, db)
+			rows, err := scanKiloLegacy(db)
 			if err != nil {
 				formatErr = errors.Join(formatErr, err)
 			} else {
@@ -227,8 +241,8 @@ func scanKiloDB(ctx context.Context, path string) ([]kiloCandidate, error) {
 	return candidates, formatErr
 }
 
-func requireKiloColumns(ctx context.Context, db *sql.DB, table string, required ...string) error {
-	columns, err := sqliteColumns(ctx, db, table)
+func requireKiloColumns(db *sqlite.Conn, table string, required ...string) error {
+	columns, err := messageNames(db, table)
 	if err != nil {
 		return err
 	}
@@ -240,88 +254,58 @@ func requireKiloColumns(ctx context.Context, db *sql.DB, table string, required 
 	return nil
 }
 
-const kiloCurrentQuery = `
-SELECT sm.id, sm.session_id, CAST(sm.time_created AS INTEGER), sm.data,
-       COALESCE(s.directory, ''),
-       CASE WHEN s.parent_id IS NOT NULL AND s.parent_id <> '' THEN 1 ELSE 0 END
-FROM session_message sm
-LEFT JOIN session s ON s.id = sm.session_id
-WHERE sm.type = 'assistant'
-ORDER BY sm.time_created, sm.id
-`
+const kiloChild = "CASE WHEN s.parent_id IS NOT NULL AND s.parent_id <> '' THEN 1 ELSE 0 END"
 
-func scanKiloCurrent(ctx context.Context, db *sql.DB) ([]kiloCandidate, error) {
-	rows, err := db.QueryContext(ctx, kiloCurrentQuery)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
+func scanKiloCurrent(db *sqlite.Conn) ([]kiloCandidate, error) {
 	var out []kiloCandidate
-	for rows.Next() {
-		var id, sessionID, data, directory string
-		var created int64
-		var subagent bool
-		if err := rows.Scan(&id, &sessionID, &created, &data, &directory, &subagent); err != nil {
-			return nil, err
+	q := messageQuery{messages: "session_message", sessions: "session", child: kiloChild}
+	err := readMessages(db, q, func(row *messageRow, buf []byte) {
+		key := identityKey("kilo-message", row.id)
+		candidate := kiloCandidate{key: key, current: true}
+		var m kiloCurrentMessage
+		if json.Unmarshal(buf, &m) == nil && m.Tokens != nil {
+			if row.created <= 0 {
+				row.created = m.Time.Created
+			}
+			if turn, ok := row.turn("kilo-code", key, m.Model.ID, m.Model.ProviderID, *m.Tokens); ok {
+				candidate.turn = &turn
+			}
 		}
-		key := identityKey("kilo-message", id)
-		var message kiloCurrentMessage
-		if json.Unmarshal([]byte(data), &message) != nil || message.Tokens == nil {
-			out = append(out, kiloCandidate{key: key, current: true})
-			continue
+		if cap(out) == len(out) && len(out) >= minTurnSpace {
+			out = growLog(out)
 		}
-		if created <= 0 {
-			created = message.Time.Created
-		}
-		turn, ok := kiloTurn(id, sessionID, directory, created, message.Model.ID, message.Model.ProviderID, subagent, *message.Tokens)
-		if ok {
-			out = append(out, kiloCandidate{key: key, turn: turn, current: true})
-		} else {
-			out = append(out, kiloCandidate{key: key, current: true})
-		}
-	}
-	return out, rows.Err()
+		out = append(out, candidate)
+	})
+	return out, err
 }
 
-const kiloLegacyQuery = `
-SELECT m.id, m.session_id, CAST(m.time_created AS INTEGER), m.data,
-       COALESCE(s.directory, ''),
-       CASE WHEN s.parent_id IS NOT NULL AND s.parent_id <> '' THEN 1 ELSE 0 END
-FROM message m
-LEFT JOIN session s ON s.id = m.session_id
-ORDER BY m.time_created, m.id
-`
-
-func scanKiloLegacy(ctx context.Context, db *sql.DB) ([]kiloCandidate, error) {
-	rows, err := db.QueryContext(ctx, kiloLegacyQuery)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
+func scanKiloLegacy(db *sqlite.Conn) ([]kiloCandidate, error) {
 	var out []kiloCandidate
-	for rows.Next() {
-		var id, sessionID, data, directory string
-		var created int64
-		var subagent bool
-		if err := rows.Scan(&id, &sessionID, &created, &data, &directory, &subagent); err != nil {
-			return nil, err
+	q := messageQuery{messages: "message", sessions: "session", child: kiloChild}
+	err := readMessages(db, q, func(row *messageRow, buf []byte) {
+		if !usageCandidate(buf, 0) {
+			return
 		}
 		var message kiloLegacyMessage
-		if json.Unmarshal([]byte(data), &message) != nil || message.Role != "assistant" || message.Tokens == nil {
-			continue
+		if json.Unmarshal(buf, &message) != nil || message.Role != "assistant" || message.Tokens == nil {
+			return
 		}
 		if message.Time.Created > 0 {
-			created = message.Time.Created
+			row.created = message.Time.Created
 		}
-		turn, ok := kiloTurn(id, sessionID, directory, created, message.ModelID, message.ProviderID, subagent, *message.Tokens)
+		key := identityKey("kilo-message", row.id)
+		turn, ok := row.turn("kilo-code", key, message.ModelID, message.ProviderID, *message.Tokens)
 		if ok {
-			out = append(out, kiloCandidate{key: turn.Key, turn: turn})
+			if cap(out) == len(out) && len(out) >= minTurnSpace {
+				out = growLog(out)
+			}
+			out = append(out, kiloCandidate{key: turn.Key, turn: &turn})
 		}
-	}
-	return out, rows.Err()
+	})
+	return out, err
 }
 
-func kiloTurn(id, sessionID, directory string, created int64, modelID, providerID string, subagent bool, tokens kiloTokens) (model.Turn, bool) {
+func (row *messageRow) turn(agent model.Agent, key, modelID, providerID string, tokens kiloTokens) (model.Turn, bool) {
 	if modelID == "" {
 		modelID = "unknown"
 	}
@@ -330,14 +314,14 @@ func kiloTurn(id, sessionID, directory string, created int64, modelID, providerI
 		return model.Turn{}, false
 	}
 	return model.Turn{
-		Key:       identityKey("kilo-message", id),
-		SessionID: sessionID,
-		Agent:     model.Agent("kilo-code"),
-		Timestamp: unixMillis(created),
+		Key:       key,
+		SessionID: row.session,
+		Agent:     agent,
+		Timestamp: unixMillis(row.created),
 		Model:     modelID,
 		Provider:  providerID,
-		Project:   directory,
+		Project:   row.project,
 		Usage:     usage,
-		Subagent:  subagent,
+		Subagent:  row.child,
 	}, true
 }

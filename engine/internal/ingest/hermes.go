@@ -52,13 +52,8 @@ func (h *Hermes) Scan(ctx context.Context, emit func(model.Turn)) error {
 			return ctx.Err()
 		}
 		// One unreadable or mid-write database must not lose the others.
-		turns, err := h.scanDB(ctx, db)
-		if err != nil {
+		if err := h.scanDB(ctx, db, emit); err != nil {
 			scanErr = errors.Join(scanErr, err)
-			continue
-		}
-		for _, t := range turns {
-			emit(t)
 		}
 	}
 	return scanErr
@@ -86,16 +81,16 @@ FROM session_model_usage u
 LEFT JOIN sessions s ON s.id = u.session_id
 `
 
-func (h *Hermes) scanDB(ctx context.Context, path string) ([]model.Turn, error) {
+func (h *Hermes) scanDB(ctx context.Context, path string, emit func(model.Turn)) error {
 	db, err := openSQLite(path)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer db.Close()
 
 	cols, err := sqliteColumns(ctx, db, "session_model_usage")
 	if err != nil {
-		return nil, err
+		return err
 	}
 	// Older schemas lack some of these columns.
 	optional := func(name, fallback string) string {
@@ -106,7 +101,7 @@ func (h *Hermes) scanDB(ctx context.Context, path string) ([]model.Turn, error) 
 	}
 	sessionCols, err := sqliteColumns(ctx, db, "sessions")
 	if err != nil {
-		return nil, err
+		return err
 	}
 	threadExpr := "''"
 	if sessionCols["model_config"] {
@@ -116,7 +111,7 @@ func (h *Hermes) scanDB(ctx context.Context, path string) ([]model.Turn, error) 
 	query := fmt.Sprintf(hermesQuery, optional("billing_mode", "''"), optional("task", "''"), optional("api_call_count", "0"), threadExpr)
 	rows, err := db.QueryContext(ctx, query)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer rows.Close()
 
@@ -131,7 +126,7 @@ func (h *Hermes) scanDB(ctx context.Context, path string) ([]model.Turn, error) 
 		)
 		if err := rows.Scan(&sessionID, &modelID, &provider, &endpoint,
 			&in, &out, &cr, &cw, &reasoning, &seenAt, &cwd, &parentID, &billingMode, &task, &calls, &codexThread); err != nil {
-			return nil, err
+			return err
 		}
 		usage := model.Usage{
 			Input: in, Output: out, CacheRead: cr, CacheWrite: cw, Reasoning: reasoning,
@@ -165,9 +160,9 @@ func (h *Hermes) scanDB(ctx context.Context, path string) ([]model.Turn, error) 
 		}})
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return err
 	}
-	return reconcileHermesLogs(ctx, path, aggregates)
+	return reconcileHermesLogs(ctx, path, source, aggregates, emit)
 }
 
 func unixFloat(v float64) time.Time {

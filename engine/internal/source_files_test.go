@@ -52,7 +52,7 @@ func TestReadersOpenFilesThroughMapFiles(t *testing.T) {
 			if !ok {
 				return true
 			}
-			if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "mapFiles" {
+			if id, ok := call.Fun.(*ast.Ident); ok && (id.Name == "mapFiles" || id.Name == "parseFiles" || id.Name == "scanJSONL") {
 				return false
 			}
 			name := ""

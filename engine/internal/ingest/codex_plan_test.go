@@ -4,6 +4,8 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -106,7 +108,7 @@ func TestCodexPlanWindowsLatestRecordWinsAcrossFiles(t *testing.T) {
 	writeRollout(t, root, "rollout-touched.jsonl", base,
 		codexRateLimitsLine("2026-10-09T09:00:00Z", `{"primary":{"used_percent":10,"window_minutes":300}}`))
 	writeRollout(t, root, "rollout-quiet.jsonl", base.Add(-time.Hour),
-		codexRateLimitsLine("2026-10-09T11:00:00Z", `{"primary":{"used_percent":60,"window_minutes":300}}`))
+		strings.Replace(codexRateLimitsLine("2026-10-09T11:00:00Z", `{"primary":{"used_percent":60,"window_minutes":300}}`), `"rate_limits"`, `"rate_\u006cimits"`, 1))
 	got := codexPlan(t, root)
 	if len(got) != 1 || got[0].UsedPercent != 60 {
 		t.Fatalf("windows = %+v", got)
@@ -150,4 +152,44 @@ func TestCodexPlanWindowsOutOfRangeResetIsUnknown(t *testing.T) {
 	if len(got) != 1 || !got[0].ResetsAt.IsZero() {
 		t.Fatalf("windows = %+v", got)
 	}
+}
+
+func TestCodexSummaryFollowsEditedLimits(t *testing.T) {
+	root, cache := t.TempDir(), t.TempDir()
+	base := time.Date(2026, 10, 9, 12, 0, 0, 0, time.UTC)
+	recent := codexRateLimitsLine("2026-10-09T11:00:00Z", `{"primary":{"used_percent":60}}`)
+	early := codexRateLimitsLine("2026-10-09T10:00:00Z", `{"primary":{"used_percent":15}}`)
+	check := func(want float64) {
+		t.Helper()
+		for range 2 {
+			c := newCodexAt(root)
+			scanners := []Scanner{c}
+			CollectPlanWindows(scanners)
+			if _, err := RunCached(context.Background(), scanners, cache); err != nil {
+				t.Fatal(err)
+			}
+			windows, err := c.PlanWindows(context.Background())
+			if err != nil || len(windows) != 1 || windows[0].UsedPercent != want {
+				t.Fatalf("windows = %+v, %v, want %g", windows, err, want)
+			}
+		}
+	}
+	writeRollout(t, root, "rollout-a.jsonl", base, recent, early)
+	check(60)
+	// changing an older row can make it the latest, even if the old winner hasn't changed
+	if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
+		path := filepath.Join(root, "sessions", "2026", "10", "09", "rollout-a.jsonl")
+		if err := os.Rename(path, path+".old"); err != nil {
+			t.Fatal(err)
+		}
+		writeRollout(t, root, "rollout-a.jsonl", base, recent, strings.Replace(early, "10:00", "12:00", 1))
+		check(15)
+	}
+	writeRollout(t, root, "rollout-a.jsonl", base.Add(time.Minute), early, recent, strings.ReplaceAll(recent, "60", "75"))
+	check(75)
+	// the replayed output spans more than one read and ends in a revised event
+	revised := `{"timestamp":"2026-10-09T14:00:00Z","type":"response_item","payload":{"type":"custom_tool_call_output","output":"` +
+		strings.Repeat("x", 280000) + `","type":"token_count","rate_\u006cimits":{"primary":{"used_percent":88}}},"type":"event_msg"}`
+	writeRollout(t, root, "rollout-a.jsonl", base.Add(2*time.Minute), recent, revised)
+	check(88)
 }

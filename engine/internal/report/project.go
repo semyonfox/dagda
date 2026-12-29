@@ -19,11 +19,14 @@ const (
 )
 
 type projectRef struct {
-	key string
-	raw string
+	key      string
+	raw      string
+	excluded bool
 }
 
 type projectCatalog struct {
+	chunks []projectChunk
+
 	byTurn         map[projectLookup]projectRef
 	labels         map[string]string
 	sessionRoots   map[model.ProjectSession]string
@@ -49,7 +52,7 @@ type projectRootMapping struct {
 	root string
 }
 
-func newProjectCatalog(turns []model.Turn, lineage model.ProjectLineage) *projectCatalog {
+func newProjectCatalog(turns []*model.Record, lineage model.ProjectLineage) *projectCatalog {
 	c := &projectCatalog{
 		byTurn:         make(map[projectLookup]projectRef),
 		labels:         make(map[string]string),
@@ -60,51 +63,108 @@ func newProjectCatalog(turns []model.Turn, lineage model.ProjectLineage) *projec
 	if home, err := os.UserHomeDir(); err == nil {
 		c.home = normalizeProjectPath(home)
 	}
-	// local calls first, so an imported call can find a checkout of its
-	// repository here
 	c.remoteRoots = map[string]string{}
-	checked := map[string]bool{}
-	for _, t := range turns {
-		if t.ProjectRemote != "" {
-			continue
-		}
-		key := c.ref(t).key
-		if checked[key] {
-			continue
-		}
-		checked[key] = true
-		if remote := originRemote(key); remote != "" && c.remoteRoots[remote] == "" {
-			c.remoteRoots[remote] = key
-		}
-	}
-	for _, t := range turns {
-		c.ref(t)
-	}
+	c.chunks = make([]projectChunk, chunksOf(len(turns)))
+	eachChunk(len(turns), func(chunk, from, to int) {
+		c.chunks[chunk] = c.lookups(turns[from:to])
+	})
+	c.resolveChunks(false)
+	c.resolveChunks(true)
 	c.buildLabels()
 	return c
 }
 
-func (c *projectCatalog) ref(turn model.Turn) projectRef {
-	session := model.ProjectSession{Agent: turn.Agent, SessionID: turn.SessionID}
-	sessionRoot := c.sessionRoots[session]
-	lookup := projectLookup{raw: turn.Project, commandDir: turn.CommandDir, sessionRoot: sessionRoot, remote: turn.ProjectRemote}
+// projectChunk holds the projects of one chunk of turns. There are few of them,
+// so each is looked up once and the turns only say which one is theirs.
+type projectChunk struct {
+	turns   []int32
+	lookups []projectLookup
+	refs    []projectRef
+}
+
+func (c *projectCatalog) lookups(turns []*model.Record) projectChunk {
+	out := projectChunk{turns: make([]int32, len(turns))}
+	seen := map[projectLookup]int32{}
+	var last projectLookup
+	at := int32(-1)
+	for i, t := range turns {
+		if lookup := c.lookup(t); at < 0 || lookup != last {
+			known, ok := seen[lookup]
+			if !ok {
+				known = int32(len(out.lookups))
+				seen[lookup] = known
+				out.lookups = append(out.lookups, lookup)
+			}
+			last, at = lookup, known
+		}
+		out.turns[i] = at
+	}
+	out.refs = make([]projectRef, len(out.lookups))
+	return out
+}
+
+// resolveChunks finds the projects of local or of imported calls. Local ones go
+// first, so an imported call can find a checkout of its repository here.
+func (c *projectCatalog) resolveChunks(imported bool) {
+	hasImports := slices.ContainsFunc(c.chunks, func(chunk projectChunk) bool {
+		return slices.ContainsFunc(chunk.lookups, func(l projectLookup) bool { return l.remote != "" })
+	})
+	checked := map[string]bool{}
+	for _, chunk := range c.chunks {
+		for i, lookup := range chunk.lookups {
+			if (lookup.remote != "") != imported {
+				continue
+			}
+			ref := c.find(lookup)
+			chunk.refs[i] = ref
+			if imported || !hasImports || checked[ref.key] {
+				continue
+			}
+			checked[ref.key] = true
+			if remote := originRemote(ref.key); remote != "" && c.remoteRoots[remote] == "" {
+				c.remoteRoots[remote] = ref.key
+			}
+		}
+	}
+}
+
+// at returns the project of the nth turn the catalog was made from.
+func (c *projectCatalog) at(n int) projectRef {
+	if c == nil {
+		return projectRef{}
+	}
+	chunk := &c.chunks[n/chunkSize]
+	return chunk.refs[chunk.turns[n%chunkSize]]
+}
+
+func (c *projectCatalog) lookup(turn *model.Record) projectLookup {
+	sessionRoot := ""
+	if len(c.sessionRoots) > 0 {
+		sessionRoot = c.sessionRoots[model.ProjectSession{Agent: turn.Agent, SessionID: turn.SessionID}]
+	}
+	return projectLookup{raw: turn.Project, commandDir: turn.CommandDir, sessionRoot: sessionRoot, remote: turn.ProjectRemote}
+}
+
+func (c *projectCatalog) ref(turn *model.Record) projectRef { return c.find(c.lookup(turn)) }
+
+func (c *projectCatalog) find(lookup projectLookup) projectRef {
 	if ref, ok := c.byTurn[lookup]; ok {
 		return ref
 	}
 
-	ref := projectRef{raw: turn.Project}
-	normalized := normalizeProjectPath(turn.Project)
+	ref := projectRef{raw: lookup.raw}
+	normalized := normalizeProjectPath(lookup.raw)
 	root, inRepo := c.resolve(normalized)
-	if sessionRoot != "" {
-		ref.key = sessionRoot
+	if lookup.sessionRoot != "" {
+		ref.key = lookup.sessionRoot
 	} else if inRepo {
 		ref.key = root
-	} else if commandRoot, ok := c.resolve(normalizeProjectPath(turn.CommandDir)); ok {
-		ref.key, ref.raw = commandRoot, turn.CommandDir
-	} else if turn.ProjectRemote != "" {
+	} else if commandRoot, ok := c.resolve(normalizeProjectPath(lookup.commandDir)); ok {
+		ref.key, ref.raw = commandRoot, lookup.commandDir
+	} else if lookup.remote != "" {
 		// another machine's checkout: join this machine's clone of the same
 		// repository, or group under the repository itself
-		ref.key = cmp.Or(c.remoteRoots[turn.ProjectRemote], turn.ProjectRemote)
+		ref.key = cmp.Or(c.remoteRoots[lookup.remote], lookup.remote)
 	} else if root != "" {
 		ref.key = root
 	} else if normalized == "" {

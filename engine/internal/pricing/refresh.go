@@ -3,13 +3,18 @@ package pricing
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
+
+	gojson "github.com/goccy/go-json"
+	"github.com/zeebo/xxh3"
 )
 
 const publishedPrices = "https://raw.githubusercontent.com/semyonfox/dagda/main/engine/internal/pricing/data/pricing.json"
@@ -24,6 +29,7 @@ func cachePath() string {
 
 // conditional requests cover failed checks too, so offline usage does not stall on every run
 const checkEvery = 6 * time.Hour
+const maxDownload = 16 << 20
 
 func Refresh() {
 	if os.Getenv("DAGDA_OFFLINE") == "1" {
@@ -42,8 +48,10 @@ func refresh(path, url string, client *http.Client) {
 	if os.MkdirAll(filepath.Dir(path), 0700) != nil {
 		return
 	}
-	// Throttle failed checks too, so an offline machine does not wait every run.
-	_ = os.WriteFile(path+".checked", nil, 0600)
+	// throttle failed checks too. A 304 or failed request leaves the previous layout intact
+	if now := time.Now(); os.Chtimes(path+".checked", now, now) != nil {
+		_ = os.WriteFile(path+".checked", nil, 0600)
+	}
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		return
@@ -62,12 +70,26 @@ func refresh(path, url string, client *http.Client) {
 	if resp.StatusCode != http.StatusOK {
 		return
 	}
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+	raw, err := readPrices(io.LimitReader(resp.Body, maxDownload), dataJSON, resp.ContentLength)
 	if err != nil {
 		return
 	}
-	next, ok := parseDataset(raw)
-	if !ok || staleDownload(next.Updated, dataJSON, path) {
+	// an identical download has already been checked when the binary was built
+	var updated Date
+	var stamp []byte
+	if raw == dataJSON {
+		var ok bool
+		if updated, ok = datasetUpdated(dataJSON); !ok {
+			return
+		}
+	} else {
+		next, mark, ok := downloadedPrices([]byte(raw))
+		if !ok {
+			return
+		}
+		updated, stamp = next.Updated, mark
+	}
+	if staleDownload(updated, dataJSON, path) {
 		return
 	}
 	f, err := os.CreateTemp(filepath.Dir(path), "prices-*")
@@ -75,9 +97,11 @@ func refresh(path, url string, client *http.Client) {
 		return
 	}
 	defer os.Remove(f.Name())
-	_, err = f.Write(raw)
+	_, err = f.WriteString(raw)
 	closeErr := f.Close()
 	if err == nil && closeErr == nil && os.Rename(f.Name(), path) == nil {
+		_ = os.WriteFile(path+".checked", stamp, 0600)
+		_ = os.Remove(strings.TrimSuffix(path, ".json") + ".table.bin") // older versions kept a decoded copy
 		if tag := resp.Header.Get("ETag"); tag != "" {
 			_ = os.WriteFile(path+".etag", []byte(tag), 0600)
 		} else {
@@ -86,8 +110,49 @@ func refresh(path, url string, client *http.Client) {
 	}
 }
 
-// parseDataset decodes and checks a dataset in one pass. The file is several
-// megabytes, so decoding it more than once per run is most of a short report.
+// compare the encoder output in chunks to avoid another copy of the whole file
+type priceMatch []byte
+
+func (m *priceMatch) Write(chunk []byte) (int, error) {
+	if !bytes.HasPrefix(*m, chunk) {
+		return 0, errDataset
+	}
+	*m = (*m)[len(chunk):]
+	return len(chunk), nil
+}
+
+func (f *fileFormat) matches(data []byte) bool {
+	if len(f.ByProvider) == 0 || len(f.Aliases) == 0 {
+		return false
+	}
+	// firstMember distinguishes the first two tables by the provider separator
+	for id := range f.Models {
+		if strings.Contains(id, providerSep) || strings.Contains(id, writtenSep) {
+			return false
+		}
+	}
+	for key := range f.ByProvider {
+		if strings.Count(key, providerSep) != 1 || strings.Contains(key, writtenSep) {
+			return false
+		}
+	}
+	rest := priceMatch(data)
+	enc := jsontext.NewEncoder(&rest, json.DefaultOptionsV1(), jsontext.WithIndent("  "))
+	return jsonv2.MarshalEncode(enc, f) == nil && len(rest) == 0
+}
+
+// use binary search only when the parsed prices reproduce the entire
+// download. A different layout or an unknown field takes the usual decoder.
+func downloadedPrices(raw []byte) (fileFormat, []byte, bool) {
+	var f fileFormat
+	if gojson.UnmarshalWithOption(raw, &f, gojson.DecodeNoCopyString()) == nil && validFormat(f) && f.matches(raw) {
+		stamp := xxh3.Hash128(raw).Bytes()
+		return f, stamp[:], true
+	}
+	checked, ok := parseDataset(raw)
+	return checked, nil, ok
+}
+
 func parseDataset(raw []byte) (fileFormat, bool) {
 	var f fileFormat
 	if json.Unmarshal(raw, &f) != nil || !validFormat(f) {
@@ -102,15 +167,7 @@ func validFormat(f fileFormat) bool {
 	}
 	for _, models := range []map[string]*Model{f.Models, f.ByProvider} {
 		for _, m := range models {
-			if m == nil || len(m.Rates) == 0 {
-				return false
-			}
-			for _, r := range m.Rates {
-				if r.From.IsZero() {
-					return false
-				}
-			}
-			if hasNegativeRate(m) {
+			if !validModel(m) || slices.ContainsFunc(m.Rates, func(r Rate) bool { return r.From.IsZero() }) {
 				return false
 			}
 		}
@@ -118,8 +175,12 @@ func validFormat(f fileFormat) bool {
 	return true
 }
 
-func datasetUpdated(raw []byte) (Date, bool) {
-	dec := json.NewDecoder(bytes.NewReader(raw))
+func validModel(m *Model) bool {
+	return m != nil && len(m.Rates) > 0 && !hasNegativeRate(m)
+}
+
+func datasetUpdated(raw string) (Date, bool) {
+	dec := json.NewDecoder(strings.NewReader(raw))
 	if tok, err := dec.Token(); err != nil || tok != json.Delim('{') {
 		return Date{}, false
 	}
@@ -140,19 +201,19 @@ func datasetUpdated(raw []byte) (Date, bool) {
 	return Date{}, false
 }
 
-func staleDownload(next Date, bundled []byte, path string) bool {
+func staleDownload(next Date, bundled, path string) bool {
 	bundledUpdated, _ := datasetUpdated(bundled)
 	if next.Before(bundledUpdated) {
 		return true
 	}
-	raw, err := os.ReadFile(path)
+	raw, _, err := readText(path, bundled)
 	if err != nil {
 		return false
 	}
 	if d, ok := datasetUpdated(raw); !ok || !next.Before(d) {
 		return false
 	}
-	f, ok := parseDataset(raw)
+	f, ok := parseDataset([]byte(raw))
 	return ok && !f.Updated.Before(bundledUpdated) && next.Before(f.Updated)
 }
 
@@ -181,22 +242,4 @@ func hasNegativeSpeedRate(s *SpeedRate) bool {
 	}
 	return s.In < 0 || s.Out < 0 || s.CacheRead < 0 || s.CacheWrite < 0 ||
 		s.TierIn < 0 || s.TierOut < 0 || s.TierCacheRead < 0 || s.TierCacheWrite < 0
-}
-
-// decode the bundled copy in full only when it is the one selected
-func datasetAt(bundled []byte, path string) (fileFormat, error) {
-	if path != "" {
-		if raw, err := os.ReadFile(path); err == nil {
-			if f, ok := parseDataset(raw); ok {
-				if bundledUpdated, ok := datasetUpdated(bundled); ok && !f.Updated.Before(bundledUpdated) {
-					return f, nil
-				}
-			}
-		}
-	}
-	var f fileFormat
-	if err := json.Unmarshal(bundled, &f); err != nil {
-		return f, fmt.Errorf("embedded pricing data is corrupt: %w", err)
-	}
-	return f, nil
 }

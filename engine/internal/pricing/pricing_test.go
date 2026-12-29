@@ -132,7 +132,7 @@ func TestAliasResolves(t *testing.T) {
 	tbl := testTable()
 	r, conf, ok := tbl.Lookup("luna-v2", "", day("2026-08-27"))
 	if !ok || conf != ConfidenceAlias || r.In != 0.20 {
-		t.Errorf("alias lookup = %v/%v/%v, want alias@0.20", r.In, conf, ok)
+		t.Errorf("alias lookup = %v/%v/%v, want alias`0.20", r.In, conf, ok)
 	}
 }
 
@@ -141,7 +141,7 @@ func TestQuantisedModelPricesAsBase(t *testing.T) {
 	for _, id := range []string{"luna-q4", "luna-q4_k_m", "luna-iq4_xs", "luna-bf16"} {
 		r, conf, ok := tbl.Lookup(id, "", day("2026-08-27"))
 		if !ok || conf != ConfidenceAlias || r.In != 0.20 {
-			t.Errorf("%s = %v/%v/%v, want alias@0.20", id, r.In, conf, ok)
+			t.Errorf("%s = %v/%v/%v, want alias`0.20", id, r.In, conf, ok)
 		}
 		m, resolved, found := tbl.Find(id)
 		if !found || m.ID != "luna" || resolved != id {
@@ -190,7 +190,7 @@ func TestAliasUsesCanonicalProviderRate(t *testing.T) {
 	tbl := testTable()
 	r, conf, ok := tbl.Lookup("luna-v2", "together", day("2026-08-27"))
 	if !ok || conf != ConfidenceProvider || r.In != 1.40 {
-		t.Errorf("provider alias lookup = %v/%v/%v, want provider@1.40", r.In, conf, ok)
+		t.Errorf("provider alias lookup = %v/%v/%v, want provider`1.40", r.In, conf, ok)
 	}
 }
 
@@ -205,7 +205,7 @@ func TestAliasOverridesAnExistingRecordedModelID(t *testing.T) {
 	}
 	r, confidence, ok := tbl.Lookup("masked", "", day("2026-08-27"))
 	if !ok || confidence != ConfidenceAlias || r.Out != 9 {
-		t.Errorf("alias lookup = %v/%v/%v, want actual@9", r.Out, confidence, ok)
+		t.Errorf("alias lookup = %v/%v/%v, want actual`9", r.Out, confidence, ok)
 	}
 	m, resolved, ok := tbl.Find("masked")
 	if !ok || resolved != "masked" || m.ID != "actual" {
@@ -242,9 +242,6 @@ func TestEmbeddedDatasetIsFirstParty(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if len(tbl.Models) < 100 {
-		t.Fatalf("dataset has only %d models, expected the full table", len(tbl.Models))
-	}
 	for _, id := range []string{"codex-auto-review", "gemini-default", "gemini-pro-default", "antigravity-model-1020"} {
 		if _, confidence, priced := tbl.Lookup(id, "", day("2026-10-07")); priced || confidence != ConfidenceUnpriced {
 			t.Errorf("%s resolved without a verified model or rate", id)
@@ -269,7 +266,7 @@ func TestEmbeddedDatasetIsFirstParty(t *testing.T) {
 		"claude-opus-5", "claude-opus-5-5", "claude-fable-5-2", "claude-mythos-5-2", "claude-mythos-5-2-fast", "claude-sonnet-5-5", "claude-haiku-5-5",
 		"gemini-4-carbon", "gemini-4-argon", "gemini-3.8-flash", "grok-4.7",
 	} {
-		m, ok := tbl.Models[id]
+		m, ok := tbl.model(id)
 		if !ok {
 			t.Errorf("%s missing from the shipped dataset", id)
 			continue
@@ -278,6 +275,15 @@ func TestEmbeddedDatasetIsFirstParty(t *testing.T) {
 			t.Errorf("%s priced from %q, expected a first-party vendor", id, m.Rates[0].Source)
 		}
 	}
+}
+
+func bundledTable(t *testing.T, raw string) *Table {
+	t.Helper()
+	data, err := indexDataset(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data.table()
 }
 
 // the override must also win when a reader identifies the provider
@@ -290,11 +296,8 @@ func TestUserOverrideBeatsProviderKeyedRate(t *testing.T) {
 	}
 	t.Setenv("DAGDA_PRICING_FILE", path)
 
-	tbl := &Table{
-		Models:     map[string]*Model{"m1": {ID: "m1", Rates: []Rate{{From: MustParseDate("2026-01-01"), In: 1, Out: 1}}}},
-		ByProvider: map[string]*Model{"anthropic\x00m1": {ID: "m1", Rates: []Rate{{From: MustParseDate("2026-01-01"), In: 2, Out: 2}}}},
-		Aliases:    map[string]string{},
-	}
+	tbl := bundledTable(t, `{"schema":2,"updated":"2026-01-01","models":{"m1":{"rates":[{"from":"2026-01-01","in":1,"out":1}]}},"by_provider":{"anthropic\u0000m1":{"rates":[{"from":"2026-01-01","in":2,"out":2}]}}}`)
+
 	if err := applyOverride(tbl); err != nil {
 		t.Fatal(err)
 	}
@@ -324,11 +327,8 @@ func TestUserOverrideBeatsBundledAlias(t *testing.T) {
 	}
 	t.Setenv("DAGDA_PRICING_FILE", path)
 
-	tbl := &Table{
-		Models:     map[string]*Model{"m.1": {ID: "m.1", Rates: []Rate{{From: MustParseDate("2026-01-01"), In: 1, Out: 1}}}},
-		ByProvider: map[string]*Model{},
-		Aliases:    map[string]string{"m-1": "m.1"},
-	}
+	tbl := bundledTable(t, `{"schema":2,"updated":"2026-01-01","models":{"m.1":{"rates":[{"from":"2026-01-01","in":1,"out":1}]}},"aliases":{"m-1":"m.1"}}`)
+
 	if err := applyOverride(tbl); err != nil {
 		t.Fatal(err)
 	}
@@ -396,11 +396,8 @@ func TestUserOverrideWithNegativeRateKeepsBundledRate(t *testing.T) {
 	}
 	t.Setenv("DAGDA_PRICING_FILE", path)
 
-	tbl := &Table{
-		Models:     map[string]*Model{"m1": {ID: "m1", Rates: []Rate{{From: MustParseDate("2026-01-01"), In: 1, Out: 2}}}},
-		ByProvider: map[string]*Model{},
-		Aliases:    map[string]string{},
-	}
+	tbl := bundledTable(t, `{"schema":2,"updated":"2026-01-01","models":{"m1":{"rates":[{"from":"2026-01-01","in":1,"out":2}]}}}`)
+
 	if err := applyOverride(tbl); err != nil {
 		t.Fatal(err)
 	}
@@ -446,7 +443,7 @@ func TestHasNegativeRateCoversEveryRateField(t *testing.T) {
 func BenchmarkLoadBundled(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, err := datasetAt(dataJSON, ""); err != nil {
+		if _, err := currentDataset(dataJSON, ""); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -454,23 +451,23 @@ func BenchmarkLoadBundled(b *testing.B) {
 
 func BenchmarkLoadCachedCopy(b *testing.B) {
 	path := filepath.Join(b.TempDir(), "prices.json")
-	if err := os.WriteFile(path, dataJSON, 0600); err != nil {
+	if err := os.WriteFile(path, []byte(dataJSON), 0600); err != nil {
 		b.Fatal(err)
 	}
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, err := datasetAt(dataJSON, path); err != nil {
+		if _, err := currentDataset(dataJSON, path); err != nil {
 			b.Fatal(err)
 		}
 	}
 }
 
 func BenchmarkLookup(b *testing.B) {
-	f, err := datasetAt(dataJSON, "")
+	data, err := currentDataset(dataJSON, "")
 	if err != nil {
 		b.Fatal(err)
 	}
-	tbl := &Table{Models: f.Models, ByProvider: f.ByProvider, Aliases: f.Aliases, Schedules: f.Schedules}
+	tbl := data.table()
 	queries := []struct{ model, provider string }{
 		{"claude-opus-4-6", "anthropic"},
 		{"claude-sonnet-4-6", ""},
@@ -484,6 +481,31 @@ func BenchmarkLookup(b *testing.B) {
 	for b.Loop() {
 		for _, q := range queries {
 			tbl.Lookup(q.model, q.provider, at)
+		}
+	}
+}
+
+// Dublin's clocks go back at 02:00 on 25 October 2026, making a 25 hour day.
+func TestLocalDayStopsAtAClockChange(t *testing.T) {
+	zone, err := time.LoadLocation("Europe/Dublin")
+	if err != nil {
+		t.Skip(err)
+	}
+	old := time.Local
+	time.Local = zone
+	defer func() { time.Local = old }()
+	change := time.Date(2026, 10, 25, 1, 0, 0, 0, time.UTC).Unix()
+	for _, c := range []struct {
+		at          time.Time
+		from, until int64
+	}{
+		{time.Date(2026, 10, 25, 0, 30, 0, 0, time.UTC), change - 2*3600, change},
+		{time.Date(2026, 10, 25, 12, 0, 0, 0, time.UTC), change, change + 23*3600},
+		{time.Date(2026, 10, 26, 12, 0, 0, 0, time.UTC), change + 23*3600, change + 47*3600},
+	} {
+		day, from, until := LocalDay(c.at)
+		if day != DateOf(c.at) || from != c.from || until != c.until {
+			t.Errorf("%s: got %v %d to %d, want %d to %d", c.at, day, from, until, c.from, c.until)
 		}
 	}
 }

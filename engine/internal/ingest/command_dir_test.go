@@ -19,12 +19,12 @@ func TestCommandDirFindsExplicitLocationsOnly(t *testing.T) {
 		`cd ~/dotfiles && stow -R zsh`:                                             "/home/u/dotfiles",
 		`exec_command({cmd:"cd /code/a\nls"})`:                                     "/code/a",
 		`make -C /code/tool build`:                                                 "/code/tool",
-		"*** Begin Patch\n*** Update File: /code/swim/server/app.ts\n@@":           "/code/swim/server",
+		"*** Begin Patch\n*** Update File: /code/swim/server/app.ts\n`":            "/code/swim/server",
 		`cat /code/other/README.md && rg foo /code/third`:                          "",
 		`cd src && pnpm build`:                                                     "",
 		`echo abcd /code/x`:                                                        "",
 	} {
-		if got := commandDir(input, "/home/u"); got != want {
+		if got := commandDir([]byte(input), "/home/u"); got != want {
 			t.Errorf("commandDir(%q) = %q, want %q", input, got, want)
 		}
 	}
@@ -76,6 +76,7 @@ func TestClaudeCommandDirSpansSplitRecords(t *testing.T) {
 		record("msg_2", `[{"type":"tool_use","name":"Read","input":{"file_path":"/code/other/x.ts"}}]`),
 		record("msg_3", `[{"type":"tool_use","name":"Bash","input":{"command":"git -C /code/notes log"}}]`),
 		record("msg_4", `[{"type":"tool_use","name":"Bash","input":"cd /code/odd"}]`),
+		record("msg_5", `[{"type":"tool\u005fuse","na\u006de":"B\u0061sh","input":{"command":"git -C /code/agent status"}}]`),
 		`{"type":"user","message":{"content":"plain text, not blocks"},"usage":"ignored"}`,
 	)
 	res, err := Run(t.Context(), []Scanner{newClaudeAt(root)})
@@ -91,6 +92,7 @@ func TestClaudeCommandDirSpansSplitRecords(t *testing.T) {
 		claudeKey("msg_2", "req_msg_2"): "",
 		claudeKey("msg_3", "req_msg_3"): "/code/notes",
 		claudeKey("msg_4", "req_msg_4"): "",
+		claudeKey("msg_5", "req_msg_5"): "/code/agent",
 	}
 	if len(got) != len(want) {
 		t.Fatalf("turns = %v, want %v", got, want)

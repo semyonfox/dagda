@@ -3,10 +3,14 @@ package ingest
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
@@ -81,9 +85,8 @@ func FuzzClaudeJSONL(f *testing.F) {
 		data = fuzzBytes(data)
 		path := filepath.Join(fuzzDir(t), "s.jsonl")
 		writeFuzz(t, path, data)
-		claude := &Claude{}
-		first := claude.scanFile(path, false)
-		second := claude.scanFile(path, false)
+		first := claudeLog(t, path)
+		second := claudeLog(t, path)
 		assertParsedUsage(t, first)
 		sameParse(t, first, second)
 	})
@@ -96,9 +99,8 @@ func FuzzCodexJSONL(f *testing.F) {
 		data = fuzzBytes(data)
 		path := filepath.Join(fuzzDir(t), "archived_sessions", "rollout.jsonl")
 		writeFuzz(t, path, data)
-		codex := &Codex{}
-		first := codex.scanFile(path, nil)
-		second := codex.scanFile(path, nil)
+		first := codexLog(t, path)
+		second := codexLog(t, path)
 		assertParsedUsage(t, first)
 		sameParse(t, first, second)
 	})
@@ -109,11 +111,8 @@ func FuzzGeminiSession(f *testing.F) {
 	f.Add([]byte(`{"kind":"main","messages":[{"type":"gemini","model":"m","tokens":{"input":100,"cached":-40,"output":10}}]}`))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		data = fuzzBytes(data)
-		path := filepath.Join(fuzzDir(t), "session.json")
-		writeFuzz(t, path, data)
-		gemini := &Gemini{}
-		first := gemini.scanFile(path)
-		second := gemini.scanFile(path)
+		first := turnValues(scanGemini(bytes.NewReader(data), true, "", true))
+		second := turnValues(scanGemini(bytes.NewReader(data), true, "", true))
 		assertParsedUsage(t, first)
 		sameParse(t, first, second)
 	})
@@ -178,9 +177,9 @@ func FuzzPiJSONL(f *testing.F) {
 		data = fuzzBytes(data)
 		path := filepath.Join(fuzzDir(t), "proj", "session.jsonl")
 		writeFuzz(t, path, data)
-		pi := &Pi{}
-		first := pi.scanFile(path)
-		second := pi.scanFile(path)
+		pi := &Pi{root: filepath.Dir(filepath.Dir(path))}
+		first := scan(t, pi)
+		second := scan(t, pi)
 		assertParsedUsage(t, first)
 		sameParse(t, first, second)
 	})
@@ -206,8 +205,8 @@ func FuzzOMPJSONL(f *testing.F) {
 		path := filepath.Join(fuzzDir(t), "p", "s.jsonl")
 		writeFuzz(t, path, data)
 		omp := &OMP{root: filepath.Dir(filepath.Dir(path))}
-		first := omp.scanFile(path)
-		second := omp.scanFile(path)
+		first := scan(t, omp)
+		second := scan(t, omp)
 		assertParsedUsage(t, first)
 		sameParse(t, first, second)
 	})
@@ -217,13 +216,9 @@ func FuzzQwenJSONL(f *testing.F) {
 	f.Add([]byte("{\"type\":\"assistant\",\"uuid\":\"u\",\"sessionId\":\"s\",\"timestamp\":\"2026-09-01T00:00:00Z\",\"usageMetadata\":{\"promptTokenCount\":100,\"candidatesTokenCount\":10,\"thoughtsTokenCount\":3,\"cachedContentTokenCount\":25}}\n"))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		data = fuzzBytes(data)
-		path := filepath.Join(fuzzDir(t), "chat.jsonl")
-		writeFuzz(t, path, data)
-		qwen := &Qwen{}
 		read := func() []model.Turn {
-			var turns []model.Turn
-			_ = qwen.scanFile(path, func(turn model.Turn) { turns = append(turns, turn) })
-			return turns
+			turns, _, _ := parseQwen("chat.jsonl", bytes.NewReader(data))
+			return turnValues(turns)
 		}
 		first := read()
 		second := read()
@@ -270,7 +265,9 @@ func FuzzOpenCodeMessage(f *testing.F) {
 
 func FuzzReadRecords(f *testing.F) {
 	var buf bytes.Buffer
-	if err := WriteRecords(&buf, []model.Turn{{Key: "claude|m|r", Agent: model.AgentClaude, Model: "m", Usage: model.Usage{Input: 10, Output: 4}}}); err != nil {
+	var item model.Record
+	item.Set(&model.Turn{Key: "claude|m|r", Agent: model.AgentClaude, Model: "m", Usage: model.Usage{Input: 10, Output: 4}})
+	if err := WriteRecords(&buf, []*model.Record{&item}); err != nil {
 		f.Fatal(err)
 	}
 	f.Add(buf.Bytes())
@@ -314,4 +311,95 @@ func lastLine(lines [][]byte) []byte {
 		return nil
 	}
 	return lines[len(lines)-1]
+}
+
+// the narrow readers skip most of a line, so what they do read has to match a
+// full decode, and anything unusual has to be left to one
+func TestNarrowReadersMatchAFullDecode(t *testing.T) {
+	const usage = `{"input_tokens":3,"output_tokens":4,"cache_read_input_tokens":5,"cache_creation_input_tokens":6,"cache_creation":{"ephemeral_1h_input_tokens":2},"service_tier":"batch","speed":"fast","inference_geo":"us","iterations":[{"type":"message","input_tokens":3}]}`
+	const counts = `{"input_tokens":9,"cached_input_tokens":4,"cache_write_input_tokens":1,"output_tokens":7,"reasoning_output_tokens":2,"total_tokens":16}`
+	claude := func(content, tail string) string {
+		return `{"type":"assistant","timestamp":"2026-03-01T10:00:00Z","requestId":"r","sessionId":"s","cwd":"/work/café","gitBranch":"a\/b","isSidechain":true,"message":{"id":"m","model":"claude-x","content":` + content + `,"usage":` + usage + `}` + tail
+	}
+	var narrow, full claudeRecord
+	var last claudeRepeats
+	for name, line := range map[string]string{
+		"text":            claude(`[{"type":"text","text":"a \"usage\":{ } ] \\"}]`, `}`),
+		"spaced":          strings.NewReplacer(`":`, `" : `, `,"`, ` , "`).Replace(claude(`[]`, `}`)),
+		"nested usage":    claude(`[{"type":"tool_use","name":"Bash","input":{"command":"cd \"/x\" && ls","usage":{"input_tokens":99}}}]`, `,"usage":{"input_tokens":88}}`),
+		"string content":  claude(`"plain"`, `}`),
+		"cut short":       claude(`[]`, ``),
+		"trailing text":   claude(`[]`, `}x`),
+		"fractional":      strings.Replace(claude(`[]`, `}`), `"input_tokens":3`, `"input_tokens":3.5`, 1),
+		"null everywhere": `{"type":null,"cwd":null,"message":{"id":null,"usage":null,"content":null}}`,
+	} {
+		full = claudeRecord{}
+		err := json.Unmarshal([]byte(line), &full)
+		valid := err == nil || claudeContentOnly(err)
+		if narrow.read([]byte(line), &last) != valid {
+			t.Errorf("claude %s: read = %v, full decode valid = %v (%v)", name, !valid, valid, err)
+			continue
+		}
+		if !valid {
+			continue
+		}
+		// a plain step is dropped on purpose, and only tool calls are kept
+		full.Message.Usage.Iterations = nil
+		full.Message.Content = slices.DeleteFunc(full.Message.Content, func(c claudeToolUse) bool { return c.Type != "tool_use" })
+		if len(full.Message.Content) == 0 && len(narrow.Message.Content) == 0 {
+			full.Message.Content = narrow.Message.Content
+		}
+		if !reflect.DeepEqual(narrow, full) {
+			t.Errorf("claude %s:\nread %+v\nfull %+v", name, narrow, full)
+		}
+	}
+	// where a line was written is remembered from the line before
+	older := func(cwd, side string) string {
+		return `{"parentUuid":"p","isSidechain":` + side + `,"cwd":"` + cwd + `","sessionId":"s","gitBranch":"main","type":"assistant","timestamp":"2026-03-01T10:00:00Z","message":{"id":"m"}}`
+	}
+	newer := func(side, end string) string {
+		return `{"parentUuid":"p","isSidechain":` + side + `,"message":{"id":"m"},"type":"assistant","timestamp":"2026-03-01T10:00:00Z"` + end + `}`
+	}
+	last = claudeRepeats{}
+	for i, line := range []string{
+		older("/a", "false"), older("/a", "false"), older("/a", "true"), older("/a", "true"), older("/a", "false"), older("/b", "false"), older("/b", "false"),
+		newer("false", `,"cwd":"/c","sessionId":"t"`), newer("true", `,"cwd":"/c","sessionId":"t"`), newer("false", `,"cwd":"/c","sessionId":"u"`),
+		newer("false", ``), newer("false", `,"cwd":"/d","isSidechain":true`), newer("false", `,"cwd":"/d","isSidechain":true`),
+		`{"cwd":"/e","parentUuid":"p","gitBranch":"x","type":"assistant"}`, `{"cwd":"/f","parentUuid":"p","gitBranch":"x","type":"assistant"}`,
+		`{"isSidechain":true,` + older("/b", "false")[1:], older("/b", "false"), `{"isSidechain":true,` + older("/b", "false")[1:],
+	} {
+		var want claudeRecord
+		if err := json.Unmarshal([]byte(line), &want); err != nil {
+			t.Fatal(err)
+		}
+		if !narrow.read([]byte(line), &last) || narrow.CWD != want.CWD || narrow.SessionID != want.SessionID ||
+			narrow.GitBranch != want.GitBranch || narrow.IsSidechain != want.IsSidechain || narrow.Type != want.Type {
+			t.Errorf("claude line %d:\nread %+v\nfull %+v", i, narrow, want)
+		}
+	}
+	for _, text := range []string{
+		`"plain"`, `"cd \"/a b\" && ls\n\t\\ \/x"`, `"12345678\\"`, `"1234567\u0041\u00e9"`, `"caf\u0000"`, `"café\n"`,
+		`"\q"`, `"\ud83d\ude00\n"`, "\"12345678\x01\"", "\"1234\x1f678\"", "\"bad\xff\\n\"", "\"12345678\xff\"", `"\b\f"`, `null`, `7`,
+	} {
+		got, want := "before", "before"
+		ok := textInto(&got, []byte(text))
+		if err := json.Unmarshal([]byte(text), &want); ok != (err == nil) || ok && got != want {
+			t.Errorf("text %q = %q, %v, full decode %q, %v", text, got, ok, want, err)
+		}
+	}
+	for name, line := range map[string]string{
+		"token count": `{"timestamp":"2026-03-01T10:00:00Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":` + counts + `,"last_token_usage":` + counts + `,"model_context_window":200},"rate_limits":{"x":[1,{}]}}}`,
+		"no info":     `{"timestamp":"2026-03-01T10:00:00Z","type":"event_msg","payload":{"type":"token_count","info":null}}`,
+		"record":      `{"timestamp":"2026-03-01T10:00:00Z","type":"token_usage_record","payload":{"thread_id":"t","turn_id":"u","response_id":"v","usage":` + counts + `}}`,
+		"tool call":   `{"timestamp":"2026-03-01T10:00:00Z","type":"response_item","payload":{"type":"function_call","name":"shell","arguments":"{\"cmd\":\"ls \\\"a\\\"\",\"workdir\":\"/w\"}"}}`,
+		"settings":    `{"timestamp":"2026-03-01T10:00:00Z","type":"event_msg","payload":{"type":"thread_settings_applied","thread_settings":{"service_tier":"priority"}}}`,
+	} {
+		var got, want codexRecord
+		if err := json.Unmarshal([]byte(line), &want); err != nil {
+			t.Fatal(err)
+		}
+		if head, _ := readCodexHead([]byte(line)); !got.read([]byte(line), head, &codexRepeats{}) || !reflect.DeepEqual(got, want) {
+			t.Errorf("codex %s:\nread %+v\nfull %+v", name, got, want)
+		}
+	}
 }

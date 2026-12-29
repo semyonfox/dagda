@@ -1,8 +1,8 @@
 # Provider implementation inventory
 
-Dagda registers 41 readers and importers. Crush and Grokbot remain source-limited because their audited local stores cannot supply measured usage history. They appear in `dagda agents` with that explanation, not as functioning token readers.
+Dagda registers 56 readers and importers. Crush and Grokbot remain source-limited because their audited local stores cannot supply measured usage history. The `dagda agents` command explains both limits.
 
-Coverage is deliberately narrower than a vendor-wide claim. Copilot reads measured CLI and supported VS Code records, Cursor's automatic local counters are incomplete with CSV as an optional replacement, and Kiro supplies credits. These are adapter counts, not independent vendors or guarantees for every product version. Synthetic tests cover the formats described below; no personal logs were used.
+Coverage is deliberately narrower than a vendor-wide claim. Copilot reads measured CLI and supported VS Code records, Cursor's automatic local counters are incomplete with CSV as an optional replacement, and Kiro supplies credits. The count covers adapters. Some share a vendor and some read only specific product versions. The tests here use synthetic data. Rows 44 to 58 follow published formats or open source readers. They have only been tested on fixtures.
 
 ## Complete list
 
@@ -16,7 +16,7 @@ Use these numbers or identifiers to prioritize deeper coverage. Entries marked *
 | 4 | Cline CLI | `cline-cli` | Local | Native v1 sessions, per-message usage and bounded aggregate fallback. [Evidence](provider-evidence-json.md). |
 | 5 | Codebuff | `codebuff` | Local | Generation usage or reported credits; cumulative nested snapshots excluded. [Evidence](provider-evidence-tail.md). |
 | 6 | CodeWhale | `codewhale` | Local aggregate | Measured session total, unclassified/unpriced. [Evidence](provider-evidence-next-cli.md). |
-| 7 | Codex | `codex` | Existing | Native JSONL and replay reconciliation, including archived sessions, T3 Code instance homes, `~/.codex-*` account dirs and Orca account homes; compressed rollouts excluded. |
+| 7 | Codex | `codex` | Existing | Native JSONL and replay reconciliation, including archived sessions, T3 Code instance homes, `~/.codex-*` account dirs and Orca account homes. Reads `.jsonl.zst` rollouts, preferring a plain copy when both exist. |
 | 8 | GitHub Copilot | `copilot` | Local | CLI per-request SQLite and shutdown reconciliation, measured VS Code chat totals, and optional OTel fallback; no account totals. [Evidence](provider-evidence-next-cli.md). |
 | 9 | Crush | `crush` | Source-limited | Latest context counters are not cumulative usage; no fabricated token reader. [Evidence](provider-evidence-sqlite.md). |
 | 10 | Cursor | `cursor` | Local or import | Automatic IDE SQLite discovery; measured counters only, missing usage disclosed. Optional CSV replaces local history. [Evidence](provider-evidence-next-cli.md). |
@@ -25,7 +25,7 @@ Use these numbers or identifiers to prioritize deeper coverage. Entries marked *
 | 13 | Devin | `devin` | Local | Local CLI ATIF step/generation metrics; no cloud account totals. [Evidence](provider-evidence-tail.md). |
 | 14 | Droid | `droid` | Local aggregate | Session totals; historical model attribution unavailable. [Evidence](provider-evidence-json.md). |
 | 15 | Forge | `forge` | Local | Actual persisted conversation usage; approximate dates; no estimated tokens. [Evidence](provider-evidence-sqlite.md). |
-| 16 | Gemini CLI | `gemini` | Existing | Native session usage. |
+| 16 | Gemini CLI | `gemini` | Existing | `.json` and `.jsonl` sessions, folders named by project hash, and subagent chats. |
 | 17 | Goose | `goose` | Local aggregate | Session counters; historical model attribution unavailable. [Evidence](provider-evidence-sqlite.md). |
 | 18 | Grok | `grok` | Local | Official usage.json plus legacy fallback; reconciled model rows, fork and child overlap handling. [Evidence](provider-evidence-next-cli.md). |
 | 19 | Grokbot | `grokbot` | Source-limited | Local mirror lacks measured usage; no character-derived estimate. [Evidence](provider-evidence-next-cli.md). |
@@ -53,6 +53,21 @@ Use these numbers or identifiers to prioritize deeper coverage. Entries marked *
 | 41 | Zed | `zed` | Local aggregate | JSON/zstd request/session counters; historical model attribution unavailable. [Evidence](provider-evidence-sqlite.md). |
 | 42 | Zerostack | `zerostack` | Local aggregate | Session totals using final protocol; historical model attribution unavailable. [Evidence](provider-evidence-imports.md). |
 | 43 | Amp | `amp` | Local | Thread message usage plus ledger events with no matching message; credits kept separate. [Evidence](provider-evidence-extra.md#amp). |
+| 44 | Command Code | `command-code` | Local, fixtures only | Version 3 transcripts. Older ones carry no usage. [Evidence](provider-evidence-extra.md#readers-checked-against-fixtures-only). |
+| 45 | CodeBuddy | `codebuddy` | Local, fixtures only | CLI transcripts. IDE extension logs are not read. [Evidence](provider-evidence-extra.md#readers-checked-against-fixtures-only). |
+| 46 | WorkBuddy | `workbuddy` | Local, fixtures only | Same transcript format as CodeBuddy. [Evidence](provider-evidence-extra.md#readers-checked-against-fixtures-only). |
+| 47 | Reasonix | `reasonix` | Local, fixtures only | Daily statistics, which name no session or project. Estimated rows are skipped. [Evidence](provider-evidence-extra.md#readers-checked-against-fixtures-only). |
+| 48 | Junie | `junie` | Local, fixtures only | CLI response metadata events. [Evidence](provider-evidence-extra.md#readers-checked-against-fixtures-only). |
+| 49 | MiMo Code | `mimo-code` | Local, fixtures only | OpenCode message tables. Sessions imported from another agent are left to that agent when its history is present. [Evidence](provider-evidence-extra.md#readers-checked-against-fixtures-only). |
+| 50 | Senpi | `senpi` | Local, fixtures only | Pi session format, plus OmO task children. [Evidence](provider-evidence-extra.md#readers-checked-against-fixtures-only). |
+| 51 | Gajae Code | `gajae-code` | Local, fixtures only | Oh My Pi session format. [Evidence](provider-evidence-extra.md#readers-checked-against-fixtures-only). |
+| 52 | Zoo Code | `zoo-code` | Local, fixtures only | Roo Code task format; historical model attribution unavailable. [Evidence](provider-evidence-extra.md#readers-checked-against-fixtures-only). |
+| 53 | Muse Code | `muse` | Local, fixtures only | Version 1 completion events, automated reviews and one level of child logs. [Evidence](provider-evidence-extra.md#muse-code). |
+| 54 | Qoder and Qoder CN | `qoder` | Local, fixtures only | CLI replies and subagents with exposed counters. Skips credits-only responses. [Evidence](provider-evidence-extra.md#qoder-and-qoder-cn). |
+| 55 | free-pi | `free-pi` | Local, fixtures only | Assistant messages in the default agent directory. [Evidence](provider-evidence-extra.md#free-pi-and-kimchi). |
+| 56 | Kimchi | `kimchi` | Local, fixtures only | Pi sessions and side chats in the harness directory. [Evidence](provider-evidence-extra.md#free-pi-and-kimchi). |
+| 57 | Sable | `sable` | Local, fixtures only | Measured responses from the v1 usage log. [Evidence](provider-evidence-extra.md#sable). |
+| 58 | Raven | `raven` | Local, fixtures only | Version 2 usage telemetry, including native child calls. [Evidence](provider-evidence-extra.md#raven). |
 
 ## Running and importing
 

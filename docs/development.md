@@ -47,7 +47,7 @@ Whichever runs first publishes, and the other leaves the existing release alone.
 | Terminal output | `render.go` and `table.go` lay out tables, `overview.go` draws the summary charts, and `output.go` and `theme.go` decide colour. |
 | Provider registration and discovery | `engine/internal/ingest/registry.go` owns identifiers, constructors, coverage and source selection. Provider files keep their source-specific parsing and accounting contracts. |
 | Scan execution and reconciliation | `engine/internal/ingest/ingest.go` runs readers, removes duplicates and excludes proven runtime overlaps. |
-| Scan caching | `engine/internal/ingest/cache.go` stores parsed usage and checks source metadata before reuse. Prices and global reconciliation run again for each report. |
+| Scan caching | `engine/internal/ingest/cache.go` stores parsed usage and checks source metadata before reuse. `cache_log.go` holds the append-only file that Claude Code, Codex and Amp logs share. Prices and global reconciliation run again for each report. |
 | Reporting | `engine/internal/report/` filters normalized turns and builds report rows. |
 | Pricing | `engine/internal/pricing/` loads embedded effective-dated rates and local overrides. `engine/cmd/pricing-sync/` builds the embedded dataset. |
 | Billing | `engine/internal/cost/` picks a rate and labels how a call was billed. `engine/internal/plans/` reads plan and payment files. |

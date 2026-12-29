@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/pricing"
 )
@@ -335,5 +336,40 @@ func TestSpeedCardsComeFromOpenAIsOwnListing(t *testing.T) {
 	merge(next, later, pricing.MustParseDate("2026-11-29"))
 	if rates := later.Models["gpt-x"].Rates; len(rates) != 1 || rates[0].Priority == nil {
 		t.Fatalf("outage changed the history: %+v", rates)
+	}
+}
+
+func TestPlanZeroIsNotAListPrice(t *testing.T) {
+	zero, in, out := 0.0, 3.0, 15.0
+	plan := mdModel{ID: "k3", Cost: &mdCost{Input: &zero, Output: &zero}}
+	when := pricing.MustParseDate("2026-12-26")
+	next := build(map[string]mdProvider{
+		"kimi-for-coding": {Models: map[string]mdModel{"k3": plan}},
+		"moonshotai":      {Models: map[string]mdModel{"kimi-k3": {ID: "kimi-k3", Cost: &mdCost{Input: &in, Output: &out}}}},
+		"opencode":        {Models: map[string]mdModel{"free-model": {ID: "free-model", Cost: &mdCost{Input: &zero, Output: &zero}}}},
+	}, when)
+	stored := pricing.Rate{From: when, Source: "kimi-for-coding"}
+	prev := &dataset{
+		Models:     map[string]*pricing.Model{"k3": {ID: "k3", Rates: []pricing.Rate{stored}}},
+		ByProvider: map[string]*pricing.Model{"kimi-for-coding\x00k3": {ID: "k3", Rates: []pricing.Rate{stored}}},
+	}
+	merge(prev, next, when)
+	tbl := pricing.Table{Models: next.Models, ByProvider: next.ByProvider, Aliases: next.Aliases}
+	if r, _, _, ok := tbl.Resolve("k3", "kimi-for-coding", time.Time{}); !ok || r.In != 3 {
+		t.Errorf("plan route = %+v ok=%v, want the vendor's 3", r, ok)
+	}
+	if _, _, _, ok := tbl.Resolve("free-model", "opencode", time.Time{}); !ok {
+		t.Error("a model the host really gives away lost its zero price")
+	}
+}
+
+func TestResellerDoesNotReplaceARetiredVendorPrice(t *testing.T) {
+	vendor := pricing.Rate{From: pricing.MustParseDate("2026-01-01"), In: 3, Out: 15, Source: "anthropic"}
+	reseller := pricing.Rate{From: pricing.MustParseDate("2026-12-12"), In: 3.3, Out: 16.5, Source: "aihubmix"}
+	prev := &dataset{Models: map[string]*pricing.Model{"m": {ID: "m", Rates: []pricing.Rate{vendor}}}}
+	next := &dataset{Models: map[string]*pricing.Model{"m": {ID: "m", Rates: []pricing.Rate{reseller}}}}
+	merge(prev, next, reseller.From)
+	if got := next.Models["m"].Rates; len(got) != 1 || got[0] != vendor {
+		t.Fatalf("rates = %+v, want the vendor's alone", got)
 	}
 }

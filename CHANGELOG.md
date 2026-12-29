@@ -1,7 +1,61 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 (2026-12-29)
 
+- Dagda reads 15 more sources, bringing the total to 56. The additions are
+  Command Code, CodeBuddy, WorkBuddy, Reasonix, Junie, MiMo Code, Senpi,
+  Gajae Code, Zoo Code, Muse Code, Qoder, free-pi, Kimchi, Sable and Raven.
+  `dagda agents` marks all 15 as checked against fixtures only.
+- Gemini CLI's `.jsonl` sessions, subagent chats and folders named by project
+  hash are read. Newer Gemini versions used to show no usage at all.
+- Compressed Codex rollouts (`.jsonl.zst`) are read, and a rollout that names
+  its model only in its world state is priced.
+- Claude Code calls pinned to US inference cost 1.1 times the list rate. An
+  attempt a model declined partway is billed at that model's rate, and history
+  copied into a `/btw` side question is no longer counted twice. Dagda also
+  skips replies an Agent SDK fork marks as inherited, even when the copy
+  has a new message ID or no request ID.
+- Replies OpenClaw, OpenCode or Kilo got by running Claude Code or Codex, and
+  sessions imported into Oh My Pi, Cline or MiMo Code, count once when the
+  original history is on the machine.
+- A forked Pi session no longer counts its parent's replies again.
+- Two Pi installations pointing at the same store count its calls once.
+  Pi and OpenClaw use the one-hour cache write rate when the log records it.
+- Gemini CLI counts tool prompts when the recorded total includes them.
+  Qwen uses the recorded total and provider to avoid adding reasoning twice.
+- Claude Code and Codex recognise escaped JSON field names. Repeated Claude
+  usage fields can no longer carry counts into the next reply. Codex also
+  follows a linked sessions or archive directory.
+- A live SQLite write invalidates the scan cache even if a custom database
+  path has no extension or points through a symlink.
+- Coding-plan rows listed at $0 are no longer used as API prices, a reseller
+  can't replace a price the vendor published, and GLM models use Z.ai's
+  international card.
+- Daily reports skip unrelated Claude Code and Codex text, add up calls in
+  parallel and decode rates on demand. Calls now share session details in
+  memory. The first scan writes the cache as it goes. See the
+  [timings](README.md#dagda-or-ccusage) for first runs, repeats and peak memory.
+- OpenCode and Kilo Code read database messages in batches. Hermes reuses
+  the log path across calls. `turns --jsonl` writes calls in order without
+  holding the entire output in memory.
+- A report with a start date, including the default 30-day summary, skips Claude
+  Code and Codex logs last written before it needs them. Scanned and duplicate
+  counts in `--verbose` and `--json` cover the logs that were read, and a project
+  name is only lengthened to tell it from others in those logs.
+- The usage cache for Claude Code and Codex is one small file per agent. It
+  used to be a file per log plus a second copy of everything. The old files are
+  removed on the first run.
+- When a large Claude Code or Codex log grows, Dagda can check the previous
+  contents and parse only the added lines. A full scan is still available
+  with `--no-cache`.
+- Summaries remember where Codex last recorded its plan limits, so they
+  can read the current figures without scanning long transcripts twice.
+- On Linux and macOS, replacing a log with one of the same size and
+  modification date invalidates its cached calls.
+- Logs that are links to a missing file, such as an unmounted drive, get a
+  warning. Their usage used to disappear without one.
+- An empty machine gets a list of the usual log folders instead of a bare
+  error.
 - A forked Codex session without per-response records is compared with its
   parent's rollout. A single copied call is no longer billed twice, and quick
   calls the fork made itself are no longer dropped as copies. Timing is only

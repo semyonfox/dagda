@@ -1,8 +1,11 @@
 package ingest
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -13,6 +16,25 @@ import (
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
+
+func claudeLog(t testing.TB, path string) []model.Turn {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return turnValues((&Claude{}).scanLog(bytes.NewReader(raw), ""))
+}
+
+func codexLog(t testing.TB, path string) []model.Turn {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	turns, _ := (&Codex{}).scanLog(bytes.NewReader(raw), nil, nil, nil)
+	return turnValues(turns)
+}
 
 func writeFile(t *testing.T, path string, lines ...string) {
 	t.Helper()
@@ -33,15 +55,12 @@ func scan(t *testing.T, s Scanner) []model.Turn {
 	return turns
 }
 
-func totalOut(turns []model.Turn) int64 {
-	var n int64
-	for _, x := range turns {
-		n += x.Usage.Output
-	}
-	return n
+func totalOut[T model.Turn | *model.Turn | *model.Record](turns []T) int64 {
+	return sumUsage(turns).Output
 }
 
 func TestAllRegistersSupportedReaders(t *testing.T) {
+	isolateProviderDiscovery(t)
 	registered := make(map[model.Agent]bool)
 	for _, scanner := range All() {
 		registered[scanner.Agent()] = true
@@ -102,6 +121,26 @@ func TestClaudeDedupsReplayedCalls(t *testing.T) {
 	}
 }
 
+func TestClaudeForkCopiesAreNotNewCalls(t *testing.T) {
+	root := t.TempDir()
+	line := func(id string, output int64) string {
+		return claudeLine(id, "", "claude-opus-5", "2026-08-01T10:00:00Z", 5, output, 0, 0)
+	}
+	writeFile(t, filepath.Join(root, "projects", "proj", "s1.jsonl"),
+		`{"parentUuid":null,"forkedFrom":{"sessionId":"parent"},`+line("copy", 100)[1:],
+		`{"parentUuid":null,"forkedFrom":{"sessionId":"parent"},`+line("copy2", 200)[1:],
+		`{"forkedFrom":{"sessionId":"s1"},`+line("own", 10)[1:],
+		`{"forkedFrom":{"sessionId":42},`+line("bad-meta", 20)[1:],
+		line("new", 30))
+	res, err := Run(context.Background(), []Scanner{newClaudeAt(root)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := totalOut(res.Turns); got != 60 {
+		t.Fatalf("output = %d, want 60 from the three local replies", got)
+	}
+}
+
 // Claude streaming snapshots represent cumulative usage for the same message and request
 func TestClaudeDedupKeepsLargestCumulativeSnapshot(t *testing.T) {
 	root := t.TempDir()
@@ -123,6 +162,26 @@ func TestClaudeDedupKeepsLargestCumulativeSnapshot(t *testing.T) {
 	}
 	if got, want := res.Duplicates, 1; got != want {
 		t.Errorf("duplicates = %d, want %d", got, want)
+	}
+}
+
+func TestClaudeRepeatedUsageStaysWithItsCall(t *testing.T) {
+	const lines = `{"type":"assistant","message":{"id":"a","model":"claude-opus-5","usage":{"input_tokens":100},"usage":{"output_tokens":5}}}
+{"type":"assistant","message":{"id":"b","model":"claude-opus-5","usage":{"output_tokens":5}}}`
+	turns := turnValues((&Claude{}).scanLog(strings.NewReader(lines), ""))
+	if len(turns) != 2 || turns[0].Usage.Input != 100 || turns[1].Usage.Input != 0 || totalOut(turns) != 10 {
+		t.Fatalf("want 100 input on the first call only and 10 output in total, got %+v", turns)
+	}
+}
+
+func TestClaudeEscapedUsageFields(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "projects", "p", "s.jsonl"),
+		`{"type":"assistant","message":{"id":"a","model":"claude-opus-5","us\u0061ge":{"input_tokens":100,"ou\u0074put_tokens":5,"iterations":[{"type":"message","input_tokens":"caf\u00e9"}]}}}`,
+		`{"type":"assistant","message":{"id":"b","model":"claude-opus-5","usage":{"i\u006eput_tokens":200,"output_tokens":20,"cache_read_input_tok\u0065ns":50}}}`)
+	turns := scan(t, newClaudeAt(root))
+	if u := sumUsage(turns); len(turns) != 2 || u.Input != 300 || u.Output != 25 || u.CacheRead != 50 {
+		t.Fatalf("want 300 input, 25 output and 50 cached, got %+v", u)
 	}
 }
 
@@ -368,6 +427,24 @@ func TestCodexKeepsSpacedCallsOnFork(t *testing.T) {
 	}
 }
 
+func TestCodexRecognisesASubagentSource(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "sessions", "2026", "08", "02")
+	writeFile(t, filepath.Join(dir, "rollout-2026-08-02T10-00-00-p.jsonl"),
+		codexMeta("p", "", "user", "gpt-5.6-terra"),
+		codexSnapshotLine("2026-08-02T10:00:00Z", codexUsage{Input: 10, Output: 80}, &codexUsage{Input: 10, Output: 80}),
+	)
+	writeFile(t, filepath.Join(dir, "rollout-2026-08-02T11-00-00-c.jsonl"),
+		strings.Replace(codexMeta("c", "", "", "gpt-5.6-terra"), `"thread_source":""`, `"source":{"subagent":{"thread_spawn":{"parent_thread_id": "p","depth":1}}}`, 1),
+		codexSnapshotLine("2026-08-02T11:00:00Z", codexUsage{Input: 10, Output: 80}, &codexUsage{Input: 10, Output: 80}),
+		codexSnapshotLine("2026-08-02T11:01:00Z", codexUsage{Input: 10, Output: 7}, &codexUsage{Input: 20, Output: 87}),
+	)
+	turns := scan(t, newCodexAt(root))
+	if len(turns) != 2 || totalOut(turns) != 87 || !turns[1].Subagent || turns[1].Usage.Output != 7 || turns[1].ReplayHeuristic {
+		t.Fatalf("want only 7 new output tokens on the subagent, got %+v", turns)
+	}
+}
+
 func TestCodexKeepsLoneFirstCallOnFork(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "sessions", "2026", "08", "02", "rollout-x-s3.jsonl"),
@@ -404,8 +481,8 @@ func TestCodexForkIsJudgedAgainstItsParent(t *testing.T) {
 			root, cache := t.TempDir(), t.TempDir()
 			dir := filepath.Join(root, "sessions", "2026", "08", "02")
 			writeFile(t, filepath.Join(dir, "rollout-2026-08-02T22-48-11-c.jsonl"),
-				append([]string{codexMeta("c", "p", "user", "gpt-5.6-terra")}, tc.child...)...)
-			run := func() []model.Turn {
+				append([]string{strings.ReplaceAll(codexMeta("c", "p", "user", "gpt-5.6-terra"), `":`, `": `)}, tc.child...)...)
+			run := func() []*model.Record {
 				t.Helper()
 				res, err := RunCached(context.Background(), []Scanner{newCodexAt(root)}, cache)
 				if err != nil || len(res.Errors) > 0 {
@@ -541,11 +618,74 @@ func TestGeminiSkipsProjectHashesNotInProjectsJSON(t *testing.T) {
 	if got, want := len(turns), 1; got != want {
 		t.Fatalf("got %d turns, want %d (only the known-hash project)", got, want)
 	}
+	cache := t.TempDir()
+	for _, project := range []string{"/home/u/known", "/home/u/known", "/work/moved"} {
+		writeFile(t, filepath.Join(root, "projects.json"), fmt.Sprintf(`{"projects":{"%s":"known-hash"}}`, project))
+		result, err := RunCached(context.Background(), []Scanner{newGeminiAt(root)}, cache)
+		if err != nil {
+			t.Fatal(err)
+		}
+		result.Wait()
+		if len(result.Turns) != 1 || result.Turns[0].Project != project {
+			t.Fatalf("project %q: %+v", project, result.Turns)
+		}
+	}
+}
+
+// Gemini CLI now appends to a jsonl file, names folders by the hash of the
+// project path and writes a reply again once its tokens are known. Chats from
+// before the kind field are its own whatever folder they sit in.
+func TestGeminiReadsAppendedAndOlderChats(t *testing.T) {
+	root := t.TempDir()
+	hash := fmt.Sprintf("%x", sha256.Sum256([]byte("/home/u/proj")))
+	writeFile(t, filepath.Join(root, "projects.json"), `{"projects":{"/home/u/proj":"proj"}}`)
+	reply := `"id":"m1","type":"gemini","timestamp":"2026-12-10T10:00:00Z","model":"gemini-3.1-pro-preview"`
+	writeFile(t, filepath.Join(root, "tmp", hash, "chats", "session-1.jsonl"),
+		`{"sessionId":"s1","kind":"main","startTime":"2026-12-10T10:00:00Z"}`,
+		`{`+reply+`}`,
+		`{`+reply+`,"tokens":{"input":100,"output":9,"cached":40}}`,
+		`{`+reply+`,"to\u006bens":{"input":100,"output":10,"cached":40}}`,
+		`{"$set":{"lastUpdated":"2026-12-10T10:00:01Z"}}`)
+	writeFile(t, filepath.Join(root, "tmp", "proj", "chats", "session-3.jsonl"),
+		`{"sessionId":"s3","kind":"main"}`,
+		`{"$set":{"messages":[{`+reply+`,"tokens":{"input":100,"output":10,"cached":40,"thoughts":5,"tool":30,"total":145}}]}}`)
+	writeFile(t, filepath.Join(root, "tmp", "unregistered", "chats", "session-2.json"),
+		`{"sessionId":"s2","messages":[{`+reply+`,"tokens":{"input":7,"output":3}}]}`)
+
+	bySession := map[string]model.Turn{}
+	for _, turn := range scan(t, newGeminiAt(root)) {
+		bySession[turn.SessionID] = turn
+	}
+	if len(bySession) != 3 || bySession["s1"].Usage.Total() != 110 || bySession["s2"].Usage.Total() != 10 {
+		t.Fatalf("turns: %+v", bySession)
+	}
+	if u := bySession["s3"].Usage; u.Input != 90 || u.CacheRead != 40 || u.Output != 15 || u.Reasoning != 5 || u.ContextTokens != 130 || u.Total() != 145 {
+		t.Errorf("tool input: %+v", u)
+	}
+	if bySession["s1"].Project != "/home/u/proj" {
+		t.Errorf("project = %q", bySession["s1"].Project)
+	}
 }
 
 func TestDecodePiDirTrimsBoundarySeparators(t *testing.T) {
 	if got, want := decodePiDir("--home-semyon--"), "/home/semyon"; got != want {
 		t.Errorf("decodePiDir = %q, want %q", got, want)
+	}
+}
+
+// pi's /fork writes a new session holding its parent's entries unchanged
+func TestPiForkDoesNotRecountItsParent(t *testing.T) {
+	root := t.TempDir()
+	call := `{"type":"message","id":"m","timestamp":"2026-09-01T10:00:00Z","message":{"role":"assistant","model":"example","usage":{"input":100}}}`
+	writeFile(t, filepath.Join(root, "--p--", "t_parent.jsonl"), `{"type":"session","id":"parent","cwd":"/p"}`, call)
+	writeFile(t, filepath.Join(root, "--p--", "t_fork.jsonl"), `{"type":"session","id":"fork","cwd":"/p","parentSession":"t_parent.jsonl"}`, call,
+		`{"type":"message","id":"m2","timestamp":"2026-09-01T11:00:00Z","message":{"role":"assistant","model":"example","usage":{"input":7}}}`)
+	cache := t.TempDir()
+	for pass := range 2 {
+		res, err := RunCached(t.Context(), []Scanner{&Pi{root: root}}, cache)
+		if err != nil || sumUsage(res.Turns).Total() != 107 || res.Duplicates != 1 || res.CacheHits != pass {
+			t.Fatalf("fork pass %d: %+v %v", pass, res, err)
+		}
 	}
 }
 
@@ -669,10 +809,12 @@ func TestMergeDuplicateDecidesEveryTurnField(t *testing.T) {
 				t.Fatalf("Turn.%s: teach this test to set a %s", name, field.Type())
 			}
 			field.Set(reflect.ValueOf(model.Usage{Output: 1}))
+		case reflect.Int64:
+			field.SetInt(1)
 		default:
 			t.Fatalf("Turn.%s: teach this test to set a %s", name, field.Type())
 		}
-		mergeDuplicate(&kept, later)
+		mergeDuplicate(&kept, &later)
 		if reflect.ValueOf(kept).Field(i).IsZero() {
 			t.Errorf("mergeDuplicate drops Turn.%s from a later snapshot. merge it in mergeDuplicate, or add it to keptFromFirstSnapshot if the first snapshot should win", name)
 		}
@@ -699,11 +841,26 @@ func BenchmarkCodexScanFile(b *testing.B) {
 	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
 		b.Fatal(err)
 	}
-	c := &Codex{}
 	b.ReportAllocs()
 	for b.Loop() {
-		if got := c.scanFile(path, nil); len(got) != 1000 {
+		if got := codexLog(b, path); len(got) != 1000 {
 			b.Fatalf("got %d turns", len(got))
 		}
 	}
+}
+
+func turnValues(records []model.Record) []model.Turn {
+	var turns []model.Turn
+	for i := range records {
+		turns = append(turns, records[i].Turn())
+	}
+	return turns
+}
+
+func recordsOf(turns []model.Turn) []model.Record {
+	var records []model.Record
+	for _, turn := range turns {
+		records = model.AppendRecord(records, turn)
+	}
+	return records
 }

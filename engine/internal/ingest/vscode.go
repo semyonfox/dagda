@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 )
 
 // remote VS Code extensions keep data on the remote side under their server directory
@@ -30,13 +31,19 @@ var flatpakVSCode = [][2]string{
 	{"com.vscodium.codium", "VSCodium"},
 }
 
-func vscodeUserDirs(forks bool) []string {
+func (d *discovery) vscodeUserDirs(forks bool) []string {
+	if d.editorDirs != nil && (forks || len(d.editorDirs) == 0) {
+		return d.editorDirs
+	}
 	config, _ := os.UserConfigDir()
-	var dirs []string
-	for _, dir := range vscodeUserDirsFor(runtime.GOOS, homeDir(), config, forks) {
-		if existingDir(dir) != "" {
-			dirs = append(dirs, dir)
-		}
+	dirs := vscodeUserDirsFor(runtime.GOOS, homeDir(), config, forks)
+	if d.editorDirs != nil {
+		// forks have their own storage, so exclude them from Copilot
+		return slices.DeleteFunc(dirs, func(dir string) bool { return !slices.Contains(d.editorDirs, dir) })
+	}
+	dirs = slices.DeleteFunc(dirs, func(dir string) bool { return existingDir(dir) == "" })
+	if forks {
+		d.editorDirs = dirs
 	}
 	return dirs
 }
@@ -54,13 +61,10 @@ func vscodeUserDirsFor(goos, home, config string, forks bool) []string {
 	if config == "" && goos == "windows" && home != "" {
 		config = filepath.Join(home, "AppData", "Roaming")
 	}
-	var editors []vscodeEditor
 	for _, editor := range vscodeEditors {
-		if forks || !editor.fork {
-			editors = append(editors, editor)
+		if editor.fork && !forks {
+			continue
 		}
-	}
-	for _, editor := range editors {
 		if editor.product != "" && config != "" {
 			add(filepath.Join(config, editor.product, "User"))
 		}
@@ -69,17 +73,25 @@ func vscodeUserDirsFor(goos, home, config string, forks bool) []string {
 		return dirs
 	}
 	if goos != "darwin" && goos != "windows" {
-		// a stale XDG_CONFIG_HOME must not hide the default location
-		for _, editor := range editors {
-			if editor.product != "" {
-				add(filepath.Join(home, ".config", editor.product, "User"))
+		if fallback := filepath.Join(home, ".config"); fallback != config {
+			// a stale XDG_CONFIG_HOME must not hide the default location
+			for _, editor := range vscodeEditors {
+				if editor.fork && !forks {
+					continue
+				}
+				if editor.product != "" {
+					add(filepath.Join(fallback, editor.product, "User"))
+				}
 			}
 		}
 		for _, app := range flatpakVSCode {
 			add(filepath.Join(home, ".var", "app", app[0], "config", app[1], "User"))
 		}
 	}
-	for _, editor := range editors {
+	for _, editor := range vscodeEditors {
+		if editor.fork && !forks {
+			continue
+		}
 		if editor.server != "" {
 			add(filepath.Join(home, editor.server, "data", "User"))
 		}
@@ -87,9 +99,9 @@ func vscodeUserDirsFor(goos, home, config string, forks bool) []string {
 	return dirs
 }
 
-func vscodeGlobalStorageRoots(extensionID string) []string {
+func (d *discovery) vscodeGlobalStorageRoots(extensionID string) []string {
 	var roots []string
-	for _, dir := range vscodeUserDirs(true) {
+	for _, dir := range d.vscodeUserDirs(true) {
 		roots = append(roots, filepath.Join(dir, "globalStorage", extensionID))
 	}
 	return roots

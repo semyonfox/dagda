@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -20,21 +21,15 @@ import (
 )
 
 const (
-	scanCacheVersion = 5
+	scanCacheVersion = 6
 	maxScanCacheSize = 256 << 20
 )
 
 type scanCacheRecord struct {
-	Version     int          `json:"version"`
-	Namespace   string       `json:"namespace"`
-	Fingerprint string       `json:"fingerprint"`
-	Turns       []model.Turn `json:"turns"`
-}
-
-type fileCacheContext struct {
-	dir       string
-	namespace string
-	agent     model.Agent
+	Version     int            `json:"version"`
+	Namespace   string         `json:"namespace"`
+	Fingerprint string         `json:"fingerprint"`
+	Turns       []model.Record `json:"turns"`
 }
 
 type fileCacheContextKey struct{}
@@ -52,20 +47,27 @@ func cacheInputsForScanner(scanner Scanner) ([]string, bool) {
 		return source.cacheInputs(), true
 	}
 	inputs := append([]string(nil), scanner.Roots()...)
-	switch s := scanner.(type) {
-	case *Claude, *Codex, *Antigravity, *Cursor, *CursorAgent, *OpenCode, *Amp:
+	switch scanner.(type) {
+	case *Antigravity, *Cursor, *CursorAgent:
+		return inputs, true
+	case *OpenCode, *Kilo, *MiMoCode, *Zed, *Goose, *Forge, *ZCode, *Warp:
+		// overrides can name a database without a recognised extension
+		for _, path := range inputs {
+			real, err := filepath.EvalSymlinks(path)
+			if err != nil {
+				return nil, false
+			}
+			if !sqliteLike(real) {
+				inputs = append(inputs, real+"-wal", real+"-journal")
+			}
+		}
 		return inputs, true
 	case *Hermes:
-		for _, db := range s.Roots() {
+		for _, db := range inputs {
 			inputs = append(inputs, filepath.Join(filepath.Dir(db), "logs"))
 		}
 		return inputs, true
-	case *Gemini:
-		inputs = append(inputs, filepath.Join(s.root, "projects.json"))
-		return inputs, true
 	default:
-		// OpenClaw is deliberately absent: persisted bindings have expiries, so
-		// its result can change while every source file remains byte-identical.
 		return nil, false
 	}
 }
@@ -101,14 +103,23 @@ func cacheNamespace(scanner Scanner) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-func scannerCachePath(cacheDir string, scanner Scanner, inputs []string) string {
+func scannerCachePath(cacheDir, kind string, scanner Scanner, inputs []string) string {
 	h := sha256.New()
 	fmt.Fprintf(h, "%T\n%s\n%s\n", scanner, scanner.Agent(), scannerCacheMode(scanner))
 	for _, input := range inputs {
 		io.WriteString(h, filepath.Clean(input)+"\n")
 	}
 	name := safeCacheName(string(scanner.Agent()))
-	return filepath.Join(cacheDir, "providers", name+"-"+hex.EncodeToString(h.Sum(nil)[:12])+".gob")
+	return filepath.Join(cacheDir, kind, name+"-"+hex.EncodeToString(h.Sum(nil)[:12])+".gob")
+}
+
+// dropOldCaches removes what versions before the log cache kept for a scanner:
+// a file for every log, and a second copy of all its calls.
+func dropOldCaches(cacheDir string, scanner Scanner, roots []string) {
+	_ = os.RemoveAll(filepath.Join(cacheDir, "files"))
+	old := scannerCachePath(cacheDir, "providers", scanner, roots)
+	_ = os.Remove(old)
+	_ = os.Remove(strings.TrimSuffix(old, ".gob") + ".json")
 }
 
 func scannerCacheMode(scanner Scanner) string {
@@ -223,7 +234,7 @@ func sqliteLike(path string) bool {
 	return strings.HasSuffix(name, ".db") || strings.HasSuffix(name, ".sqlite") || strings.HasSuffix(name, ".vscdb")
 }
 
-func loadScanCache(path, namespace, fingerprint string) ([]model.Turn, bool) {
+func loadScanCache(path, namespace, fingerprint string) ([]model.Record, bool) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, false
@@ -244,59 +255,44 @@ func loadScanCache(path, namespace, fingerprint string) ([]model.Turn, bool) {
 	return record.Turns, true
 }
 
-func writeScanCache(path, namespace, fingerprint string, turns []model.Turn) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	if err := os.Chmod(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	record := scanCacheRecord{Version: scanCacheVersion, Namespace: namespace, Fingerprint: fingerprint, Turns: turns}
-	raw, err := encodeCacheRecord(record)
-	if err != nil || len(raw) > maxScanCacheSize {
-		if err != nil {
-			return err
-		}
-		return errors.New("scan cache record exceeds size bound")
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".scan-*.tmp")
+func writeScanCache(path, namespace, fingerprint string, logs ...[]model.Record) error {
+	raw, err := encodeCacheRecord(namespace, fingerprint, logs...)
 	if err != nil {
 		return err
 	}
-	tmpName := tmp.Name()
-	defer os.Remove(tmpName)
-	if err := tmp.Chmod(0o600); err != nil {
-		tmp.Close()
-		return err
+	if len(raw) > maxScanCacheSize {
+		return errors.New("scan cache record exceeds size bound")
 	}
-	if _, err := tmp.Write(raw); err != nil {
-		tmp.Close()
-		return err
-	}
-	// no fsync: the cache is rebuilt from the logs, and a record torn by a
-	// crash fails the codec's length and trailer checks and is read again
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if err := os.Rename(tmpName, path); err != nil {
+	if err := replaceCacheFile(path, func(f *os.File) error { _, err := f.Write(raw); return err }); err != nil {
 		return err
 	}
 	// version 1 wrote the same record as JSON beside this file
 	_ = os.Remove(strings.TrimSuffix(path, ".gob") + ".json")
-	return os.Chmod(path, 0o600)
+	return nil
 }
 
-func sanitizeCachedTurns(turns []model.Turn) ([]model.Turn, bool) {
-	out := append([]model.Turn(nil), turns...)
+func sanitizeCachedTurns(turns []model.Record) ([]model.Record, bool) {
+	out := turns
+	var prev, origin string
 	for i := range out {
 		if out[i].Endpoint == "" {
 			continue
 		}
-		origin, ok := endpointOrigin(out[i].Endpoint)
-		if !ok {
-			return nil, false
+		if out[i].Endpoint != prev {
+			var ok bool
+			origin, ok = endpointOrigin(out[i].Endpoint)
+			if !ok {
+				return nil, false
+			}
+			// keep the caller's original endpoints if a later one is invalid
+			if prev == "" {
+				out = slices.Clone(turns)
+			}
+			prev = out[i].Endpoint
 		}
-		out[i].Endpoint = origin
+		updated := out[i].Turn()
+		updated.Endpoint = origin
+		out[i].Set(&updated)
 	}
 	return out, true
 }
@@ -315,36 +311,6 @@ func endpointOrigin(raw string) (string, bool) {
 	return (&url.URL{Scheme: scheme, Host: strings.ToLower(u.Host)}).String(), true
 }
 
-func withFileCache(ctx context.Context, cacheDir, namespace string, agent model.Agent) context.Context {
-	return context.WithValue(ctx, fileCacheContextKey{}, fileCacheContext{dir: cacheDir, namespace: namespace, agent: agent})
-}
-
-// evidence names other files the parsed turns depend on
-func cachedParsedFile(ctx context.Context, path, parser string, parse func() []model.Turn, evidence ...string) []model.Turn {
-	cache, ok := ctx.Value(fileCacheContextKey{}).(fileCacheContext)
-	if !ok || cache.dir == "" {
-		return parse()
-	}
-	inputs := append([]string{path}, evidence...)
-	before, stable, err := sourceFingerprint(inputs)
-	if err != nil || !stable {
-		return parse()
-	}
-	h := sha256.Sum256([]byte(string(cache.agent) + "\x00" + parser + "\x00" + filepath.Clean(path)))
-	cachePath := filepath.Join(cache.dir, "files", safeCacheName(string(cache.agent))+"-"+hex.EncodeToString(h[:12])+".gob")
-	namespace := cache.namespace + ":" + parser
-	if turns, hit := loadScanCache(cachePath, namespace, before); hit {
-		after, afterStable, statErr := sourceFingerprint(inputs)
-		if statErr == nil && afterStable && after == before {
-			return turns
-		}
-	}
-	turns := parse()
-	after, afterStable, statErr := sourceFingerprint(inputs)
-	if statErr == nil && afterStable && after == before {
-		if safe, ok := sanitizeCachedTurns(turns); ok {
-			_ = writeScanCache(cachePath, namespace, before, safe)
-		}
-	}
-	return turns
+func withFileCache(ctx context.Context, cache *logCache) context.Context {
+	return context.WithValue(ctx, fileCacheContextKey{}, cache)
 }

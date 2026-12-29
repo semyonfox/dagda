@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-func hostClaudeHomes(home string) []string {
-	homes := prefixedDirs(home, ".claude-")
+func (d *discovery) hostClaudeHomes(home string) []string {
+	homes := d.prefixedDirs(home, ".claude-")
 	if orca := orcaUserData(); orca != "" {
 		homes = append(homes, childDirs(filepath.Join(orca, "claude-profiles"), "home")...)
 	}
@@ -16,8 +16,8 @@ func hostClaudeHomes(home string) []string {
 	return homes
 }
 
-func hostCodexHomes(home string) []string {
-	homes := prefixedDirs(home, ".codex-")
+func (d *discovery) hostCodexHomes(home string) []string {
+	homes := d.prefixedDirs(home, ".codex-")
 	if orca := orcaUserData(); orca != "" {
 		homes = append(homes, childDirs(filepath.Join(orca, "codex-accounts"), "home")...)
 		if dir := existingDir(filepath.Join(orca, "codex-runtime-home", "home")); dir != "" {
@@ -41,12 +41,25 @@ func orcaUserData() string {
 	return filepath.Join(config, "orca")
 }
 
-func prefixedDirs(parent, prefix string) []string {
-	entries, _ := os.ReadDir(parent)
+// the callers sort the few matches, so skip sorting the whole directory
+func dirNames(path string) []string {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	names, _ := f.Readdirnames(-1)
+	return names
+}
+
+func (d *discovery) prefixedDirs(parent, prefix string) []string {
+	if d.homeEntries == nil {
+		d.homeEntries = dirNames(parent)
+	}
 	var dirs []string
-	for _, entry := range entries {
-		if strings.HasPrefix(entry.Name(), prefix) {
-			if dir := existingDir(filepath.Join(parent, entry.Name())); dir != "" {
+	for _, entry := range d.homeEntries {
+		if strings.HasPrefix(entry, prefix) {
+			if dir := existingDir(filepath.Join(parent, entry)); dir != "" {
 				dirs = append(dirs, dir)
 			}
 		}
@@ -55,10 +68,9 @@ func prefixedDirs(parent, prefix string) []string {
 }
 
 func childDirs(parent, sub string) []string {
-	entries, _ := os.ReadDir(parent)
 	var dirs []string
-	for _, entry := range entries {
-		if dir := existingDir(filepath.Join(parent, entry.Name(), sub)); dir != "" {
+	for _, entry := range dirNames(parent) {
+		if dir := existingDir(filepath.Join(parent, entry, sub)); dir != "" {
 			dirs = append(dirs, dir)
 		}
 	}

@@ -8,7 +8,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/klauspost/compress/zstd"
+
 	"github.com/semyonfox/dagda/engine/internal/model"
+	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
 
 func structuredLine(owner, turn, response, ts string, u codexUsage) string {
@@ -113,7 +116,7 @@ func TestCodexStructuredCacheBucketsDoNotOverlap(t *testing.T) {
 	}
 }
 
-func codexAccounted(t *testing.T, root string) []model.Turn {
+func codexAccounted(t *testing.T, root string) []*model.Record {
 	t.Helper()
 	res, err := Run(context.Background(), []Scanner{newCodexAt(root)})
 	if err != nil || len(res.Errors) > 0 {
@@ -163,6 +166,7 @@ func TestCodexRepeatAfterStructuredTurnIsNotCounted(t *testing.T) {
 
 func TestCodexArchivedRolloutKeepsUsageAcrossMove(t *testing.T) {
 	root, cacheDir := t.TempDir(), t.TempDir()
+	testhome.Set(t, root)
 	live := filepath.Join(root, "sessions", "2026", "11", "14", "rollout-a.jsonl")
 	archived := filepath.Join(root, "archived_sessions", "rollout-a.jsonl")
 	lines := []string{
@@ -172,7 +176,7 @@ func TestCodexArchivedRolloutKeepsUsageAcrossMove(t *testing.T) {
 	}
 	// 400 input + 600 cache read + 20 output, then 500 input + 10 output
 	const want = 1530
-	total := func(stage string) {
+	total := func(t *testing.T, stage string) {
 		t.Helper()
 		res, err := RunCached(context.Background(), []Scanner{newCodexAt(root)}, cacheDir)
 		if err != nil || len(res.Errors) > 0 {
@@ -183,13 +187,25 @@ func TestCodexArchivedRolloutKeepsUsageAcrossMove(t *testing.T) {
 		}
 	}
 	writeFile(t, live, lines...)
-	total("live")
+	total(t, "live")
 	writeFile(t, archived, lines...)
-	total("in both")
+	total(t, "in both")
 	if err := os.Remove(live); err != nil {
 		t.Fatal(err)
 	}
-	total("archived")
+	total(t, "archived")
+	t.Run("linked archive", func(t *testing.T) {
+		dir := filepath.Dir(archived)
+		offload := filepath.Join(root, "history")
+		if err := os.Rename(dir, offload); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(offload, dir); err != nil {
+			t.Skipf("symlink unavailable: %v", err)
+		}
+		total(t, "offloaded")
+		total(t, "offloaded from cache")
+	})
 }
 
 func codexSettings(ts, tier string) string {
@@ -242,5 +258,41 @@ func TestCodexReadsRecordsWhateverTheirKeyOrder(t *testing.T) {
 	turns := codexAccounted(t, root)
 	if len(turns) != 2 || sumUsage(turns).Output != 20 {
 		t.Fatalf("turns = %+v", turns)
+	}
+}
+
+func TestCodexReadsEscapedTokenCounts(t *testing.T) {
+	root := t.TempDir()
+	const usage = `{"inpu\u0074_tokens":100,"cached_input_tokens":30,"output_tokens":10,"total_tokens":110}`
+	writeFile(t, filepath.Join(root, "sessions", "rollout-a.jsonl"),
+		codexMeta("a", "", "user", "example"),
+		`{"timestamp":"2026-09-01T12:00:01Z","type":"event_msg","payload":{"type":"tok\u0065n_count","i\u006efo":{"total_token_usage":`+usage+`,"last_token_usage":`+usage+`}}}`)
+	turns := codexAccounted(t, root)
+	if u := sumUsage(turns); len(turns) != 1 || u.Input != 70 || u.CacheRead != 30 || u.Output != 10 {
+		t.Fatalf("want 70 fresh input, 30 cached and 10 output, got %+v", u)
+	}
+}
+
+// codex compresses old rollouts in place, and can leave the model to
+// world_state until the first turn_context
+func TestCodexReadsCompressedRollouts(t *testing.T) {
+	root := t.TempDir()
+	lines := []string{codexMeta("s1", "", "cli", ""),
+		`{"timestamp":"2026-08-01T10:00:01Z","type":"world_state","payload":{"full":true,"state":{"model":{"model":"gpt-5"}}}}`,
+		codexTokens("2026-08-01T10:01:00Z", 100, 40, 10)}
+	name := filepath.Join(root, "sessions", "rollout-2026-08-01T10-00-00-s1.jsonl")
+	encoder, err := zstd.NewWriter(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, name+".zst", string(encoder.EncodeAll([]byte(strings.Join(lines, "\n")), nil)))
+	turns := scan(t, newCodexAt(root))
+	if len(turns) != 1 || turns[0].Usage.Total() != 110 || turns[0].Model != "gpt-5" {
+		t.Fatalf("compressed rollout: %+v", turns)
+	}
+	// codex unpacks a rollout before appending to it, so the plain copy is newer
+	writeFile(t, name, append(lines, codexTokens("2026-08-01T10:02:00Z", 200, 0, 20))...)
+	if got := sumUsage(scan(t, newCodexAt(root))).Total(); got != 330 {
+		t.Fatalf("total = %d, want the plain copy's 330 alone", got)
 	}
 }

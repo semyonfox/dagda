@@ -44,7 +44,7 @@ length just before it, as `previous_period` in JSON.
 Report flags can be used without a command name: `dagda -a` is an all-time
 summary, and `dagda --plain` is a summary without charts.
 
-See the [complete 43-adapter inventory](../docs/provider-inventory.md) for local
+See the [complete 58-adapter inventory](../docs/provider-inventory.md) for local
 readers, explicit imports, credits-only sources and unsupported source limits.
 `agents --json` includes coverage status and whether explicit selection is required.
 
@@ -238,26 +238,72 @@ Reports cache parsed usage under the operating system's user cache directory,
 in `dagda/scans`. On Linux this is normally
 `~/.cache/dagda/scans`, or `$XDG_CACHE_HOME/dagda/scans`.
 
-Caching currently covers Claude Code, Codex, Amp, Antigravity, Cursor IDE/SDK,
-OpenCode, Hermes and Gemini. Other providers continue to read their sources.
-Claude, Codex and Amp also reuse individual unchanged files when another session
-is active. Scans with warnings or errors are read again so diagnostics stay visible.
+Dagda keeps one usage cache per agent under `dagda/scans/logs` for Claude Code,
+Codex, Amp, Gemini, Junie, Muse Code, OpenClaw transcripts, Pi, free-pi,
+Kimchi, Oh My Pi, Gajae Code, Senpi, Qoder, Qwen, Sable and Raven.
+When a log changes, Dagda appends the replacement records. Once more than
+half the cache file is out of date Dagda rewrites it.
 
-The cache stores normalized accounting records rather than transcripts. Prices,
+For uncompressed Claude Code and Codex logs of at least 8 MiB, Dagda
+prepares a checksum if the log changed in the last hour or has grown since
+the previous scan. After an append it reads all the old bytes to verify
+their XXH3 checksum, then parses the new lines. An edit to the old bytes
+or an unfinished line at the previous end triggers a full scan.
+
+Dagda also rescans when a Claude reply spans the two parts or a Codex
+rollout needs its parent or mixes accounting formats. For standalone
+Codex rollouts it saves the active turn ID or the last token counters
+and sequence number to pick up where it left off.
+
+Senpi checks for new task logs even if the parent is unchanged. Gemini
+checks the project index and OpenClaw checks its current session bindings.
+Dagda reads OpenClaw's database on each run.
+
+Antigravity, Cursor IDE and SDK, OpenCode, Hermes, Kilo Code, MiMo Code,
+Zed, Goose, Forge, ZCode and Warp cache the whole scan. Other readers scan
+their sources on every run. When a reader reports an error, Dagda retries
+the affected log or scan next time so the warning stays visible.
+
+The cache stores normalised accounting records and the state needed to
+check and resume a scan. Prices,
 report filters, project grouping, duplicate detection and runtime overlap checks
 are recomputed on each run. `--no-cache` reads the sources directly without
-reading or updating this cache. `--verbose` reports provider cache hits and misses;
-individual file reuse inside a changed provider is not included in those counts.
+reading or updating this cache. `--verbose` counts hits and misses per provider.
+Reusing some files in a changed provider does not count as a hit.
+
+A report with a start date leaves out Claude Code and Codex logs last written more
+than two days before it. The summary also counts the period before its own, so
+it reads back twice as far. A transcript is read with its subagents and side
+questions if any of them is recent. Everything is read when filtering by model,
+project or session, when importing, or when another agent's call points to a
+session that wasn't found.
 
 Cache reuse checks source file metadata and directory membership, including
 SQLite WAL changes. Sources changed during a scan are not saved as a stable
 result. Missing, corrupt or unwritable cache files fall back to a fresh scan.
 Parsed results are keyed on the parser code itself, so rebuilding or
 reinstalling the same parsers keeps the cache and any parser change drops it.
-Records are stored in a compact binary layout that keeps each repeated string
-once per file. Only the build that wrote a cache file reads it, so the layout
-can change freely. Use `--no-cache` after a manual edit that preserves both
-file size and modification time.
+Records are stored in a compact binary layout with a checksum on each one, so a
+write cut short by a crash costs a second read of that log and nothing else.
+On Linux and macOS the per-log check also includes the file number and
+change time, so replacing a log with one of the same size and date invalidates
+its entry. Use `--no-cache` if an edit can preserve all the metadata.
+
+Summaries keep a small `.windows` index beside the Codex usage cache.
+It holds file and row checksums, byte positions, lengths and a flag for
+whether a verified append can reuse the position. Dagda reads the actual
+plan details from the log and checks the reset time on each summary.
+`--no-cache` skips this index too.
+
+Dagda shares repeated session details between calls. When building a new
+log cache it writes records to a temporary file as each log finishes,
+then renames the file once the scan succeeds.
+
+The CLI delays the first garbage collection to a soft threshold of
+320 MiB, then restores Go's usual pacing. Large exports can reclaim the
+scan earlier, before buffering the compressed file's contents. Peak
+memory can exceed the threshold. Setting `GOGC` or `GOMEMLIMIT` disables
+both adjustments.
 
 ## Cursor usage
 
@@ -362,8 +408,9 @@ times and how long ago they were seen. They are the agent's figures, not an
 estimate from token counts, and an agent that has reported none shows nothing.
 `--json` carries them as `plan_windows`.
 
-- Codex writes its windows into its session logs, so the newest snapshot
-  across every Codex home is used without any setup.
+- Codex writes its windows into its session logs. Dagda looks at the five
+  most recently modified rollouts across all Codex homes and uses the
+  newest reading by observation time.
 - Claude Code only hands them to a status line command. Configure
   `~/.claude/settings.json`:
 
@@ -374,9 +421,8 @@ estimate from token counts, and an agent that has reported none shows nothing.
   `dagda-statusline` records the windows under the user cache directory and
   prints them on one line, so it can be the status line itself. It ships next
   to `dagda` in the release archives. It is `dagda statusline` without the
-  agent readers, so each render takes about half the time. The npm package
-  has it too, but its Node launcher costs more than the hook itself, so use
-  a release binary on `PATH` where you can. To keep an existing status line
+  agent readers. Use the release binary on `PATH` to avoid starting a Node
+  launcher on each render. To keep an existing status line
   script, give it the same input afterwards:
 
   ```sh
@@ -393,6 +439,12 @@ hook with different figures: within one window the highest stands, and a later
 reset time wins.
 
 ## Pricing
+
+A successful refresh checks whether the downloaded file matches the layout
+produced by `pricing-sync`. Dagda can then look up a rate by binary search.
+The existing `pricing.json.checked` file holds two checksums for that layout.
+Dagda reads the price file on every run. When the checksums differ or the
+layout is unfamiliar, it builds the index in memory.
 
 Rates in `internal/pricing/data/pricing.json` are embedded in the executable.
 Unknown prices remain explicit, and usage predating the available price history
@@ -434,7 +486,7 @@ packages plus the npm launcher into `engine/dist/npm`. Publishing is separate;
 use the local binary to test this checkout. Distributed packages include the MIT
 licence notice.
 
-The [provider inventory](../docs/provider-inventory.md) describes all 43 audited adapters.
+The [provider inventory](../docs/provider-inventory.md) describes all 58 audited adapters.
 The [contributor map](../docs/development.md) points to the CLI, ingest,
 reporting and pricing packages.
 

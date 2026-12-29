@@ -1,13 +1,18 @@
 package cli
 
 import (
-	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"flag"
 	"fmt"
 	"io"
+	"math"
 	"os"
+	"runtime"
+	"strconv"
+	"sync"
 	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/otlp"
@@ -32,6 +37,7 @@ func cmdTurns(args []string) int {
 		progress.Stop()
 		return failed(err)
 	}
+	defer data.res.Wait()
 	if opts.jsonl {
 		progress.Stop()
 		return writeCalls(data, opts)
@@ -54,22 +60,135 @@ func cmdTurns(args []string) int {
 	return 0
 }
 
+// encode a bounded batch in parallel and write the blocks in log order
+const callsPerBlock = 1024
+
+type callBlock struct {
+	buf []byte
+	err error
+}
+
+// append directly to the block to avoid reflection and a copy per call.
+// The JSONL test compares this wire format with report.Call's JSON tags.
+func (b *callBlock) encode(rows []report.Call) {
+	dst := b.buf[:0]
+	for i := range rows {
+		c := &rows[i]
+		prev := dst
+		dst = append(dst, `{"timestamp":"`...)
+		dst, b.err = c.Timestamp.AppendText(dst)
+		if b.err != nil || math.IsNaN(c.Cost) || math.IsInf(c.Cost, 0) {
+			// preserve the encoder error and the preceding complete lines
+			_, b.err = json.Marshal(c)
+			dst = prev
+			break
+		}
+		dst = callString(append(dst, `","agent":`...), string(c.Agent))
+		dst = callString(append(dst, `,"session_id":`...), c.SessionID)
+		dst = callString(append(dst, `,"model":`...), c.Model)
+		if c.Project != "" {
+			dst = callString(append(dst, `,"project":`...), c.Project)
+		}
+		if c.Branch != "" {
+			dst = callString(append(dst, `,"branch":`...), c.Branch)
+		}
+		u := &c.Usage
+		dst = strconv.AppendInt(append(dst, `,"usage":{"input":`...), u.Input, 10)
+		dst = strconv.AppendInt(append(dst, `,"output":`...), u.Output, 10)
+		dst = strconv.AppendInt(append(dst, `,"cache_read":`...), u.CacheRead, 10)
+		dst = strconv.AppendInt(append(dst, `,"cache_write":`...), u.CacheWrite, 10)
+		if u.CacheWrite1h != 0 {
+			dst = strconv.AppendInt(append(dst, `,"cache_write_1h":`...), u.CacheWrite1h, 10)
+		}
+		if u.Reasoning != 0 {
+			dst = strconv.AppendInt(append(dst, `,"reasoning":`...), u.Reasoning, 10)
+		}
+		if u.ContextTokens != 0 {
+			dst = strconv.AppendInt(append(dst, `,"context_tokens":`...), u.ContextTokens, 10)
+		}
+		if u.Unclassified != 0 {
+			dst = strconv.AppendInt(append(dst, `,"unclassified":`...), u.Unclassified, 10)
+		}
+		dst = jsontext.AppendFloat(append(dst, `},"cost":`...), c.Cost, 64)
+		if c.Billing != "" {
+			dst = callString(append(dst, `,"billing":`...), c.Billing)
+		}
+		if c.Unpriced {
+			dst = append(dst, `,"unpriced":true`...)
+		}
+		if c.Subagent {
+			dst = append(dst, `,"subagent":true`...)
+		}
+		dst = append(dst, '}', '\n')
+	}
+	b.buf = dst
+}
+
+// let encoding/json handle escapes, including invalid UTF-8 and HTML
+func callString(dst []byte, s string) []byte {
+	for i := 0; i < len(s); i++ {
+		if c := s[i]; c >= 128 || c == '<' || c == '>' || c == '&' || c < ' ' || c == '"' || c == '\\' {
+			buf := bytes.NewBuffer(dst)
+			_ = json.NewEncoder(buf).Encode(s)
+			return buf.Bytes()[:buf.Len()-1]
+		}
+	}
+	dst = append(dst, '"')
+	dst = append(dst, s...)
+	return append(dst, '"')
+}
+
+func writeCallBlocks(w io.Writer, blocks []callBlock, calls []report.Call) error {
+	n := (len(calls) + callsPerBlock - 1) / callsPerBlock
+	var wg sync.WaitGroup
+	for i := range n {
+		rows := calls[i*len(calls)/n : (i+1)*len(calls)/n]
+		if i+1 == n {
+			blocks[i].encode(rows)
+		} else {
+			wg.Go(func() { blocks[i].encode(rows) })
+		}
+	}
+	wg.Wait()
+	for i := range n {
+		b := &blocks[i]
+		if n, err := w.Write(b.buf); err != nil {
+			return err
+		} else if n < len(b.buf) {
+			return io.ErrShortWrite
+		}
+		if b.err != nil {
+			return b.err
+		}
+	}
+	return nil
+}
+
 func writeCalls(data *collected, opts reportOptions) int {
 	printWarnings(data.warnings(data.res))
-	w := bufio.NewWriter(os.Stdout)
-	enc := json.NewEncoder(w)
-	var encErr error
+	blocks := make([]callBlock, min(runtime.GOMAXPROCS(0), 8))
+	calls := make([]report.Call, 0, min(len(blocks)*callsPerBlock, len(data.res.Turns)))
+	// a single session name or path can be much longer than a usual row
+	textLimit := len(blocks) * (64 << 10)
+	text := 0
+	var err error
 	matches := report.Calls(data.res.Turns, data.tbl, opts.filter, data.lineage, func(c report.Call) {
-		if encErr == nil {
-			encErr = enc.Encode(c)
+		if err == nil {
+			calls = append(calls, c)
+			text += len(c.Agent) + len(c.SessionID) + len(c.Model) + len(c.Project) + len(c.Branch) + len(c.Billing)
+			if len(calls) == cap(calls) || text >= textLimit {
+				text = 0
+				err = writeCallBlocks(os.Stdout, blocks, calls)
+				calls = calls[:0]
+			}
 		}
 	})
 	printFilterMatches(matches)
-	if encErr == nil {
-		encErr = w.Flush()
+	if err == nil && len(calls) > 0 {
+		err = writeCallBlocks(os.Stdout, blocks, calls)
 	}
-	if encErr != nil {
-		return failed(encErr)
+	if err != nil {
+		return failed(err)
 	}
 	return 0
 }

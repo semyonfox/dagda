@@ -1,22 +1,30 @@
 # CLI provider evidence
 
-Research snapshot: 19 September 2026. These readers use only local files and
+The Qwen evidence was updated on 28 December 2026. The remaining sources were
+checked on 19 September 2026. These readers use only local files and
 do not read credentials or call provider APIs. Tests construct synthetic stores.
 
 ## Qwen Code
 
-- Contract inspected: Qwen Code
-  [`ChatRecord`](https://github.com/QwenLM/qwen-code/blob/c1c00cbaab57177d6ea7c7876bd95d23bc9d2453/packages/core/src/services/chatRecordingService.ts),
-  which records `sessionId`, `uuid`, `model`, `usageMetadata`, `cwd`, sidechain
-  attribution and `forkedFrom` identity in the append-only chat JSONL.
-- Source: `~/.qwen/projects/*/chats/**/*.jsonl`; `QWEN_HOME` and
-  `QWEN_DATA_DIR` relocation are supported.
-- Accounting: `promptTokenCount` is gross input, so
-  `cachedContentTokenCount` is subtracted into the cache-read bucket.
-  `thoughtsTokenCount` is included in output and retained as its reasoning
-  subset. Fork copies deduplicate by their recorded origin.
-- Limits: records without usage are ignored. A missing model is retained as
-  `unknown` and explicitly unpriced. No text-derived token estimates are used.
+The [chat recorder](https://github.com/QwenLM/qwen-code/blob/815e8e8f62dd92e779d7666ced12401bc9bf9ab2/packages/core/src/services/chatRecordingService.ts#L3911)
+stores the execution context and assistant usage in
+`~/.qwen/projects/*/chats/**/*.jsonl`. Dagda follows `QWEN_HOME` and
+`QWEN_DATA_DIR` and uses the original session and message IDs for fork copies.
+
+- Prompt tokens include cache reads. Deduct `cachedContentTokenCount` from
+  fresh input. The [Anthropic conversion](https://github.com/QwenLM/qwen-code/blob/815e8e8f62dd92e779d7666ced12401bc9bf9ab2/packages/core/src/core/anthropicContentGenerator/usage.ts#L54)
+  does not preserve a separate write count in the saved usage metadata.
+- Qwen's [output calculation](https://github.com/QwenLM/qwen-code/blob/815e8e8f62dd92e779d7666ced12401bc9bf9ab2/packages/core/src/telemetry/gen-ai-usage.ts#L34-L70)
+  allows thinking to be included in the candidate count, separate from it or
+  partly included. If prompt and total agree with those bounds, their
+  difference gives the output. The [cost ledger](https://github.com/QwenLM/qwen-code/blob/815e8e8f62dd92e779d7666ced12401bc9bf9ab2/packages/cli/src/commands/review/cost-ledger.ts#L159-L183)
+  can also recover output this way when candidates are missing.
+- Without a usable total, Dagda treats candidates as inclusive for OpenAI,
+  OpenAI Responses, Qwen OAuth and Qwen subscription when the last user event
+  matches this session and model. Otherwise it adds thoughts to candidates.
+  Reasoning stays a subset of output.
+- A total alone is unclassified. Missing models stay unpriced. Dagda skips
+  records without measured usage and warns about calls without a timestamp.
 
 ## Kimi CLI (legacy Python client)
 

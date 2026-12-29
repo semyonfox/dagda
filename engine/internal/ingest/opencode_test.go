@@ -1,6 +1,8 @@
 package ingest
 
 import (
+	"database/sql"
+	"fmt"
 	"path/filepath"
 	"testing"
 
@@ -12,7 +14,7 @@ func TestOpenCodeModernRowsMaskFrozenLegacyAndKeepOldHistory(t *testing.T) {
 	db := openKiloFixture(t, path, true, true)
 	insertKiloCurrent(t, db, "new", "ses_child", "assistant", 1788256800000, `{"model":{"id":"m","providerID":"openai"},"tokens":{"input":100,"output":20,"cache":{"read":700,"write":50}}}`)
 	insertKiloLegacy(t, db, "new", "ses_child", 1788256800000, `{"role":"assistant","modelID":"old","tokens":{"input":999,"output":999}}`)
-	insertKiloLegacy(t, db, "old", "ses_main", 1788256800000, `{"role":"assistant","modelID":"old","tokens":{"input":10,"output":5}}`)
+	insertKiloLegacy(t, db, "old", "ses_main", 1788256800000, `{"role":"assist\u0061nt","modelID":"old","to\u006bens":{"input":10,"output":5}}`)
 	turns := scan(t, &OpenCode{dbPath: path})
 	if len(turns) != 2 {
 		t.Fatal(turns)
@@ -38,6 +40,57 @@ func TestOpenCodeModernRowsMaskFrozenLegacyAndKeepOldHistory(t *testing.T) {
 	turns = scan(t, &OpenCode{dbPath: path})
 	if len(turns) != 1 || turns[0].Project != "/work/child" {
 		t.Fatal(turns)
+	}
+}
+
+func TestOpenCodeKeepsBinaryIDsDistinctFromText(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "opencode.db")
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	_, err = db.Exec(`PRAGMA encoding='UTF-16be';
+        CREATE TABLE session(id TEXT PRIMARY KEY, directory TEXT, parent_id TEXT);
+        CREATE TABLE session_message(id TEXT PRIMARY KEY, session_id TEXT, type TEXT, time_created INTEGER, data TEXT);
+        INSERT INTO session VALUES ('ab','/work/child','root');
+        INSERT INTO session_message VALUES
+            ('m1', 'ab', 'assistant', 1788256800000, '{"model":{"id":"m"},"tokens":{"output":1}}'),
+            ('m2', X'6162', 'assistant', 1788256800001, '{"model":{"id":"m"},"tokens":{"output":2}}');`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := scan(t, &OpenCode{dbPath: path})
+	if len(calls) != 2 || calls[0].Project != "/work/child" || !calls[0].Subagent {
+		t.Fatal("the text session should match the child project")
+	}
+	if calls[1].SessionID != "ab" || calls[1].Project != "" || calls[1].Subagent {
+		t.Fatal("the binary id should keep its bytes without joining to a text session")
+	}
+}
+
+func TestOpenCodeOrdersSimultaneousCallsByMessageID(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "opencode.db")
+	db := openKiloFixture(t, path, true, false)
+	// vary counts across several batches to catch a reused buffer switching ids
+	_, err := db.Exec(`WITH RECURSIVE ids(i) AS (VALUES(2051) UNION ALL SELECT i-1 FROM ids WHERE i>1)
+		INSERT INTO session_message(id, session_id, type, seq, time_created, data)
+		SELECT printf('m%04d',i), 'ses_main', 'assistant', i, 1788256800000,
+			printf('{"model":{"id":"m"},"tokens":{"output":%d}}',i) FROM ids`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := Run(t.Context(), []Scanner{&OpenCode{dbPath: path}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Turns) != 2051 {
+		t.Fatalf("got %d calls, want 2051", len(result.Turns))
+	}
+	for i, call := range result.Turns {
+		if call.Key != fmt.Sprintf("opencode|m%04d", i+1) || call.Usage.Output != int64(i+1) {
+			t.Fatalf("call %d has key %q and %d output tokens", i+1, call.Key, call.Usage.Output)
+		}
 	}
 }
 

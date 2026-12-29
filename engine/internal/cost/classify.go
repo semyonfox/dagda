@@ -46,7 +46,7 @@ var subscriptionAgents = map[model.Agent]bool{
 	model.AgentQwen:        true,
 }
 
-func classify(t model.Turn) Billing {
+func classify(t *model.Record) Billing {
 	if p := strings.ToLower(strings.TrimSpace(t.Provider)); p != "" {
 		if localProviders[p] {
 			return BillingLocal

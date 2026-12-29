@@ -1,6 +1,7 @@
 package report
 
 import (
+	"strconv"
 	"testing"
 	"time"
 
@@ -20,8 +21,8 @@ func tbl() *pricing.Table {
 	}
 }
 
-func turn(id, m, project string, ts time.Time, out int64) model.Turn {
-	return model.Turn{
+func turn(id, m, project string, ts time.Time, out int64) *model.Turn {
+	return &model.Turn{
 		Key: id, SessionID: "sess", Agent: model.AgentClaude,
 		Timestamp: ts, Model: m, Project: project,
 		Usage: model.Usage{Output: out},
@@ -43,11 +44,11 @@ func find(rows []Bucket, key string) (Bucket, bool) {
 
 // session-level bucketing would assign all calls to the last day
 func TestSessionSpanningMidnightSplitsAcrossDays(t *testing.T) {
-	turns := []model.Turn{
+	turns := []*model.Turn{
 		turn("a", "cheap", "/p", local(2026, 8, 1, 23, 50), 1_000_000),
 		turn("b", "cheap", "/p", local(2026, 8, 2, 0, 10), 3_000_000),
 	}
-	rep := Build(turns, tbl(), Filter{}, Daily, 0, nil)
+	rep := Build(recordsOf(turns), tbl(), Filter{}, Daily, 0, nil)
 
 	d1, ok1 := find(rep.Series, "2026-08-01")
 	d2, ok2 := find(rep.Series, "2026-08-02")
@@ -63,18 +64,18 @@ func TestSessionSpanningMidnightSplitsAcrossDays(t *testing.T) {
 // back a day for anyone east of Greenwich.
 func TestDayBucketsAreLocal(t *testing.T) {
 	ts := local(2026, 8, 2, 0, 30)
-	rep := Build([]model.Turn{turn("a", "cheap", "/p", ts, 1)}, tbl(), Filter{}, Daily, 0, nil)
+	rep := Build(recordsOf([]*model.Turn{turn("a", "cheap", "/p", ts, 1)}), tbl(), Filter{}, Daily, 0, nil)
 	if got := rep.Series[0].Key; got != "2026-08-02" {
 		t.Errorf("bucket = %q, want 2026-08-02 (local)", got)
 	}
 }
 
 func TestPerTurnModelAttribution(t *testing.T) {
-	turns := []model.Turn{
+	turns := []*model.Turn{
 		turn("a", "cheap", "/p", local(2026, 8, 1, 10, 0), 1_000_000),
 		turn("b", "dear", "/p", local(2026, 8, 1, 11, 0), 1_000_000),
 	}
-	rep := Build(turns, tbl(), Filter{}, Daily, 0, nil)
+	rep := Build(recordsOf(turns), tbl(), Filter{}, Daily, 0, nil)
 	if rep.Totals.Cost != 101 {
 		t.Errorf("cost = %v, want 101 (1 + 100, not 2 or 200)", rep.Totals.Cost)
 	}
@@ -88,9 +89,9 @@ func TestPerTurnModelAttribution(t *testing.T) {
 func TestAliasGroupsUsageUnderCanonicalModel(t *testing.T) {
 	table := tbl()
 	table.Aliases["masked-model"] = "cheap"
-	rep := Build([]model.Turn{
+	rep := Build(recordsOf([]*model.Turn{
 		turn("a", "masked-model", "/p", local(2026, 8, 1, 10, 0), 1_000_000),
-	}, table, Filter{Models: []string{"cheap"}}, Daily, 0, nil)
+	}), table, Filter{Models: []string{"cheap"}}, Daily, 0, nil)
 	if len(rep.ByModel) != 1 || rep.ByModel[0].Key != "cheap" {
 		t.Fatalf("model rows = %+v, want canonical cheap", rep.ByModel)
 	}
@@ -100,12 +101,12 @@ func TestAliasGroupsUsageUnderCanonicalModel(t *testing.T) {
 }
 
 func TestModelFilter(t *testing.T) {
-	turns := []model.Turn{
+	turns := []*model.Turn{
 		turn("a", "cheap", "/p", local(2026, 8, 1, 10, 0), 1_000_000),
 		turn("b", "dear", "/p", local(2026, 8, 1, 11, 0), 1_000_000),
 	}
 	for query, how := range map[string]string{"dear": "exact", "DEA": "contains", "deer": "typo"} {
-		rep := Build(turns, tbl(), Filter{Models: []string{query}}, Daily, 0, nil)
+		rep := Build(recordsOf(turns), tbl(), Filter{Models: []string{query}}, Daily, 0, nil)
 		if rep.MatchedTurns != 1 || rep.Totals.Cost != 100 || rep.FilterMatches[0].How != how {
 			t.Errorf("%q: matched=%d cost=%v via %+v, want 1/100 via %s", query, rep.MatchedTurns, rep.Totals.Cost, rep.FilterMatches, how)
 		}
@@ -114,12 +115,12 @@ func TestModelFilter(t *testing.T) {
 
 func TestModelRowsCarryFirstAndLastUsedDay(t *testing.T) {
 	undated := turn("c", "cheap", "/p", time.Time{}, 1)
-	turns := []model.Turn{
+	turns := []*model.Turn{
 		turn("b", "cheap", "/p", local(2026, 8, 3, 23, 30), 1),
 		turn("a", "cheap", "/p", local(2026, 8, 1, 0, 15), 1),
 		undated,
 	}
-	row, ok := find(Build(turns, tbl(), Filter{}, Daily, 0, nil).ByModel, "cheap")
+	row, ok := find(Build(recordsOf(turns), tbl(), Filter{}, Daily, 0, nil).ByModel, "cheap")
 	if !ok || row.FirstUsed != "2026-08-01" || row.LastUsed != "2026-08-03" {
 		t.Errorf("cheap row = %+v, want first 2026-08-01 last 2026-08-03", row)
 	}
@@ -130,18 +131,18 @@ func TestSessionFilterMatchesIDPrefix(t *testing.T) {
 	a.SessionID = "5e2c0a91-7b3d"
 	b := turn("b", "cheap", "/p", local(2026, 8, 1, 11, 0), 1)
 	b.SessionID = "5e2d44f0-1c8a"
-	if got := Build([]model.Turn{a, b}, tbl(), Filter{Sessions: []string{"5E2C0A"}}, Daily, 0, nil).MatchedTurns; got != 1 {
+	if got := Build(recordsOf([]*model.Turn{a, b}), tbl(), Filter{Sessions: []string{"5E2C0A"}}, Daily, 0, nil).MatchedTurns; got != 1 {
 		t.Errorf("session prefix matched %d turns, want 1", got)
 	}
 }
 
 func TestProjectFilterMatchesBasename(t *testing.T) {
-	turns := []model.Turn{
+	turns := []*model.Turn{
 		turn("a", "cheap", "/home/u/code/alpha", local(2026, 8, 1, 10, 0), 1_000_000),
 		turn("b", "cheap", "/home/u/code/beta", local(2026, 8, 1, 11, 0), 2_000_000),
 	}
 	for _, q := range []string{"alpha", "/home/u/code/alpha"} {
-		rep := Build(turns, tbl(), Filter{Projects: []string{q}}, Daily, 0, nil)
+		rep := Build(recordsOf(turns), tbl(), Filter{Projects: []string{q}}, Daily, 0, nil)
 		if rep.MatchedTurns != 1 {
 			t.Errorf("query %q matched %d turns, want 1", q, rep.MatchedTurns)
 		}
@@ -149,12 +150,12 @@ func TestProjectFilterMatchesBasename(t *testing.T) {
 }
 
 func TestDateRangeFilterIsInclusive(t *testing.T) {
-	turns := []model.Turn{
+	turns := []*model.Turn{
 		turn("a", "cheap", "/p", local(2026, 8, 1, 10, 0), 1),
 		turn("b", "cheap", "/p", local(2026, 8, 2, 10, 0), 1),
 		turn("c", "cheap", "/p", local(2026, 8, 3, 10, 0), 1),
 	}
-	rep := Build(turns, tbl(), Filter{From: "2026-08-02", To: "2026-08-03"}, Daily, 0, nil)
+	rep := Build(recordsOf(turns), tbl(), Filter{From: "2026-08-02", To: "2026-08-03"}, Daily, 0, nil)
 	if rep.MatchedTurns != 2 {
 		t.Errorf("matched %d turns, want 2 (bounds inclusive)", rep.MatchedTurns)
 	}
@@ -164,10 +165,10 @@ func TestSubagentFilter(t *testing.T) {
 	a := turn("a", "cheap", "/p", local(2026, 8, 1, 10, 0), 1_000_000)
 	b := turn("b", "cheap", "/p", local(2026, 8, 1, 11, 0), 2_000_000)
 	b.Subagent = true
-	turns := []model.Turn{a, b}
+	turns := []*model.Turn{a, b}
 
 	for mode, want := range map[string]int{"include": 2, "only": 1, "exclude": 1} {
-		rep := Build(turns, tbl(), Filter{Subagents: mode}, Daily, 0, nil)
+		rep := Build(recordsOf(turns), tbl(), Filter{Subagents: mode}, Daily, 0, nil)
 		if rep.MatchedTurns != want {
 			t.Errorf("--subagents %s matched %d, want %d", mode, rep.MatchedTurns, want)
 		}
@@ -175,11 +176,11 @@ func TestSubagentFilter(t *testing.T) {
 }
 
 func TestUnpricedUsageIsExcludedAndReported(t *testing.T) {
-	turns := []model.Turn{
+	turns := []*model.Turn{
 		turn("a", "cheap", "/p", local(2026, 8, 1, 10, 0), 1_000_000),
 		turn("b", "mystery-model", "/p", local(2026, 8, 1, 11, 0), 50_000_000),
 	}
-	rep := Build(turns, tbl(), Filter{}, Daily, 0, nil)
+	rep := Build(recordsOf(turns), tbl(), Filter{}, Daily, 0, nil)
 	if rep.Totals.Cost != 1 {
 		t.Errorf("cost = %v, want 1 (unpriced usage must not be estimated)", rep.Totals.Cost)
 	}
@@ -192,16 +193,16 @@ func TestUnpricedUsageIsExcludedAndReported(t *testing.T) {
 }
 
 func TestMonthlyAndWeeklyBuckets(t *testing.T) {
-	turns := []model.Turn{
+	turns := []*model.Turn{
 		turn("a", "cheap", "/p", local(2026, 8, 3, 10, 0), 1), // Monday
 		turn("b", "cheap", "/p", local(2026, 8, 6, 10, 0), 1), // Thursday, same week
 		turn("c", "cheap", "/p", local(2026, 9, 1, 10, 0), 1),
 	}
-	monthly := Build(turns, tbl(), Filter{}, Monthly, 0, nil)
+	monthly := Build(recordsOf(turns), tbl(), Filter{}, Monthly, 0, nil)
 	if len(monthly.Series) != 2 {
 		t.Errorf("monthly buckets = %d, want 2", len(monthly.Series))
 	}
-	weekly := Build(turns, tbl(), Filter{}, Weekly, 0, nil)
+	weekly := Build(recordsOf(turns), tbl(), Filter{}, Weekly, 0, nil)
 	if _, ok := find(weekly.Series, "2026-08-03"); !ok {
 		t.Errorf("weekly buckets %v missing the Monday anchor 2026-08-03", weekly.Series)
 	}
@@ -214,12 +215,12 @@ func TestRateChangeAppliesAcrossTheBoundary(t *testing.T) {
 		{From: pricing.MustParseDate("2026-08-15"), Out: 20},
 	}}
 
-	turns := []model.Turn{
+	turns := []*model.Turn{
 		turn("a", "swings", "/p", local(2026, 8, 14, 12, 0), 1_000_000),
 		turn("b", "swings", "/p", local(2026, 8, 15, 12, 0), 1_000_000),
 		turn("c", "swings", "/p", local(2026, 8, 20, 12, 0), 1_000_000),
 	}
-	rep := Build(turns, table, Filter{}, Daily, 0, nil)
+	rep := Build(recordsOf(turns), table, Filter{}, Daily, 0, nil)
 
 	want := map[string]float64{"2026-08-14": 100, "2026-08-15": 20, "2026-08-20": 20}
 	for day, expect := range want {
@@ -242,7 +243,7 @@ func TestGroupByNestsDimensions(t *testing.T) {
 	b := turn("b", "dear", "/p", local(2026, 8, 1, 11, 0), 1_000_000)
 	b.Agent = model.AgentCodex
 
-	rep := Build([]model.Turn{a, b}, tbl(), Filter{}, Daily, 0,
+	rep := Build(recordsOf([]*model.Turn{a, b}), tbl(), Filter{}, Daily, 0,
 		[]Dimension{DimAgent, DimModel})
 
 	day, ok := find(rep.Series, "2026-08-01")
@@ -252,6 +253,20 @@ func TestGroupByNestsDimensions(t *testing.T) {
 	for _, agentBucket := range day.Breakdown {
 		if len(agentBucket.Breakdown) != 1 {
 			t.Errorf("agent %s has %d model rows, want 1", agentBucket.Key, len(agentBucket.Breakdown))
+		}
+	}
+
+	byModel := Build(recordsOf([]*model.Turn{a, b}), tbl(), Filter{}, Daily, 0, []Dimension{DimModel, DimAgent})
+	if len(byModel.Series) != 1 || len(byModel.Series[0].Breakdown) != 2 {
+		t.Fatalf("want two models on one day, got %+v", byModel.Series)
+	}
+	for _, row := range byModel.Series[0].Breakdown {
+		if len(row.Breakdown) != 1 {
+			t.Fatalf("model %s has %d agent rows", row.Key, len(row.Breakdown))
+		}
+		agent := row.Breakdown[0]
+		if len(agent.Models) != 1 || agent.Models[0] != row.Key || agent.CostByAgent[agent.Key] != row.Cost {
+			t.Errorf("model %q and its cost missing from %+v", row.Key, agent)
 		}
 	}
 }
@@ -279,7 +294,7 @@ func TestSessionIdentityIncludesAgent(t *testing.T) {
 	a := turn("a", "cheap", "/p", local(2026, 8, 1, 12, 0), 1_000_000)
 	b := turn("b", "cheap", "/p", local(2026, 8, 1, 13, 0), 2_000_000)
 	b.Agent = model.AgentCodex
-	rep := Build([]model.Turn{a, b}, tbl(), Filter{}, Daily, 0, nil)
+	rep := Build(recordsOf([]*model.Turn{a, b}), tbl(), Filter{}, Daily, 0, nil)
 	if rep.Totals.Sessions != 2 || rep.Series[0].Sessions != 2 || len(rep.Sessions) != 2 {
 		t.Fatalf("different agents' sessions merged: totals=%d day=%d rows=%d", rep.Totals.Sessions, rep.Series[0].Sessions, len(rep.Sessions))
 	}
@@ -288,16 +303,41 @@ func TestSessionIdentityIncludesAgent(t *testing.T) {
 	}
 }
 
+func TestSessionsAcrossDaysAndModels(t *testing.T) {
+	var turns []*model.Turn
+	for i := range 4800 {
+		reply := turn(strconv.Itoa(i), "cheap", "/p", local(2026, 8, 1+i/2400, 12, 0), 1)
+		reply.SessionID = strconv.Itoa(i % 80)
+		if (i%2400) >= 2160 && i%2 == 0 {
+			reply.Model = "dear"
+		}
+		turns = append(turns, reply)
+	}
+	rep := Build(recordsOf(turns), tbl(), Filter{}, Daily, 0, []Dimension{DimModel})
+	if rep.Totals.Sessions != 80 || len(rep.Series) != 2 || len(rep.Sessions) != 80 {
+		t.Fatalf("want 80 sessions across two days, got %d sessions in %d days", rep.Totals.Sessions, len(rep.Series))
+	}
+	for i, day := range rep.Series {
+		if day.Sessions != 80 || len(day.Breakdown) != 2 {
+			t.Fatalf("day %d: %+v", i, day)
+		}
+		first, next := day.Breakdown[0], day.Breakdown[1]
+		if first.Key != "dear" || next.Key != "cheap" || first.Sessions != 40 || next.Sessions != 80 || first.Turns != 120 || next.Turns != 2280 {
+			t.Fatalf("want 120 dear calls in 40 sessions, 2280 cheap in 80, got %+v", day)
+		}
+	}
+}
+
 func TestAccountingQualificationsFollowFiltersAndBuckets(t *testing.T) {
 	a := turn("a", "cheap", "/p", local(2026, 9, 1, 12, 0), 1_000_000)
 	a.Aggregate = true
 	b := turn("b", "dear", "/p", local(2026, 9, 2, 12, 0), 2_000_000)
 	b.ReplayHeuristic = true
-	rep := Build([]model.Turn{a, b}, tbl(), Filter{}, Daily, 0, nil)
+	rep := Build(recordsOf([]*model.Turn{a, b}), tbl(), Filter{}, Daily, 0, nil)
 	if rep.Totals.AggregateRecords != 1 || rep.Totals.AggregateTokens != 1_000_000 || rep.Totals.HeuristicRecords != 1 || rep.Series[0].AggregateRecords != 1 || rep.Series[1].HeuristicRecords != 1 {
 		t.Fatalf("missing qualifications: %+v", rep)
 	}
-	filtered := Build([]model.Turn{a, b}, tbl(), Filter{From: "2026-09-02"}, Daily, 0, nil)
+	filtered := Build(recordsOf([]*model.Turn{a, b}), tbl(), Filter{From: "2026-09-02"}, Daily, 0, nil)
 	if filtered.Totals.AggregateRecords != 0 || filtered.Totals.HeuristicRecords != 1 {
 		t.Fatalf("qualifications ignored filters: %+v", filtered.Totals)
 	}
@@ -310,7 +350,7 @@ func TestCostByAgentSplitsPricedCost(t *testing.T) {
 	codex.Agent = model.AgentCodex
 	unpriced := turn("c", "mystery", "", day, 500)
 	unpriced.Agent = model.AgentCodex
-	rep := Build([]model.Turn{claude, codex, unpriced}, tbl(), Filter{}, Daily, 0, nil)
+	rep := Build(recordsOf([]*model.Turn{claude, codex, unpriced}), tbl(), Filter{}, Daily, 0, nil)
 	if len(rep.Series) != 1 {
 		t.Fatalf("series = %+v", rep.Series)
 	}
@@ -352,13 +392,27 @@ func TestHourBucketsAreLocal(t *testing.T) {
 	old := time.Local
 	time.Local = time.FixedZone("UTC+9", 9*3600)
 	t.Cleanup(func() { time.Local = old })
-	turns := []model.Turn{
+	turns := []*model.Turn{
 		{Key: "a", Agent: "claude", Model: "cheap", Timestamp: time.Date(2026, 9, 1, 14, 59, 0, 0, time.UTC), Usage: model.Usage{Output: 1}},
 		{Key: "b", Agent: "claude", Model: "cheap", Timestamp: time.Date(2026, 9, 1, 15, 0, 0, 0, time.UTC), Usage: model.Usage{Output: 1}},
 	}
-	rep := Build(turns, tbl(), Filter{}, Hourly, 0, nil)
+	rep := Build(recordsOf(turns), tbl(), Filter{}, Hourly, 0, nil)
 	// 14:59 UTC is 23:59 on the 1st in UTC+9, and 15:00 is midnight on the 2nd
 	if len(rep.Series) != 2 || rep.Series[0].Key != "2026-09-01 23:00" || rep.Series[1].Key != "2026-09-02 00:00" {
 		t.Fatalf("series = %+v", rep.Series)
 	}
+}
+
+func recordOf(t *model.Turn) *model.Record {
+	var record model.Record
+	record.Set(t)
+	return &record
+}
+
+func recordsOf(turns []*model.Turn) []*model.Record {
+	records := make([]*model.Record, len(turns))
+	for i, t := range turns {
+		records[i] = recordOf(t)
+	}
+	return records
 }

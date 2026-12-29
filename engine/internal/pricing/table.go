@@ -180,7 +180,7 @@ func (r Rate) atTime(t time.Time, schedules map[string]Schedule) Rate {
 	return r
 }
 
-func (r Rate) ForContext(ctx int64) (in, out, cacheRead, cacheWrite float64) {
+func (r *Rate) ForContext(ctx int64) (in, out, cacheRead, cacheWrite float64) {
 	if r.TierThreshold > 0 && ctx > r.TierThreshold {
 		in, out, cacheRead, cacheWrite = r.TierIn, r.TierOut, r.TierCacheRead, r.TierCacheWrite
 		// a blank tier cache field falls back to the base card, scaled for Claude by the tier input multiplier
@@ -222,12 +222,45 @@ func (m *Model) rateAt(t time.Time) (Rate, bool) {
 	return m.Rates[0], true
 }
 
+// Table answers price lookups. The maps come first and hold the user's own
+// prices when there's a dataset behind them.
 type Table struct {
 	Updated    Date
 	Models     map[string]*Model
 	ByProvider map[string]*Model
 	Aliases    map[string]string
 	Schedules  map[string]Schedule
+
+	data *dataset
+}
+
+func (d *dataset) table() *Table {
+	return &Table{
+		Updated:    d.updated,
+		Models:     map[string]*Model{},
+		ByProvider: map[string]*Model{},
+		Aliases:    map[string]string{},
+		Schedules:  d.schedules,
+		data:       d,
+	}
+}
+
+func (tbl *Table) model(id string) (*Model, bool) {
+	if m, ok := tbl.Models[id]; ok {
+		return m, true
+	}
+	return tbl.data.model(id)
+}
+
+func (tbl *Table) alias(id string) (string, bool) {
+	if to, ok := tbl.Aliases[id]; ok {
+		return to, true
+	}
+	// an alias is followed first, so a bundled one would hide the user's price
+	if _, own := tbl.Models[id]; own || tbl.data == nil {
+		return "", false
+	}
+	return tbl.data.alias(id)
 }
 
 const providerSep = "\x00"
@@ -257,20 +290,19 @@ func normASCII(s string) string {
 }
 
 func (tbl *Table) byProvider(normProvider, model string) (*Model, bool) {
-	if normProvider == "" || len(tbl.ByProvider) == 0 {
+	if normProvider == "" {
 		return nil, false
 	}
-	n := len(normProvider) + 1 + len(model)
-	if n <= 128 {
-		var buf [128]byte
-		pos := copy(buf[:], normProvider)
-		buf[pos] = '\x00'
-		copy(buf[pos+1:], model)
-		m, ok := tbl.ByProvider[string(buf[:n])]
-		return m, ok
+	key := normProvider + providerSep + model
+	if m, ok := tbl.ByProvider[key]; ok {
+		return m, true
 	}
-	m, ok := tbl.ByProvider[normProvider+providerSep+model]
-	return m, ok
+	// the user's price for a model stands whichever provider ran it
+	if _, own := tbl.Models[model]; own || tbl.data == nil {
+		return nil, false
+	}
+	key = normProvider + writtenSep + model
+	return tbl.data.decode(key, tbl.data.byProvider[key], tbl.data.sorted.byProvider)
 }
 
 func isAllDigits(s string) bool {
@@ -385,12 +417,12 @@ func stripQuantSuffix(s string) (string, bool) {
 
 func (tbl *Table) Canonical(model, provider string) (string, bool) {
 	id := Normalize(model)
-	if canon, ok := tbl.Aliases[id]; ok {
+	if canon, ok := tbl.alias(id); ok {
 		return canon, true
 	}
 	np := normASCII(provider)
 	known := func(candidate string) bool {
-		if _, listed := tbl.Models[candidate]; listed {
+		if _, listed := tbl.model(candidate); listed {
 			return true
 		}
 		_, providerListed := tbl.byProvider(np, candidate)
@@ -433,7 +465,7 @@ func (tbl *Table) Resolve(model, provider string, t time.Time) (Rate, Confidence
 				}
 			}
 		}
-		if m, ok := tbl.Models[lookupID]; ok {
+		if m, ok := tbl.model(lookupID); ok {
 			found = true
 			if r, ok := m.rateAt(t); ok {
 				return r.atTime(t, tbl.Schedules), confidence, lookupID, true, true
@@ -442,7 +474,7 @@ func (tbl *Table) Resolve(model, provider string, t time.Time) (Rate, Confidence
 		return Rate{}, ConfidenceUnpriced, id, false, found
 	}
 
-	if canon, ok := tbl.Aliases[id]; ok {
+	if canon, ok := tbl.alias(id); ok {
 		if canon == "" {
 			return Rate{}, ConfidenceUnpriced, id, false
 		}
@@ -478,7 +510,7 @@ func (tbl *Table) Find(query string) (*Model, string, bool) {
 		return nil, "", false
 	}
 	canonical, _ := tbl.Canonical(query, "")
-	if m, ok := tbl.Models[canonical]; ok {
+	if m, ok := tbl.model(canonical); ok {
 		return m, id, true
 	}
 	return nil, id, false

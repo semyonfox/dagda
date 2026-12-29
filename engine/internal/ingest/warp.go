@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -132,7 +134,8 @@ func (w *Warp) Scan(ctx context.Context, emit func(model.Turn)) error {
 			}
 			byModel[modelID] += total
 		}
-		for modelID, total := range byModel {
+		for _, modelID := range slices.Sorted(maps.Keys(byModel)) {
+			total := byModel[modelID]
 			if total == 0 {
 				continue
 			}

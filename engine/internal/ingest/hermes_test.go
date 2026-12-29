@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -50,7 +51,7 @@ func addHermesRow(t *testing.T, db *sql.DB, usage model.Usage) {
 	}
 }
 
-func hermesRun(t *testing.T, root string) []model.Turn {
+func hermesRun(t *testing.T, root string) []*model.Record {
 	t.Helper()
 	res, err := Run(context.Background(), []Scanner{&Hermes{root: root}})
 	if err != nil || len(res.Errors) > 0 {
@@ -59,12 +60,26 @@ func hermesRun(t *testing.T, root string) []model.Turn {
 	return res.Turns
 }
 
-func sumUsage(turns []model.Turn) model.Usage {
+// sumUsage takes both the calls a reader emits and those a scan returns.
+func sumUsage[T model.Turn | *model.Turn | *model.Record](turns []T) model.Usage {
 	var u model.Usage
-	for _, t := range turns {
-		u.Add(t.Usage)
+	for i := range turns {
+		u.Add(turnOf(&turns[i]).Usage)
 	}
 	return u
+}
+
+func turnOf[T model.Turn | *model.Turn | *model.Record](t *T) *model.Turn {
+	switch t := any(t).(type) {
+	case *model.Turn:
+		return t
+	case **model.Turn:
+		return *t
+	case **model.Record:
+		v := (*t).Turn()
+		return &v
+	}
+	return nil
 }
 
 func TestHermesDistinctTaskRouteRowsAndLargeAggregates(t *testing.T) {
@@ -209,10 +224,14 @@ func TestHermesReasoningMetadataIsNotLostOrDoubleCharged(t *testing.T) {
 }
 
 func TestParseHermesCallRejectsCorruptCounts(t *testing.T) {
+	valid := hermesLine("01", "23:59:30", 1, 100, 10, 0, 0, "r1")
 	for _, line := range []string{
 		hermesLine("01", "23:59:30", 1, 100, 10, 99, 99, "r1"),
 		hermesLine("01", "23:59:30", 1, 100_000_000, 10, 0, 0, "r1"),
 		hermesLine("99", "23:59:30", 1, 100, 10, 0, 0, "r1"),
+		strings.Replace(valid, ",000", ",+23", 1),
+		strings.Replace(valid, "23:59", " 3:59", 1),
+		strings.Replace(valid, "cache=0/100", "cache=0/101", 1),
 	} {
 		if _, ok := parseHermesCall(line); ok {
 			t.Fatalf("accepted corrupt line: %s", line)

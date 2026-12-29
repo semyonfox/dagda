@@ -1,37 +1,34 @@
 package pricing
 
 import (
-	"embed"
+	"bytes"
+	_ "embed"
 	"encoding/json"
 	"fmt"
-	"hash/crc32"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
+
+	"github.com/zeebo/xxh3"
 )
 
 // dataJSON is the offline fallback bundled with every binary.
 //
 //go:embed data/pricing.json
-var dataJSON []byte
-
-//go:embed codec.go date.go load.go refresh.go table.go
-var sourceFiles embed.FS
+var dataJSON string
 
 const SchemaVersion = 2
 
 type fileFormat struct {
+	Schedules  map[string]Schedule `json:"schedules,omitempty"`
 	Schema     int                 `json:"schema"`
 	Updated    Date                `json:"updated"`
 	Sources    []string            `json:"sources,omitempty"`
 	Models     map[string]*Model   `json:"models"`
 	ByProvider map[string]*Model   `json:"by_provider,omitempty"`
 	Aliases    map[string]string   `json:"aliases,omitempty"`
-	Schedules  map[string]Schedule `json:"schedules,omitempty"`
 }
 
 var (
@@ -51,141 +48,92 @@ func Load() (*Table, error) {
 }
 
 func load() (*Table, error) {
-	f, err := decodedDataset(dataJSON, cachePath())
+	data, err := currentDataset(dataJSON, cachePath())
 	if err != nil {
 		return nil, err
 	}
-	if f.Schema != SchemaVersion {
-		return nil, fmt.Errorf("embedded pricing data is schema %d, this build expects %d", f.Schema, SchemaVersion)
-	}
-	tbl := &Table{
-		Updated:    f.Updated,
-		Models:     f.Models,
-		ByProvider: f.ByProvider,
-		Aliases:    f.Aliases,
-		Schedules:  f.Schedules,
-	}
-	if tbl.Models == nil {
-		tbl.Models = map[string]*Model{}
-	}
-	if tbl.ByProvider == nil {
-		tbl.ByProvider = map[string]*Model{}
-	}
-	if tbl.Aliases == nil {
-		tbl.Aliases = map[string]string{}
-	}
-	if tbl.Schedules == nil {
-		tbl.Schedules = map[string]Schedule{}
-	}
-	for id, m := range tbl.Models {
-		m.ID = id
-		sortRates(m)
-	}
-	for _, m := range tbl.ByProvider {
-		sortRates(m)
-	}
+	tbl := data.table()
 	if err := applyOverride(tbl); err != nil {
 		return nil, err
 	}
 	return tbl, nil
 }
 
-func decodedDataset(bundled []byte, path string) (fileFormat, error) {
-	key, ok := datasetKey(bundled, path)
-	if !ok {
-		return datasetAt(bundled, path)
-	}
-	tablePath := strings.TrimSuffix(path, ".json") + ".table.bin"
-	if f, ok := readDecoded(tablePath, key); ok {
-		return f, nil
-	}
-	f, err := datasetAt(bundled, path)
-	if err == nil {
-		writeDecoded(tablePath, key, f)
-	}
-	return f, err
-}
-
-var (
-	castagnoliTable = crc32.MakeTable(crc32.Castagnoli)
-	sourceFilesCRC  = sync.OnceValue(func() uint32 {
-		h := crc32.New(castagnoliTable)
-		_ = fs.WalkDir(sourceFiles, ".", func(name string, entry fs.DirEntry, err error) error {
-			if err != nil || entry.IsDir() || strings.HasSuffix(name, "_test.go") {
-				return err
+// currentDataset is the downloaded copy, or the bundled one when that's newer
+// or the download is unusable. Refresh checked every rate before saving it.
+func currentDataset(bundled, path string) (*dataset, error) {
+	if path != "" {
+		if raw, ordered, err := readText(path, bundled); err == nil {
+			if d, err := indexLayout(raw, ordered || raw == dataJSON); err == nil {
+				if updated, ok := datasetUpdated(bundled); ok && !d.updated.Before(updated) {
+					return d, nil
+				}
 			}
-			raw, err := sourceFiles.ReadFile(name)
-			h.Write([]byte(name + "\x00"))
-			h.Write(raw)
-			return err
-		})
-		return h.Sum32()
-	})
-	bundledDataCRC = sync.OnceValue(func() uint32 {
-		return crc32.Checksum(dataJSON, castagnoliTable)
-	})
-)
-
-func datasetKey(bundled []byte, path string) (string, bool) {
-	if path == "" {
-		return "", false
+		}
 	}
-	var bundleSum uint32
-	if len(bundled) == len(dataJSON) && (len(bundled) == 0 || &bundled[0] == &dataJSON[0]) {
-		bundleSum = bundledDataCRC()
-	} else {
-		bundleSum = crc32.Checksum(bundled, castagnoliTable)
+	d, err := indexDataset(bundled)
+	if err != nil {
+		return nil, fmt.Errorf("embedded pricing data is corrupt: %w", err)
 	}
-	key := fmt.Sprintf("%s:%08x:%d:%08x", runtime.Version(), sourceFilesCRC(), len(bundled), bundleSum)
-	info, err := os.Stat(path)
-	switch {
-	case err == nil:
-		key += fmt.Sprintf(":%d:%d", info.Size(), info.ModTime().UnixNano())
-	case os.IsNotExist(err):
-		key += ":none"
-	default:
-		return "", false
-	}
-	return key, true
+	return d, nil
 }
 
-const maxDecodedSize = 64 << 20
-
-func readDecoded(path, key string) (fileFormat, bool) {
+// a matching .checked file means this download used pricing-sync's layout.
+// compare the contents even when a replacement has the same date and size.
+func readText(path, bundled string) (string, bool, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return fileFormat{}, false
+		return "", false, err
 	}
 	defer f.Close()
-	info, err := f.Stat()
-	if err != nil || info.Size() <= 0 || info.Size() > maxDecodedSize {
-		return fileFormat{}, false
+	var size int64
+	if info, err := f.Stat(); err == nil {
+		size = info.Size()
 	}
-	raw := make([]byte, info.Size())
-	if _, err := io.ReadFull(f, raw); err != nil {
-		return fileFormat{}, false
+	var stamp [16]byte
+	marker, err := os.Open(path + ".checked")
+	if err == nil {
+		_, err = io.ReadFull(marker, stamp[:])
+		_ = marker.Close()
 	}
-	dataset, ok := decodeDecodedRecord(raw, key)
-	if !ok || !validFormat(dataset) {
-		return fileFormat{}, false
+	if err != nil {
+		raw, err := readPrices(f, bundled, size)
+		return raw, false, err
 	}
-	return dataset, true
+	digest := xxh3.New128()
+	raw, err := readPrices(io.TeeReader(f, digest), bundled, size)
+	return raw, bytes.Equal(stamp[:], digest.Sum(nil)), err
 }
 
-func writeDecoded(path, key string, data fileFormat) {
-	if os.MkdirAll(filepath.Dir(path), 0700) != nil {
-		return
+// compare as we read. The downloaded prices often match the bundled
+// file, in which case we only need room for the current chunk
+func readPrices(r io.Reader, bundled string, size int64) (string, error) {
+	buf := make([]byte, 64<<10)
+	var b strings.Builder
+	for at := 0; ; {
+		n, err := r.Read(buf)
+		if err != nil && err != io.EOF {
+			return "", err
+		}
+		if n > len(bundled)-at || string(buf[:n]) != bundled[at:at+n] {
+			if size < 0 {
+				size = int64(len(bundled) + len(bundled)/8)
+			}
+			b.Grow(int(min(size, maxDownload)))
+			b.WriteString(bundled[:at])
+			b.Write(buf[:n])
+			if err == io.EOF {
+				return b.String(), nil
+			}
+			break
+		}
+		at += n
+		if err == io.EOF {
+			return bundled[:at], nil
+		}
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".table-*.tmp")
-	if err != nil {
-		return
-	}
-	defer os.Remove(tmp.Name())
-	raw := encodeDecodedRecord(key, data)
-	_, err = tmp.Write(raw)
-	if closeErr := tmp.Close(); err == nil && closeErr == nil {
-		_ = os.Rename(tmp.Name(), path)
-	}
+	_, err := io.CopyBuffer(&b, r, buf)
+	return b.String(), err
 }
 
 func applyOverride(tbl *Table) error {
@@ -209,24 +157,15 @@ func applyOverride(tbl *Table) error {
 		return fmt.Errorf("%s: %w", path, err)
 	}
 	for id, m := range f.Models {
-		if m == nil || len(m.Rates) == 0 || hasNegativeRate(m) {
+		if !validModel(m) {
 			continue
 		}
 		m.ID = id
 		sortRates(m)
-		key := Normalize(id)
-		tbl.Models[key] = m
-		// lookup follows aliases first, so a bundled one would hide this price
-		delete(tbl.Aliases, key)
-		// drop bundled provider rates when overriding a model so provider-first lookup respects the override
-		for pk := range tbl.ByProvider {
-			if i := strings.Index(pk, providerSep); i >= 0 && pk[i+1:] == key {
-				delete(tbl.ByProvider, pk)
-			}
-		}
+		tbl.Models[Normalize(id)] = m
 	}
 	for key, m := range f.ByProvider {
-		if m == nil || len(m.Rates) == 0 || hasNegativeRate(m) {
+		if !validModel(m) {
 			continue
 		}
 		sortRates(m)

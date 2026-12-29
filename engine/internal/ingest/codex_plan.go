@@ -7,10 +7,9 @@ import (
 	"encoding/json"
 	"io/fs"
 	"os"
-	"path/filepath"
-	"slices"
-	"strings"
 	"time"
+
+	"github.com/zeebo/xxh3"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 	"github.com/semyonfox/dagda/engine/internal/planstore"
@@ -40,49 +39,91 @@ type codexRateRecord struct {
 	} `json:"payload"`
 }
 
-func (c *Codex) PlanWindows(ctx context.Context) ([]model.PlanWindow, error) {
-	type rollout struct {
-		path  string
-		mtime time.Time
-	}
-	var files []rollout
-	for _, root := range c.Roots() {
-		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-			if err != nil {
-				return nil
-			}
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			name := d.Name()
-			if d.IsDir() || !strings.HasPrefix(name, "rollout-") || !strings.HasSuffix(name, ".jsonl") {
-				return nil
-			}
-			if info, err := d.Info(); err == nil {
-				files = append(files, rollout{path, info.ModTime()})
-			}
-			return nil
-		})
-		if err != nil {
-			return nil, err
+// CollectPlanWindows lets a summary keep the location of the latest
+// reading while scanning for usage. Call it on a fresh set of scanners.
+func CollectPlanWindows(scanners []Scanner) {
+	for _, s := range scanners {
+		if c, ok := s.(*Codex); ok {
+			c.windows = &windowScan{}
 		}
 	}
-	slices.SortFunc(files, func(a, b rollout) int { return b.mtime.Compare(a.mtime) })
-	files = files[:min(len(files), codexPlanFiles)]
+}
 
-	var best *codexRateLimits
-	var observed time.Time
-	for _, f := range files {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		limits, at := latestCodexRateLimits(ctx, f.path, f.mtime)
-		if limits != nil && (best == nil || at.After(observed)) {
-			best, observed = limits, at
+type windowFile struct {
+	path     string
+	info     fs.FileInfo
+	hint     limitCandidate
+	seekable bool
+}
+
+type windowScan struct {
+	files     []windowFile
+	indexPath string
+	index     limitIndex
+}
+
+func (s *windowScan) add(path string, d fs.DirEntry, packed bool) {
+	info, err := d.Info()
+	if err != nil {
+		return
+	}
+	n := len(s.files)
+	if n < codexPlanFiles {
+		s.files = append(s.files, windowFile{})
+	} else if !info.ModTime().After(s.files[n-1].info.ModTime()) {
+		return
+	}
+	i := min(n, len(s.files)-1)
+	for i > 0 && info.ModTime().After(s.files[i-1].info.ModTime()) {
+		s.files[i] = s.files[i-1]
+		i--
+	}
+	s.files[i] = windowFile{path: path, info: info, seekable: !packed && info.Mode().IsRegular()}
+}
+
+func (s *windowScan) track(path string) *limitCandidate {
+	if s == nil {
+		return nil
+	}
+	for i := range s.files {
+		f := &s.files[i]
+		if f.seekable && f.path == path {
+			return &f.hint
 		}
 	}
+	return nil
+}
+
+func (c *Codex) PlanWindows(ctx context.Context) ([]model.PlanWindow, error) {
+	scan := c.windows
+	if scan == nil || scan.files == nil {
+		scan = new(windowScan)
+		if err := c.walk(ctx, func(path string, d fs.DirEntry, _ string, packed bool) { scan.add(path, d, packed) }); err != nil {
+			return nil, err
+		}
+	}
+	files := scan.files
+	if len(files) == 0 {
+		return nil, nil
+	}
+	var next limitIndex
+	var latest [codexPlanFiles]limitReading
+	eachFile(ctx, len(files), func(i int) {
+		latest[i], next[i] = files[i].read(ctx, &scan.index, scan.indexPath != "")
+	})
 	if err := ctx.Err(); err != nil {
 		return nil, err
+	}
+	if scan.indexPath != "" && next != scan.index {
+		next.save(scan.indexPath)
+	}
+	var best *codexRateLimits
+	var observed time.Time
+	for i := range files {
+		r := latest[i]
+		if r.limits != nil && (best == nil || r.at.After(observed)) {
+			best, observed = r.limits, r.at
+		}
 	}
 	if best == nil {
 		return nil, nil
@@ -110,33 +151,102 @@ func (c *Codex) PlanWindows(ctx context.Context) ([]model.PlanWindow, error) {
 	return out, nil
 }
 
-func latestCodexRateLimits(ctx context.Context, path string, mtime time.Time) (*codexRateLimits, time.Time) {
+type limitReading struct {
+	limits *codexRateLimits
+	at     time.Time
+}
+
+func (file *windowFile) read(ctx context.Context, index *limitIndex, cache bool) (limitReading, limitEntry) {
+	var best limitReading
+	var entry limitEntry
+	path, info := file.path, file.info
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, time.Time{}
+		return best, entry
 	}
 	defer f.Close()
-	var best *codexRateLimits
-	var bestAt time.Time
-	n := 0
-	for line := range jsonLines(f) {
-		if n++; n%1024 == 0 && ctx.Err() != nil {
-			return nil, time.Time{}
+	track := file.seekable && sameLog(f, info)
+	if track {
+		if cache {
+			entry.Key = limitKey(path, logStamp(info))
 		}
-		if !bytes.Contains(line, []byte(`"rate_limits"`)) {
-			continue
+		if file.hint.ready {
+			hint := file.hint.entry
+			hint.Key = entry.Key
+			hint.CanExtend = true
+			if got, ok := hint.read(f, info); ok {
+				return got, hint
+			}
+		} else if old, ok := index.find(entry.Key); cache && ok {
+			if got, ok := old.read(f, info); ok {
+				return got, old
+			}
 		}
-		var r codexRateRecord
-		if json.Unmarshal(line, &r) != nil || r.Type != "event_msg" || r.Payload.Type != "token_count" || r.Payload.RateLimits == nil {
-			continue
+		adviseSequential(f, info)
+	}
+	text, closeLog, err := codexText(path, f)
+	if err != nil {
+		return best, limitEntry{}
+	}
+	defer closeLog()
+	var pos lineCursor
+	for line := range locatedLines(text, nil, &pos) {
+		if ctx.Err() != nil {
+			return limitReading{}, limitEntry{}
 		}
-		at, err := time.Parse(time.RFC3339, r.Timestamp)
-		if err != nil {
-			at = mtime
-		}
-		if best == nil || !at.Before(bestAt) {
-			best, bestAt = r.Payload.RateLimits, at
+		if hasRateLimits(line, false) {
+			r := readLimits(line, info.ModTime())
+			if r.limits != nil && (best.limits == nil || !r.at.Before(best.at)) {
+				best = r
+				entry.Span, entry.Check = pos.lineSpan, xxh3.Hash(line)
+			}
 		}
 	}
-	return best, bestAt
+	if track && cache && pos.done && sameLog(f, info) {
+		return best, entry
+	}
+	return best, limitEntry{}
+}
+
+func readLimits(line []byte, mtime time.Time) limitReading {
+	var r codexRateRecord
+	if json.Unmarshal(line, &r) != nil || r.Type != "event_msg" || r.Payload.Type != "token_count" || r.Payload.RateLimits == nil {
+		return limitReading{}
+	}
+	at, err := time.Parse(time.RFC3339, r.Timestamp)
+	if err != nil {
+		at = mtime
+	}
+	return limitReading{r.Payload.RateLimits, at}
+}
+
+// only an object can carry limits. A fragment of a skipped tool output
+// can start inside the key, in which case a separate scan has to decide.
+func hasRateLimits(line []byte, fragment bool) bool {
+	for {
+		i := bytes.IndexByte(line, '{')
+		if i < 0 {
+			return false
+		}
+		key := bytes.TrimRight(line[:i], " \t\r\n")
+		if len(key) > 0 && key[len(key)-1] == ':' {
+			key = bytes.TrimRight(key[:len(key)-1], " \t\r\n")
+			if len(key) > 0 && key[len(key)-1] == '"' {
+				key = key[:len(key)-1]
+				k := bytes.LastIndexByte(key, '"')
+				if k < 0 && fragment {
+					return true
+				}
+				key = key[k+1:]
+				if bytes.EqualFold(key, []byte("rate_limits")) || bytes.IndexByte(key, '\\') >= 0 {
+					return true
+				}
+			}
+		}
+		if fragment && len(key) == 0 {
+			return true
+		}
+		fragment = false
+		line = line[i+1:]
+	}
 }

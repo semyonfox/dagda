@@ -26,6 +26,16 @@ The reader queries only those three binding fields from the shared plugin-state 
 
 The window marker describes the persisted session window, not the runtime identity of every historical message. A window that switched harnesses may therefore contain older embedded calls mixed with its current Codex mirror. Dagda does not split that history using timestamps, models or token similarity. Excluded OpenClaw records retain their original per-message usage in `excluded_overlaps` so this limitation remains visible and auditable.
 
+## OpenClaw, OpenCode and Kilo driving Claude Code
+
+OpenClaw's CLI backends run the vendor's own agent, which writes its own log. A reply with the `cli` API is linked to that session through the id stored on the message or the binding in the chat's `sessions.json`. A reply with neither link still counts twice, because nothing on disk connects them. OpenCode and Kilo record the Claude session id under `native.sessionID` when a chat runs through the Claude agent provider, and are linked the same way.
+
+Goose can also run Claude Code or Codex as a provider but stores no session id, so that overlap cannot be detected.
+
+## Imported sessions
+
+Oh My Pi can resume a Claude Code session by copying it. The copies keep Claude's message ids, so a copied reply is excluded when Claude Code's history holds the same id. Cline records the session an import came from, and replies dated before the import are linked to it. MiMo Code lists imported message ids in its database.
+
 ## Direct Codex API integrations
 
 OpenCode's [native Codex plugin](https://github.com/anomalyco/opencode/blob/83abc64a5c4e0e0a5157f2c4435d34131009a404/packages/opencode/src/plugin/openai/codex.ts) sends requests directly to the Responses endpoint. It does not spawn the Codex CLI or write native rollouts. Sharing a subscription/backend therefore does not create duplicated Codex records.

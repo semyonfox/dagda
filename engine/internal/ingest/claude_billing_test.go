@@ -44,7 +44,7 @@ func TestClaudeCountsCompactionStepsAndFastMode(t *testing.T) {
 func TestClaudeCountsCompactionOnlyCall(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "projects", "-proj", "a.jsonl"),
-		`{"type":"assistant","timestamp":"2026-10-01T10:00:00Z","requestId":"req_1","sessionId":"s","message":{"id":"msg_1","model":"claude-opus-5","usage":{"input_tokens":0,"output_tokens":0,"iterations":[{"type":"compaction","input_tokens":144,"output_tokens":276}]}}}`)
+		`{"type":"assistant","timestamp":"2026-10-01T10:00:00Z","requestId":"req_1","sessionId":"s","message":{"id":"msg_1","model":"claude-opus-5","usage":{"input_tokens":0,"output_tokens":0,"iterations":[{"type":"c\u006fmpaction","input_tokens":144,"output_tokens":276}]}}}`)
 	res, err := Run(context.Background(), []Scanner{newClaudeAt(root)})
 	if err != nil {
 		t.Fatal(err)
@@ -92,21 +92,28 @@ func TestClaudeFastModeSurvivesSnapshotOrder(t *testing.T) {
 
 func TestClaudeBatchTierSurvivesSnapshotOrder(t *testing.T) {
 	root := t.TempDir()
+	standard := `{"type":"assistant","timestamp":"2026-10-01T09:59:59Z","requestId":"req_0","sessionId":"s","message":{"id":"msg_0","model":"claude-opus-5","usage":{"input_tokens":5,"output_tokens":4}}}`
 	early := `{"type":"assistant","timestamp":"2026-10-01T10:00:00Z","requestId":"req_1","sessionId":"s","message":{"id":"msg_1","model":"claude-opus-5","usage":{"input_tokens":5,"output_tokens":1}}}`
 	full := `{"type":"assistant","timestamp":"2026-10-01T10:00:02Z","requestId":"req_1","sessionId":"s","message":{"id":"msg_1","model":"claude-opus-5","usage":{"input_tokens":5,"output_tokens":90,"service_tier":"batch"}}}`
 	laterSmall := `{"type":"assistant","timestamp":"2026-10-01T10:00:03Z","requestId":"req_2","sessionId":"s","message":{"id":"msg_2","model":"claude-opus-5","usage":{"input_tokens":5,"output_tokens":1,"service_tier":"batch"}}}`
 	earlyLarge := `{"type":"assistant","timestamp":"2026-10-01T10:00:01Z","requestId":"req_2","sessionId":"s","message":{"id":"msg_2","model":"claude-opus-5","usage":{"input_tokens":5,"output_tokens":90}}}`
-	writeFile(t, filepath.Join(root, "projects", "-proj", "a.jsonl"), early, full, earlyLarge, laterSmall)
-	res, err := Run(context.Background(), []Scanner{newClaudeAt(root)})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.Turns) != 2 {
-		t.Fatalf("turns: %+v", res.Turns)
-	}
-	for _, turn := range res.Turns {
-		if turn.ServiceTier != "batch" || turn.Usage.Output != 90 {
-			t.Fatalf("snapshot lost batch tier or usage: %+v", turn)
+	writeFile(t, filepath.Join(root, "projects", "-proj", "a.jsonl"), standard, early, full, earlyLarge, laterSmall)
+	cache := t.TempDir()
+	for range 2 {
+		res, err := RunCached(context.Background(), []Scanner{newClaudeAt(root)}, cache)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(res.Turns) != 3 {
+			t.Fatalf("got %d calls, want 3", len(res.Turns))
+		}
+		if first := res.Turns[0]; first.ServiceTier != "" || first.Usage.Output != 4 {
+			t.Fatalf("batch update changed the preceding call: %+v", first.Turn())
+		}
+		for _, turn := range res.Turns[1:] {
+			if turn.ServiceTier != "batch" || turn.Usage.Output != 90 {
+				t.Fatalf("snapshot lost batch tier or usage: %+v", turn.Turn())
+			}
 		}
 	}
 }
@@ -127,12 +134,39 @@ func BenchmarkClaudeScanFile(b *testing.B) {
 	if err := os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
 		b.Fatal(err)
 	}
-	c := &Claude{}
 	b.ReportAllocs()
 	b.ResetTimer()
 	for range b.N {
-		if got := c.scanFile(path, false); len(got) != 2000 {
+		if got := claudeLog(b, path); len(got) != 1000 {
 			b.Fatalf("got %d turns", len(got))
 		}
+	}
+}
+
+func TestClaudeCountsAReplyDeclinedPartway(t *testing.T) {
+	root := t.TempDir()
+	call := func(id string, declinedOutput int64) string {
+		return `{"type":"assistant","timestamp":"2026-12-10T10:00:00Z","requestId":"req_` + id + `","sessionId":"s","message":{"id":"msg_` + id + `","model":"claude-opus-4-8","usage":{"input_tokens":103,"output_tokens":20,"iterations":[{"type":"message","model":"claude-opus-5-5","input_tokens":100,"output_tokens":` + itoa(declinedOutput) + `},{"type":"fallback_message","model":"claude-opus-4-8","input_tokens":103,"output_tokens":20}]}}}`
+	}
+	writeFile(t, filepath.Join(root, "projects", "-proj", "a.jsonl"), call("partway", 3), call("before_output", 0))
+	byModel := map[string]int64{}
+	for _, turn := range scan(t, newClaudeAt(root)) {
+		byModel[turn.Model] += turn.Usage.Total()
+	}
+	// both answers count, 2 * (103 + 20), and only the decline that wrote something, 100 + 3
+	if byModel["claude-opus-4-8"] != 246 || byModel["claude-opus-5-5"] != 103 {
+		t.Fatalf("usage by model: %v", byModel)
+	}
+}
+
+func TestClaudeSideQuestionDoesNotRecountItsParent(t *testing.T) {
+	root := t.TempDir()
+	proj := filepath.Join(root, "projects", "-proj")
+	writeFile(t, filepath.Join(proj, "s1.jsonl"), claudeLine("msg_1", "req_1", "claude-opus-5", "2026-12-10T10:00:00Z", 1000, 500, 0, 0))
+	writeFile(t, filepath.Join(proj, "s1", "subagents", "agent-aside_question-1.jsonl"),
+		claudeLine("msg_1", "req_side", "claude-opus-5", "2026-12-10T10:00:05Z", 1000, 500, 0, 0),
+		claudeLine("msg_2", "req_side", "claude-opus-5", "2026-12-10T10:00:09Z", 100, 50, 0, 0))
+	if got := sumUsage(scan(t, newClaudeAt(root))).Total(); got != 1650 {
+		t.Fatalf("total = %d, want the parent's 1500 once and the side question's own 150", got)
 	}
 }

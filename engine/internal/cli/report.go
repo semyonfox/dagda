@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -9,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/ingest"
@@ -58,6 +60,7 @@ func cmdReport(cmd string, args []string) int {
 		progress.Stop()
 		return failed(err)
 	}
+	defer data.res.Wait()
 	res, tbl, lineage, scanners := data.res, data.tbl, data.lineage, data.scanners
 
 	g := report.Daily
@@ -70,14 +73,19 @@ func cmdReport(cmd string, args []string) int {
 		g = report.Monthly
 	}
 	progress.Update("Calculating usage and costs...")
-	rep := report.BuildWithProjectLineage(res.Turns, tbl, f, g, res.Duplicates, opts.dimensions, lineage)
+	var windows []model.PlanWindow
+	var planErrs []error
+	var windowReads sync.WaitGroup
+	if cmd == "summary" {
+		windowReads.Go(func() { windows, planErrs = ingest.PlanWindows(ctx, scanners) })
+	}
+	rep := report.BuildTables(opts.tables(), res.Turns, tbl, f, g, res.Duplicates, opts.dimensions, lineage)
 	rep.RecordedPayments = payments
 	rep.ImportedDuplicates, rep.ImportedUnkeyed = res.ImportedDuplicates, res.ImportedUnkeyed
 	if cmd == "summary" {
 		rep.Previous = previousPeriod(res.Turns, tbl, f, lineage)
-		// only the overview shows plan windows, so only it pays for the lookup;
-		// expired ones are dropped here so JSON and the table agree
-		windows, planErrs := ingest.PlanWindows(ctx, scanners)
+		// drop expired windows here so JSON and the table agree
+		windowReads.Wait()
 		rep.PlanWindows = planstore.Live(windows, time.Now())
 		res.Errors = append(res.Errors, planErrs...)
 	}
@@ -134,7 +142,7 @@ func printFilterMatches(matches []report.FilterMatch) {
 
 // previousPeriod totals the same filters over the window just before this
 // one. All-time and open-ended reports have nothing to compare against
-func previousPeriod(turns []model.Turn, tbl *pricing.Table, f report.Filter, lineage model.ProjectLineage) *report.Period {
+func previousPeriod(turns []*model.Record, tbl *pricing.Table, f report.Filter, lineage model.ProjectLineage) *report.Period {
 	to := f.To
 	if f.From != "" && to == "" {
 		to = time.Now().Format("2006-01-02")
@@ -144,8 +152,7 @@ func previousPeriod(turns []model.Turn, tbl *pricing.Table, f report.Filter, lin
 		return nil
 	}
 	f.From, f.To = from, until
-	prev := report.BuildWithProjectLineage(turns, tbl, f, report.Daily, 0, nil, lineage)
-	return &report.Period{From: from, To: until, Cost: prev.Totals.Cost, Tokens: prev.Totals.Usage.Total(), Turns: prev.Totals.Turns}
+	return report.PeriodTotals(turns, tbl, f, lineage)
 }
 
 // validate the whole ledger before filters can hide an invalid entry
@@ -194,7 +201,22 @@ func readImports(paths []string) ([]model.Turn, error) {
 	return all, nil
 }
 
-var errNoSources = errors.New("no agent logs found on this machine (try `dagda agents --installed`)")
+var errNoSources = errors.New("no agent logs found")
+
+func noSources(agents []string) error {
+	var b strings.Builder
+	if len(agents) > 0 {
+		fmt.Fprintf(&b, " for %s", strings.Join(agents, ", "))
+	} else {
+		b.WriteString(". The usual places are:\n")
+		for _, p := range ingest.UsualPaths() {
+			fmt.Fprintf(&b, "  %-13s %s\n", p.Agent, p.Path)
+		}
+		b.WriteString("Use one of these agents once and run dagda again")
+	}
+	b.WriteString(". `dagda agents` lists every supported agent.\nLogs somewhere else? Set the agent's own variable, such as CLAUDE_CONFIG_DIR or CODEX_HOME.\nStill missing? https://github.com/semyonfox/dagda/issues")
+	return fmt.Errorf("%w%s", errNoSources, b.String())
+}
 
 type collected struct {
 	res        *ingest.Result
@@ -212,24 +234,64 @@ func collect(ctx context.Context, opts reportOptions, progress *progress) (*coll
 	if err != nil {
 		return nil, err
 	}
-	tbl, err := pricing.Load()
-	if err != nil {
-		return nil, err
+	// prices take a while to unpack the first time, so do it during the scan
+	go func() { _, _ = pricing.Load() }()
+	if !opts.noCache {
+		ingest.PrepareCache()
 	}
 	progress.Update("Finding agent logs...")
 	scanners := ingest.Available(opts.filter.Agents...)
 	if len(scanners) == 0 && len(opts.imports) == 0 {
-		return &collected{res: &ingest.Result{}, tbl: tbl}, errNoSources
+		tbl, err := pricing.Load()
+		if err != nil {
+			return nil, err
+		}
+		return &collected{res: &ingest.Result{}, tbl: tbl}, noSources(opts.filter.Agents)
 	}
-	res, cacheDir, err := scanLocal(ctx, progress, scanners, opts.noCache)
+	if opts.command == "summary" {
+		ingest.CollectPlanWindows(scanners)
+	}
+	res, cacheDir, err := scanLocal(ctx, progress, scanners, opts.noCache, opts.readSince())
 	if err != nil {
+		return nil, err
+	}
+	tbl, err := pricing.Load()
+	if err != nil {
+		res.Wait()
 		return nil, err
 	}
 	if len(opts.imports) > 0 {
 		res.Import(imported)
 	}
-	lineage, lineageErr := projectmeta.LoadProjectLineage(ctx)
-	return &collected{res: res, tbl: tbl, lineage: lineage, lineageErr: lineageErr, scanners: scanners, cacheDir: cacheDir}, nil
+	data := &collected{res: res, tbl: tbl, scanners: scanners, cacheDir: cacheDir}
+	// session titles also come from the host's worktree history
+	want := opts.tables()
+	if opts.command == "turns" || want.Sessions || want.NeedsProjects(opts.filter, opts.dimensions) {
+		data.lineage, data.lineageErr = projectmeta.LoadProjectLineage(ctx)
+	}
+	return data, nil
+}
+
+// readSince is a time before anything the report could show, or zero if it
+// needs every log. The summary also totals the period before its own. Names
+// are matched against all history, and imported calls can copy any local one.
+func (o reportOptions) readSince() time.Time {
+	f := o.filter
+	if f.From == "" || len(f.Models)+len(f.Projects)+len(f.Sessions)+len(o.imports) > 0 {
+		return time.Time{}
+	}
+	from := f.From
+	if o.command == "summary" {
+		if before, _, ok := report.PreviousWindow(f.From, cmp.Or(f.To, time.Now().Format("2006-01-02"))); ok {
+			from = before
+		}
+	}
+	day, err := time.Parse("2006-01-02", from)
+	if err != nil {
+		return time.Time{}
+	}
+	// two days covers every time zone and a clock that was wrong
+	return day.AddDate(0, 0, -2)
 }
 
 // warnings are what a run could still report around; res can carry more
@@ -242,7 +304,7 @@ func (c *collected) warnings(res *ingest.Result) []error {
 	return append(out, res.Errors...)
 }
 
-func scanLocal(ctx context.Context, progress *progress, scanners []ingest.Scanner, noCache bool) (*ingest.Result, string, error) {
+func scanLocal(ctx context.Context, progress *progress, scanners []ingest.Scanner, noCache bool, since time.Time) (*ingest.Result, string, error) {
 	if len(scanners) == 0 {
 		return &ingest.Result{}, "", nil
 	}
@@ -253,8 +315,29 @@ func scanLocal(ctx context.Context, progress *progress, scanners []ingest.Scanne
 			cacheDir = filepath.Join(dir, "dagda", "scans")
 		}
 	}
-	res, err := ingest.RunCached(ctx, scanners, cacheDir)
+	res, err := ingest.RunSaving(ctx, scanners, cacheDir, since)
 	return res, cacheDir, err
+}
+
+// tablesFor lists the tables a command shows. view trims the report to match.
+// only the JSON view, the overview and the card show a table by agent
+func (o reportOptions) tables() report.Tables {
+	switch o.command {
+	case "summary":
+		if o.asJSON {
+			return report.AllTables
+		}
+		fallthrough
+	case "card":
+		return report.Tables{Agents: true, Models: true, Series: true}
+	case "session":
+		return report.Tables{Agents: o.asJSON, Sessions: true}
+	case "model":
+		return report.Tables{Agents: o.asJSON, Models: true}
+	case "project":
+		return report.Tables{Agents: o.asJSON, Projects: true}
+	}
+	return report.Tables{Agents: o.asJSON, Series: true}
 }
 
 func view(cmd string, rep *report.Report) any {
