@@ -90,7 +90,7 @@ nav { gap: clamp(.85rem, 3vw, 2.25rem); font-size: .9375rem; font-weight: 560; }
 .intro { align-items: center; padding-block: clamp(2rem, 3.2vw, 3.25rem); column-gap: 1rem; }
 .intro h1 { font-size: clamp(3.2rem, 5.65vw, 5.1rem); line-height: 1.02; letter-spacing: -.035em; }
 .intro p { margin-block: 1rem 1.75rem; max-width: 45ch; font-size: clamp(1.05rem, 1.45vw, 1.25rem); }
-.illustration { display: block; width: 100%; height: auto; }
+.illustration { display: block; width: 100%; height: auto; border-radius: .75rem; }
 .actions { gap: 1.75rem; }
 .actions, .primary { font-weight: 650; }
 .primary {
@@ -244,7 +244,7 @@ footer a { flex-shrink: 0; }
   .intro { padding-block: 2.5rem 1.6rem; }
   .intro h1 { font-size: clamp(2.75rem, 10.4vw, 4.25rem); }
   .intro p { margin-block: .875rem 1.375rem; }
-  .illustration { width: min(95%, 25rem); margin: 1.5rem auto 0; }
+  .illustration { margin-top: 1.5rem; }
   h2 { font-size: 2.1rem; }
   .report { padding-block: 2rem 1.25rem; }
   #explorer { gap: 1.75rem; margin-block: 1.5rem 1rem; }
