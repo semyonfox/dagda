@@ -39,7 +39,88 @@
             <a href="#install">Get Dagda</a>
           </div>
         </div>
-        <img class="illustration" src="report.webp" width="1130" height="575" alt="Dagda in a terminal, with daily API list cost for seven days as bars, then the seven models that cost most.">
+<div class="terminal"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<pre tabindex="0"><kbd>dagda</kbd>
+<span class="b bl"> ::</span> <span class="b">Summary</span>
+
+    Total cost                <span class="b g">$165.13</span><span class="w2">   </span><span class="d n">at API list rates
+</span>    Turns                       2,873<span class="w2">   </span><span class="d n">across 66 sessions
+</span>    Tokens                     413.3M<span class="w2">   </span><span class="d n">cache read 96% · cache write 2%
+</span>
+<span class="b bl"> ::</span> <span class="b">Daily list cost by agent</span><span class="w b"> · latest 7 of 23 recorded days</span>
+
+<span class="w">  </span>2026-12-21<span class="w">                 </span>  <span class="cl">#############</span><span class="cx">#####</span>  <span class="w">   </span>   $9.27 <span class="d"> </span><span class="w d"> </span><span class="d">24.7M</span>
+<span class="w">  </span>2026-12-22<span class="w">                 </span>  <span class="cl">##############</span>      <span class="w">   </span>   $7.49 <span class="d"> </span><span class="w d"> </span><span class="d">16.8M</span>
+<span class="w">  </span>2026-12-24<span class="w">                 </span>  <span class="cl">#########</span><span class="cx">#######</span>    <span class="w">   </span>   $8.53 <span class="d"> </span><span class="w d"> </span><span class="d">25.1M</span>
+<span class="w">  </span>2026-12-25<span class="w">                 </span>  <span class="cl">###########</span><span class="cx">##</span>       <span class="w">   </span>   $6.90 <span class="d"> </span><span class="w d"> </span><span class="d">15.3M</span>
+<span class="w">  </span>2026-12-26<span class="w">                 </span>  <span class="cl">######</span><span class="cx">#</span>             <span class="w">   </span>   $3.54 <span class="d"> </span><span class="w d"> </span><span class="d"> 4.9M</span>
+<span class="w">  </span>2026-12-28<span class="w">                 </span>  <span class="cl">########</span><span class="cx">##</span>          <span class="w">   </span>   $5.03 <span class="d"> </span><span class="w d"> </span><span class="d"> 8.2M</span>
+<span class="w">  </span>2026-12-29<span class="w">                 </span>  <span class="cl">###############</span><span class="cx">#####</span><span class="w">   </span>  $10.57 <span class="d"> </span><span class="w d"> </span><span class="d">31.3M</span>
+  <span class="cl">##</span> claude   <span class="cx">##</span> codex   <span class="ge">##</span> gemini
+
+<span class="b bl"> ::</span> <span class="b">Models by list cost</span><span class="w b"> · top 4 of 4</span>
+
+<span class="w">  </span>claude-opus-5-5  <span class="w">          </span>  <span class="cl">####################</span><span class="w">   </span> $111.46
+<span class="w">  </span>gpt-6.1-sol      <span class="w">          </span>  <span class="cx">#####</span>               <span class="w">   </span>  $29.97
+<span class="w">  </span>claude-sonnet-5-6<span class="w">          </span>  <span class="cl">####</span>                <span class="w">   </span>  $22.72
+<span class="w">  </span>gemini-2.5-flash <span class="w">          </span>  <span class="ge">#</span>                   <span class="w">   </span>   $0.97</pre></div>
+      </section>
+
+      <section class="more wrap" aria-labelledby="more-name">
+        <h2 id="more-name">More than a total</h2>
+        <div class="terminals">
+<article>
+<h3>Find the calls that missed the cache</h3>
+<p>A long break makes an agent send its whole prompt again. Dagda lists each one and what it added.</p>
+<div class="terminal"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<pre tabindex="0"><kbd>dagda turns --last 7 --limit 3</kbd>
+<span class="b bl"> ::</span> <span class="b">Cache misses</span>
+
+<span class="w">  </span><span class="b">WHEN              </span><span class="w b"> </span><span class="b">AGENT   </span><span class="w b"> MODEL             </span><span class="b">IDLE   RE-SENT   EXTRA</span>
+<span class="w">  </span><span class="d">──────────────────</span><span class="w d">─</span><span class="d">────────</span><span class="w d">───────────────────</span><span class="d">──────────────────────</span>
+<span class="w">  </span><span class="d">2026-12-28 10:55</span>  <span class="w"> </span>claude  <span class="w"> claude-opus-5-5   </span>1.3h    115.7K   <span class="g">$0.56</span>
+<span class="w">  </span><span class="d">2026-12-24 10:38</span>  <span class="w"> </span>claude  <span class="w"> claude-opus-5-5   </span>1.3h     90.8K   <span class="g">$0.44</span>
+<span class="w">  </span><span class="d">2026-12-26 10:38</span>  <span class="w"> </span>claude  <span class="w"> claude-opus-5-5   </span>1.2h     88.3K   <span class="g">$0.42</span>
+<span class="w">  </span><span class="d">──────────────────</span><span class="w d">─</span><span class="d">────────</span><span class="w d">───────────────────</span><span class="d">──────────────────────</span></pre></div>
+</article>
+<article>
+<h3>See which project used the tokens</h3>
+<p>Worktrees count towards their main checkout.</p>
+<div class="terminal"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<pre tabindex="0"><kbd>dagda project --last 30 --compact</kbd>
+<span class="b bl"> ::</span> <span class="b">Usage by project</span>
+
+<span class="w">  </span><span class="b">PROJECT     </span><span class="w b">   INPUT   OUTPUT   CACHE W</span><span class="b">   CACHE R    TOTAL      COST</span>
+<span class="w">  </span><span class="d">────────────</span><span class="w d">───────────────────────────</span><span class="d">─────────────────────────────</span>
+<span class="w">  </span><span class="b">tidepool</span>    <span class="w">  988.5K     1.7M      4.7M</span>    180.9M   188.3M    <span class="b g">$80.05</span>
+<span class="w">  </span><span class="b">orbit</span>       <span class="w">    1.9M     1.7M      3.7M</span>    181.6M   188.9M    <span class="b g">$74.37</span>
+<span class="w">  </span><span class="b">bakery-site</span> <span class="w">    2.5M   508.4K    716.7K</span>     32.4M    36.1M    <span class="b g">$10.70</span>
+<span class="w">  </span><span class="d">────────────</span><span class="w d">───────────────────────────</span><span class="d">─────────────────────────────</span>
+<span class="w">  </span><span class="b">Total</span>       <span class="w">    5.4M     3.9M      9.1M</span>    394.9M   413.3M   <span class="b">$165.13</span>
+<span class="w">  </span><span class="d">────────────</span><span class="w d">───────────────────────────</span><span class="d">─────────────────────────────</span></pre></div>
+</article>
+<article>
+<h3>Check your plan limits</h3>
+<p>The five-hour and weekly windows, as each agent last reported them. They’re part of the main report.</p>
+<div class="terminal"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<pre tabindex="0"><kbd>dagda</kbd>
+<span class="b bl"> ::</span> <span class="b">Plan windows</span><span class="w b"> · as each agent last reported them</span>
+
+  <span class="b">AGENT   WINDOW   USED   RESETS      SEEN</span>
+  <span class="d">──────────────────────────────────────────</span>
+  codex   5h        38%   17:12       <span class="d">3h ago</span>
+  codex   7d        61%   Thu 18:00   <span class="d">3h ago</span>
+  <span class="d">──────────────────────────────────────────</span></pre></div>
+</article>
+<article>
+<h3>Make a card to share</h3>
+<p>It’s a PNG with no project names or paths. Add <code>--no-cost</code> to leave the dollars out.</p>
+<div class="terminal"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+<pre tabindex="0"><kbd>dagda card</kbd>
+dagda: wrote dagda-card.png</pre><img src="card.webp" width="1200" height="630" alt="The card: 413.3M tokens and $165.13 at API list prices over 30 days, with bars for the top agents and models."></div>
+</article>
+        </div>
+        <p class="made-up">Copied from Dagda 0.8.0 running on made-up logs, trimmed to fit.</p>
       </section>
 
       <section class="report" id="sample" aria-labelledby="report-name" tabindex="-1">
