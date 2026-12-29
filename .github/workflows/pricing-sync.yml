@@ -34,8 +34,9 @@ jobs:
           git add engine/internal/pricing/data/pricing.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: refresh model pricing"
+            sha=$(git rev-parse --verify HEAD)
+            echo "sha=${sha:?}" >> "$GITHUB_OUTPUT"
             git push origin HEAD:main
-            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/upload-artifact@v7
         with:
