@@ -10,8 +10,8 @@
 5	engine/cmd/pricing-sync/main_test.go
 15	engine/cmd/pricing-sync/merge.go
 21	engine/cmd/pricing-sync/models_dev.go
-7	engine/internal/card/canvas.go
-15	engine/internal/card/card.go
+12	engine/internal/card/canvas.go
+19	engine/internal/card/card.go
 8	engine/internal/cli/card.go
 1	engine/internal/cli/card_test.go
 1	engine/internal/cli/cli.go

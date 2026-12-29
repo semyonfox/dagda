@@ -79,21 +79,24 @@ pipeline. Unpriced calls carry `"unpriced": true`.
 ## Usage card
 
 `dagda card` writes `dagda-card.png`, 2400x1260 pixels, for the last 30 days by
-default. The cauldron holds your total tokens, with the list value in small text
-under it, and its steam shows the hours you use them. Beside it are sessions,
-active days, your longest run of days, the share read from cache, a square for
-each day and the top agents and models by tokens. Periods over 53 weeks show the
-last 53 in the daily chart and count everything else in full. Hours are local
-time, and a source that only records session totals puts them all in one hour.
+default. It draws a till receipt with your top three models by list price, the
+rest as "everything else", then tokens, the share read from cache, sessions,
+active days and the total at API list prices. Beside it are your total tokens,
+your longest run of days, a square for each day and your top agents by tokens.
 
-Report filters apply. `--light` swaps the dark background, `--no-cost` drops the
-dollar figure and `-o FILE.png` names the file.
+Each square has the colour of the agent that used the most tokens that day, and a
+stronger colour means more tokens. Periods over 40 days get a column for each
+week. Periods over 53 weeks show the last 53 there and count everything else in
+full.
+
+Report filters apply. `--light` swaps the dark background, `--no-cost` shows
+tokens instead of prices and `-o FILE.png` names the file.
 
 The card is safe to make on a stream. The picture, its file and the command's
 messages leave out project names, paths, branches, session titles and accounts.
 Agent and model names come from logs, so they can hold any text. The card only
 draws names in Dagda's agent list or its published prices, and adds the rest up
-as "other". A model named only in your own price file counts as "other" too.
+as "everything else". A model named only in your own price file goes there too.
 Flags you mistype are still repeated back to you.
 
 ## Branches

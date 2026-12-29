@@ -7,6 +7,8 @@ import (
 	"math"
 
 	"golang.org/x/image/font"
+	"golang.org/x/image/font/gofont/gomono"
+	"golang.org/x/image/font/gofont/gomonobold"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
 	"golang.org/x/image/vector"
@@ -23,27 +25,58 @@ var (
 type rgba = color.RGBA
 
 type palette struct {
-	bg, text, dim        rgba
-	pot, onPot, onPotDim rgba
-	steam, hot           rgba
-	// heat runs from a day with no usage to the busiest quarter
-	heat [5]rgba
+	bg, text, dim, empty rgba
+	// known has the colours people link with each agent. The rest take the
+	// spare ones in order, and other is for names that aren't drawn
+	known map[string]rgba
+	spare []rgba
+	other rgba
 }
 
+// Claude's orange is from Anthropic's brand guidelines and Gemini's blue from
+// Google's logo file. OpenAI gives Codex no colour, so it keeps the grey the
+// terminal charts use. Paper needs darker ones to stand out by 3 to 1
 var (
 	dark = palette{
-		bg: hex(0x14161c), text: hex(0xf3f2ef), dim: hex(0xb6bcc9),
-		pot: hex(0xfaf8f3), onPot: hex(0x1b1d24), onPotDim: hex(0x535965),
-		steam: hex(0xdc9511), hot: hex(0xffc247),
-		heat: [5]rgba{hex(0x262a34), hex(0x5c4215), hex(0x966512), hex(0xdc9511), hex(0xffc94d)},
+		bg: hex(0x14161c), text: hex(0xf3f2ef), dim: hex(0xb6bcc9), empty: hex(0x4a505e),
+		known: map[string]rgba{"claude": hex(0xd97757), "codex": hex(0xb0b0ac), "gemini": hex(0x3186ff)},
+		spare: []rgba{hex(0x3fb39b), hex(0xb48ae0), hex(0xd6b545)}, other: hex(0x6d7484),
 	}
-	light = palette{
-		bg: hex(0xfaf8f3), text: hex(0x1b1d24), dim: hex(0x535965),
-		pot: hex(0x1b1d24), onPot: hex(0xfaf8f3), onPotDim: hex(0xb6bcc9),
-		steam: hex(0xeeb650), hot: hex(0xc67a00),
-		heat: [5]rgba{hex(0xe9e5da), hex(0xf7d797), hex(0xeeb03c), hex(0xc67a00), hex(0x7d4a00)},
+	paper = palette{
+		bg: hex(0xfdfcf7), text: hex(0x1b1d24), dim: hex(0x635f54), empty: hex(0xb3ac9b),
+		known: map[string]rgba{"claude": hex(0xc8603b), "codex": hex(0x55585c), "gemini": hex(0x2474e5)},
+		spare: []rgba{hex(0x1f8572), hex(0x8a55c0), hex(0x8f7410)}, other: hex(0x918b7c),
 	}
+	light = func() palette {
+		p := paper
+		p.bg = hex(0xf1ede2)
+		return p
+	}()
+	logoSteam = hex(0xdc9511)
 )
+
+// agent gives each name in ranked the same colour everywhere on the card
+func (p palette) agent(name string, ranked []string) rgba {
+	if c, ok := p.known[name]; ok {
+		return c
+	}
+	next := 0
+	for _, r := range ranked {
+		if _, ok := p.known[r]; ok || r == otherName {
+			continue
+		}
+		if r == name && next < len(p.spare) {
+			return p.spare[next]
+		}
+		next++
+	}
+	return p.other
+}
+
+func mix(from, to rgba, part float64) rgba {
+	blend := func(a, b uint8) uint8 { return uint8(math.Round(float64(a) + (float64(b)-float64(a))*part)) }
+	return rgba{R: blend(from.R, to.R), G: blend(from.G, to.G), B: blend(from.B, to.B), A: 0xff}
+}
 
 func hex(v uint32) rgba { return rgba{R: uint8(v >> 16), G: uint8(v >> 8), B: uint8(v), A: 0xff} }
 
@@ -52,11 +85,13 @@ type typeface int
 const (
 	display typeface = iota
 	body
+	mono
+	monoBold
 )
 
 type canvas struct {
 	img   *image.RGBA
-	fonts [2]*opentype.Font
+	fonts [4]*opentype.Font
 	faces map[faceKey]font.Face
 }
 
@@ -67,7 +102,7 @@ type faceKey struct {
 
 func newCanvas() (*canvas, error) {
 	cv := &canvas{img: image.NewRGBA(image.Rect(0, 0, Width*scale, Height*scale)), faces: map[faceKey]font.Face{}}
-	for i, ttf := range [][]byte{eczar, publicSans} {
+	for i, ttf := range [][]byte{eczar, publicSans, gomono.TTF, gomonobold.TTF} {
 		var err error
 		if cv.fonts[i], err = opentype.Parse(ttf); err != nil {
 			return nil, err

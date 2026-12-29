@@ -2,11 +2,11 @@
 
 ## Unreleased
 
-- `dagda card` draws a new picture. Your total tokens sit in the cauldron, with
-  steam for each hour of the day, next to a daily chart, your longest run of
-  days, sessions, cache reads and the top agents and models by tokens.
+- `dagda card` draws a till receipt. It has a line for each of your top models,
+  then tokens, cache reads, sessions and the list price total. Beside it are your
+  total tokens, a square for each day and your top agents, each in its own colour.
 - `dagda card` no longer prints paths, project names or log errors, and counts
-  agents and models outside Dagda's public lists as "other".
+  agents and models outside Dagda's public lists as "everything else".
 
 ## 0.8.0 (2026-12-29)
 

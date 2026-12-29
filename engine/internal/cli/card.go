@@ -46,7 +46,7 @@ func cmdCard(args []string) int {
 		return failed(cardScanError(err))
 	}
 	defer data.res.Wait()
-	rep := report.BuildTables(opts.tables(), data.res.Turns, data.tbl, opts.filter, report.Hourly, data.res.Duplicates, nil, data.lineage)
+	rep := report.BuildTables(opts.tables(), data.res.Turns, data.tbl, opts.filter, report.Daily, data.res.Duplicates, []report.Dimension{report.DimAgent}, data.lineage)
 	progress.Stop()
 	if n := len(data.warnings(data.res)); n > 0 {
 		fmt.Fprintf(os.Stderr, "dagda: %d warning(s) while reading logs, `dagda summary` shows them\n", n)
@@ -62,7 +62,7 @@ func cmdCard(args []string) int {
 	}
 	c, unnamed := cardFromReport(rep, opts, data.tbl)
 	if unnamed > 0 {
-		fmt.Fprintf(os.Stderr, "dagda: %d agent or model name(s) aren't on Dagda's public lists, so the card counts them as other\n", unnamed)
+		fmt.Fprintf(os.Stderr, "dagda: %d agent or model name(s) aren't on Dagda's public lists, so the card adds them to everything else\n", unnamed)
 	}
 	if err := writeCard(output, c, lightTheme); err != nil {
 		return failed(err)
@@ -151,44 +151,61 @@ func cardFromReport(rep *report.Report, opts reportOptions, prices *pricing.Tabl
 	}
 	c.From, c.To = cardWindow(rep, opts.filter)
 	for _, b := range rep.Series {
-		// undated usage has no hour, and a repeated hour in autumn has its offset after it
-		at, err := time.Parse("2006-01-02 15:04", b.Key[:min(len(b.Key), 16)])
+		// undated usage has no day
+		date, err := time.Parse("2006-01-02", b.Key)
 		if err != nil {
 			continue
 		}
-		n := b.Usage.Total()
-		c.Hours[at.Hour()] = model.AddTokens(c.Hours[at.Hour()], n)
-		date := report.CalendarDay(at)
-		if last := len(c.Days) - 1; last >= 0 && c.Days[last].Date.Equal(date) {
-			c.Days[last].Tokens = model.AddTokens(c.Days[last].Tokens, n)
-		} else {
-			c.Days = append(c.Days, card.Day{Date: date, Tokens: n})
+		d := card.Day{Date: date, Tokens: b.Usage.Total()}
+		var most int64
+		for _, part := range b.Breakdown {
+			if n := part.Usage.Total(); n > most {
+				most = n
+				d.Agent, _ = ingest.CatalogName(part.Key)
+			}
 		}
+		c.Days = append(c.Days, d)
 	}
 	var hiddenAgents, hiddenModels int
-	c.Agents, c.OtherAgents, hiddenAgents = cardShares(rep.ByAgent, ingest.CatalogName)
-	c.Models, c.OtherModels, hiddenModels = cardShares(rep.ByModel, prices.PublicName)
+	c.Agents, c.OtherAgents, hiddenAgents = cardShares(rep.ByAgent, ingest.CatalogName, false)
+	c.Models, c.OtherModels, hiddenModels = cardShares(rep.ByModel, prices.PublicName, !opts.noCost)
 	return c, hiddenAgents + hiddenModels
 }
 
-func cardShares(rows []report.Bucket, publicName func(string) (string, bool)) (named []card.Share, other int64, hidden int) {
-	sums := map[string]int64{}
+func cardShares(rows []report.Bucket, publicName func(string) (string, bool), byCost bool) (named []card.Share, other card.Share, hidden int) {
+	sums := map[string]card.Share{}
+	add := func(s card.Share, b report.Bucket) card.Share {
+		s.Unpriced = (s.Calls == 0 || s.Unpriced) && b.Unpriced == b.Turns
+		s.Tokens = model.AddTokens(s.Tokens, b.Usage.Total())
+		s.Cost += b.Cost
+		s.Calls += b.Turns
+		return s
+	}
 	for _, b := range rows {
 		name, ok := publicName(b.Key)
 		if !ok {
-			other = model.AddTokens(other, b.Usage.Total())
+			other = add(other, b)
 			hidden++
 			continue
 		}
-		sums[name] = model.AddTokens(sums[name], b.Usage.Total())
+		s := add(sums[name], b)
+		s.Name = name
+		if s.Agent == "" {
+			s.Agent, _ = ingest.CatalogName(dominantAgent(b.CostByAgent))
+		}
+		sums[name] = s
 	}
-	for name, n := range sums {
-		if n > 0 {
-			named = append(named, card.Share{Name: name, Tokens: n})
+	for _, s := range sums {
+		if s.Tokens > 0 {
+			named = append(named, s)
 		}
 	}
 	slices.SortFunc(named, func(a, b card.Share) int {
-		return cmp.Or(cmp.Compare(b.Tokens, a.Tokens), strings.Compare(a.Name, b.Name))
+		order := cmp.Or(cmp.Compare(b.Tokens, a.Tokens), strings.Compare(a.Name, b.Name))
+		if byCost {
+			return cmp.Or(cmp.Compare(b.Cost, a.Cost), order)
+		}
+		return order
 	})
 	return named, other, hidden
 }
