@@ -150,10 +150,6 @@ figcaption b { color: var(--ink); }
 .larder li { color: var(--ink); }
 .larder li:nth-child(3n) { color: var(--accent); }
 
-.serve { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); align-items: center; gap: 2rem clamp(2rem, 5vw, 4.5rem); padding-block: 5rem; }
-.serve p { margin-top: 1rem; }
-.serve img { display: block; width: 100%; height: auto; border-radius: 1rem; box-shadow: 0 0 0 1px var(--rule), 0 2rem 4rem -2rem rgb(0 0 0 / .5); }
-
 .install { background: var(--band); padding-block: 4.5rem; }
 .install ol { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 2rem clamp(2rem, 5vw, 4.5rem); margin-top: 1.75rem; }
 .install li > p { margin-top: .5rem; }
@@ -185,8 +181,6 @@ footer p { margin-right: auto; }
   .fire .on { transform: scaleY(1.25); }
   .larder li { transition: transform .2s cubic-bezier(.3, 2, .5, 1); }
   .larder li:hover { transform: translateY(-.2rem) rotate(-3deg); }
-  .serve img { transition: transform .35s ease-out; }
-  .serve img:hover { transform: rotate(-1deg) scale(1.015); }
   .primary:active { transform: translateY(2px); }
 }
 @keyframes sway {
@@ -205,8 +199,8 @@ footer p { margin-right: auto; }
   .live .answer.shown { display: block; }
   .live .answer p { margin-top: 1rem; min-height: 0; }
   .live .note { grid-column: 1; }
-  .serve, .install ol { grid-template-columns: minmax(0, 1fr); }
-  .ask, .larder, .serve, .install { padding-block: 3rem; }
+  .install ol { grid-template-columns: minmax(0, 1fr); }
+  .ask, .larder, .install { padding-block: 3rem; }
 }
 
 @media (max-width: 36rem) {
