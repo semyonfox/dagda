@@ -56,7 +56,7 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 	case "model":
 		rows, label, colMax = rep.ByModel, "MODEL", 32
 	case "project":
-		// left truncation can erase the path segment that makes a project label unique
+		// keep full project labels when the output has no width limit
 		rows, label = rep.ByProject, "PROJECT"
 	case "hourly":
 		label = "HOUR"
@@ -82,6 +82,9 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 	if cmd == "model" {
 		cols[0].shorten = shortModelName
 	}
+	if cmd == "project" {
+		cols[0].middle = true
+	}
 	showTitles := cmd == "session" && slices.ContainsFunc(rows, func(b report.Bucket) bool { return b.Title != "" })
 	if showTitles {
 		cols = append(cols, column{title: "TITLE", align: alignLeft, max: 40})
@@ -96,8 +99,9 @@ func render(w io.Writer, cmd string, rep *report.Report, limit int, color, verbo
 			col.shorten = shortModelName
 		}
 		if d == report.DimProject {
-			// As above, a rendered project label must remain distinguishable.
+			// keep both ends if the terminal squeezes this column
 			col.max = 0
+			col.middle = true
 		}
 		cols = append(cols, col)
 	}

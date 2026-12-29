@@ -19,6 +19,7 @@ type column struct {
 	// shorten, when set, gets a line that does not fit before truncation does,
 	// so a column can drop its least useful part instead of its last characters
 	shorten func(string) string
+	middle  bool
 }
 
 type cell struct {
@@ -190,7 +191,11 @@ func (t *table) writeLine(out io.Writer, w []int, r row, ln int) {
 		if col.shorten != nil && displayWidth(text) > w[i] {
 			text = col.shorten(text)
 		}
-		text = truncate(text, w[i])
+		if col.middle {
+			text = truncateMiddle(text, w[i])
+		} else {
+			text = truncate(text, w[i])
+		}
 
 		// Pad the plain text, then style — never the other way round, or the
 		// escape sequences would be counted as visible width.
