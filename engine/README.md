@@ -19,6 +19,7 @@ card                    a 1200x630 PNG of your usage to share
 agents [NAME ...]       provider coverage and detected source paths
 price MODEL [MODEL ...] effective-dated API list rates
 export                  usage records for --import on another machine
+statusline              Claude Code status line hook, also available as dagda-statusline
 mcp                     MCP server on stdio for coding agents
 version                 build version
 ```
@@ -32,8 +33,8 @@ names: `dagda agents --installed` lists detected sources, and
 `dagda agents cursor copilot --json` filters the catalog. Unknown names and flags
 are errors.
 
-`summary` defaults to the last 30 local calendar days, including today. An explicit
-`--since` or `--until` replaces that default. `--all-time`, abbreviated `-a`,
+`summary` and `card` default to the last 30 local calendar days, including today.
+`--since`, `--until` or `--last` replaces that default. `--all-time`, abbreviated `-a`,
 includes all available history, including undated records. It works on every
 report command and cannot be combined with date bounds. Other report commands
 already default to all available history. Usage logs stay local.
@@ -50,15 +51,15 @@ readers, explicit imports, credits-only sources and unsupported source limits.
 
 ## Command name and data paths
 
-Dagda ships one executable, `dagda`. If you want something shorter, add a
-shell alias.
+Run `dagda` for reports. The separate `dagda-statusline` executable runs the
+Claude Code status line hook.
 
 Configuration lives in `~/.dagda`, caches in a `dagda` directory under the
 user cache directory, and environment variables use the `DAGDA_` prefix.
 
-`make build` from the repository root builds `dist/dagda`. To install with Go,
-run `go install ./cmd/dagda` from `engine/`. The generated npm launcher package
-exposes the same command.
+`make build` from the repository root builds both executables in `dist/`.
+To install both with Go, run `go install ./cmd/dagda ./cmd/dagda-statusline`
+from `engine/`. The generated npm launcher package exposes both commands.
 
 ## Calls and cache misses
 
@@ -165,9 +166,6 @@ case-insensitive substring of the displayed name, then to a name a typo or two
 away. A loose match prints what it picked to stderr and JSON records it in
 `filter_matches`, so a widened filter is never silent.
 
-A summary with no date flags covers the last 30 days and says so under the
-report. Every other report covers all history unless filtered.
-
 Project grouping normalizes path separators. An exact Codex session link from
 an active T3 project takes precedence; otherwise live Git metadata groups nested
 CWDs and linked worktrees under the main checkout. Unambiguous worktree
@@ -199,13 +197,17 @@ dagda export --output laptop.dagda   # then copy it over
 dagda -a --import laptop.dagda --import desktop.dagda
 ```
 
-On Windows PowerShell use `--output`. PowerShell's `>` and `|` re-encode
-program output as text, which corrupts the compressed records.
+Use `--output` on Windows PowerShell to keep compressed records intact.
+PowerShell 7.4 and later [preserve native byte streams](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_redirection#example-7-redirecting-binary-data-from-a-native-command)
+when redirecting stdout to a file or piping it directly to another native command.
 
 `export` writes the machine's deduplicated call records: identities,
 timestamps, models, project paths and token counts, never transcripts or
-prices. It covers all history and takes only `--agent` and `--no-cache`. The
-file is gzipped gob, which copes with another dagda version, because JSON was about 9 times the
+prices. It covers all history. Use `--agent` to select sources and `--no-cache`
+to read them directly. Write to a file with `--output FILE` or `-o FILE`,
+or pipe stdout to another command.
+
+The file uses gzipped gob so different Dagda versions can read it. JSON was about 9 times the
 size and 4 times slower to read. 618k records come to 30MB and read in about
 2 seconds.
 

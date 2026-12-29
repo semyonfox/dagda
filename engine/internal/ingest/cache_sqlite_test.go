@@ -56,3 +56,33 @@ func TestCursorCacheInvalidatesCommittedWALWithoutMainDatabaseChange(t *testing.
 		t.Fatalf("updated database did not populate cache: %+v", warm)
 	}
 }
+
+func TestOpenSQLiteNeverWritesOrCreatesDatabase(t *testing.T) {
+	const insert = `INSERT INTO t VALUES(1)`
+	db, err := openSQLite(fixtureDB(t, `CREATE TABLE t(x)`, insert))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var rows int
+	if err := db.QueryRow(`SELECT count(*) FROM t`).Scan(&rows); err != nil || rows != 1 {
+		t.Fatalf("read %d rows, want 1: %v", rows, err)
+	}
+	// the fixture already ran this insert, so it only fails if the connection is read-only
+	if _, err := db.Exec(insert); err == nil {
+		t.Error("write was accepted")
+	}
+
+	path := filepath.Join(t.TempDir(), "missing.db")
+	missing, err := openSQLite(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer missing.Close()
+	if err := missing.Ping(); err == nil {
+		t.Error("missing database was opened")
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Errorf("missing database was created: %v", err)
+	}
+}

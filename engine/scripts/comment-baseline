@@ -48,6 +48,7 @@
 10	engine/internal/ingest/cache_codec.go
 9	engine/internal/ingest/cache_extra_test.go
 30	engine/internal/ingest/cache_log.go
+1	engine/internal/ingest/cache_sqlite_test.go
 5	engine/internal/ingest/cache_test.go
 1	engine/internal/ingest/catalog_test.go
 22	engine/internal/ingest/claude.go
