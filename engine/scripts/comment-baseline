@@ -34,7 +34,7 @@
 7	engine/internal/cli/render_test.go
 22	engine/internal/cli/report.go
 8	engine/internal/cli/table.go
-6	engine/internal/cli/theme.go
+7	engine/internal/cli/theme.go
 6	engine/internal/cli/turns.go
 1	engine/internal/cli/width.go
 6	engine/internal/cost/classify.go

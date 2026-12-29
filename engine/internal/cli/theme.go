@@ -64,7 +64,8 @@ var cells = displaywidth.Options{ControlSequences: true}
 func displayWidth(s string) int { return cells.String(s) }
 
 func truncate(s string, width int) string {
-	if width <= 1 {
+	// a grapheme takes at most as many cells as its UTF-8 bytes
+	if width <= 1 || len(s) <= width {
 		return s
 	}
 	return cells.TruncateString(s, width, "…")
