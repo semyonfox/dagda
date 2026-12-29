@@ -118,7 +118,8 @@ func ReadRecords(r io.Reader) (turns []model.Turn, sameReaders bool, err error) 
 	if err != nil {
 		return nil, false, errors.New("not a dagda export (written by dagda export)")
 	}
-	dec := gob.NewDecoder(zr)
+	payload := bufio.NewReader(zr)
+	dec := gob.NewDecoder(payload)
 	var header recordsHeader
 	if err := dec.Decode(&header); err != nil || header.Format != recordsFormat {
 		return nil, false, errors.New("not a dagda export (written by dagda export)")
@@ -127,6 +128,13 @@ func ReadRecords(r io.Reader) (turns []model.Turn, sameReaders bool, err error) 
 		return nil, false, fmt.Errorf("export version %d is not supported; export again with this dagda version", header.Version)
 	}
 	if err := dec.Decode(&turns); err != nil {
+		return nil, false, fmt.Errorf("damaged export: %w", err)
+	}
+	// gob may finish before gzip checks the trailer. use the same buffer for both reads
+	if _, err := payload.ReadByte(); err != io.EOF {
+		if err == nil {
+			err = errors.New("unexpected data after records")
+		}
 		return nil, false, fmt.Errorf("damaged export: %w", err)
 	}
 	for i := range turns {

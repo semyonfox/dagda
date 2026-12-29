@@ -19,7 +19,7 @@
 5	engine/internal/cli/export_test.go
 4	engine/internal/cli/gc.go
 1	engine/internal/cli/help.go
-14	engine/internal/cli/mcp.go
+15	engine/internal/cli/mcp.go
 2	engine/internal/cli/mcp_test.go
 11	engine/internal/cli/options.go
 6	engine/internal/cli/overview.go
@@ -120,7 +120,7 @@
 2	engine/internal/ingest/qwen.go
 4	engine/internal/ingest/raven.go
 3	engine/internal/ingest/reasonix.go
-13	engine/internal/ingest/records.go
+14	engine/internal/ingest/records.go
 5	engine/internal/ingest/records_test.go
 7	engine/internal/ingest/registry.go
 2	engine/internal/ingest/roo.go
