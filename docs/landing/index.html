@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="description" content="See which coding agents and models used your tokens. Dagda reads local logs and reports usage and API list value in your terminal.">
-    <title>Dagda | Token usage across coding agents</title>
+    <meta name="description" content="Dagda is a command line tool that reads the logs your coding agents already write and shows which models, days and projects used your tokens.">
+    <title>Dagda | Where did your tokens go?</title>
     <link rel="icon" type="image/svg+xml" href="mark.svg">
     <link rel="stylesheet" href="page.css">
     <script defer src="page.js"></script>
@@ -17,139 +17,325 @@
       <nav aria-label="Main">
         <a href="#install">Install</a>
         <a class="guide" href="https://github.com/semyonfox/dagda/blob/main/engine/README.md">CLI guide</a>
-        <a href="https://github.com/semyonfox/dagda">GitHub
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg>
-        </a>
-        <button id="theme" hidden aria-label="Dark mode" aria-pressed="false">
-          <svg class="moon" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.8A9 9 0 0 1 9.2 3.3a9 9 0 1 0 11.5 11.5Z"/></svg>
-          <svg class="sun" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
-        </button>
+        <a href="https://github.com/semyonfox/dagda">GitHub</a>
       </nav>
     </header>
     <main id="main" tabindex="-1">
-      <section class="intro wrap" aria-labelledby="headline">
-        <div>
+      <section class="hero wrap" aria-labelledby="headline">
+        <div class="pitch">
           <h1 id="headline">Where did your tokens go?</h1>
-          <p>Dagda is a CLI that reads local logs from Claude Code, Codex and other coding agents. See which models used your tokens and what those calls would cost at API list prices.</p>
+          <p>Into the pot. Dagda reads the logs that Claude Code, Codex and 54 other sources keep on your machine, and tells you what they used and what it would cost at API list prices.</p>
           <div class="actions">
             <a class="primary" href="#install">Get Dagda</a>
-            <a href="#more">See more reports</a>
+            <span>Free and open source. No account.</span>
           </div>
         </div>
-<div class="terminal"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-<pre tabindex="0"><kbd>dagda</kbd>
+        <figure>
+        <svg class="pot" viewBox="0 0 640 628" role="group" aria-label="A cauldron holding 261.3M tokens">
+          <g class="steam" role="slider" tabindex="0" aria-label="Hour of the day" aria-valuemin="0" aria-valuemax="23" aria-valuenow="16" aria-valuetext="Tokens by hour of the day">
+            <rect class="hit" x="60" y="0" width="520" height="138"/>
+            <path d="M74.3 135.0C89.7 133.0 69.1 120.9 92.3 116.9 79.4 127.0 100.0 133.0 74.3 135.0Z" data-n="1.7M" data-at="between 00:00 and 01:00"/>
+            <path d="M100.9 134h6" data-n="0" data-at="between 01:00 and 02:00" class="none"/>
+            <path d="M121.5 134h6" data-n="0" data-at="between 02:00 and 03:00" class="none"/>
+            <path d="M142.0 134h6" data-n="0" data-at="between 03:00 and 04:00" class="none"/>
+            <path d="M162.6 134h6" data-n="0" data-at="between 04:00 and 05:00" class="none"/>
+            <path d="M183.2 134h6" data-n="0" data-at="between 05:00 and 06:00" class="none"/>
+            <path d="M203.8 134h6" data-n="0" data-at="between 06:00 and 07:00" class="none"/>
+            <path d="M218.4 135.0C233.8 132.8 213.2 119.9 236.4 115.6 223.5 126.4 244.1 132.8 218.4 135.0Z" data-n="2.1M" data-at="between 07:00 and 08:00"/>
+            <path d="M239.0 135.0C254.4 131.9 233.8 113.4 257.0 107.2 244.1 122.6 264.7 131.9 239.0 135.0Z" data-n="4.4M" data-at="between 08:00 and 09:00"/>
+            <path d="M259.5 135.0C275.0 125.4 254.4 68.0 277.5 48.8 264.7 96.7 285.3 125.4 259.5 135.0Z" data-n="20.8M" data-at="between 09:00 and 10:00"/>
+            <path d="M280.1 135.0C295.6 128.5 275.0 89.7 298.1 76.7 285.3 109.1 305.8 128.5 280.1 135.0Z" data-n="13.0M" data-at="between 10:00 and 11:00"/>
+            <path d="M300.7 135.0C316.1 126.3 295.6 74.1 318.7 56.6 305.9 100.2 326.4 126.3 300.7 135.0Z" data-n="18.6M" data-at="between 11:00 and 12:00"/>
+            <path d="M321.3 135.0C336.7 123.7 316.1 55.6 339.3 32.9 326.4 89.6 347.0 123.7 321.3 135.0Z" data-n="25.3M" data-at="between 12:00 and 13:00"/>
+            <path d="M341.9 135.0C357.3 125.9 336.7 71.3 359.9 53.1 347.0 98.6 367.6 125.9 341.9 135.0Z" data-n="19.6M" data-at="between 13:00 and 14:00"/>
+            <path d="M362.5 135.0C377.9 128.8 357.3 91.6 380.5 79.2 367.6 110.2 388.2 128.8 362.5 135.0Z" data-n="12.3M" data-at="between 14:00 and 15:00"/>
+            <path d="M383.0 135.0C398.5 127.3 377.9 81.3 401.0 66.0 388.2 104.3 408.8 127.3 383.0 135.0Z" data-n="16.0M" data-at="between 15:00 and 16:00"/>
+            <path d="M403.6 135.0C419.1 120.6 398.5 33.9 421.6 5.0 408.8 77.2 429.3 120.6 403.6 135.0Z" data-n="33.1M" data-at="between 16:00 and 17:00"/>
+            <path d="M424.2 135.0C439.6 124.6 419.1 62.0 442.2 41.1 429.4 93.3 449.9 124.6 424.2 135.0Z" data-n="23.0M" data-at="between 17:00 and 18:00"/>
+            <path d="M444.8 135.0C460.2 127.2 439.6 80.4 462.8 64.8 449.9 103.8 470.5 127.2 444.8 135.0Z" data-n="16.3M" data-at="between 18:00 and 19:00"/>
+            <path d="M465.4 135.0C480.8 128.5 460.2 89.4 483.4 76.4 470.5 108.9 491.1 128.5 465.4 135.0Z" data-n="13.1M" data-at="between 19:00 and 20:00"/>
+            <path d="M486.0 135.0C501.4 130.3 480.8 102.0 504.0 92.6 491.1 116.1 511.7 130.3 486.0 135.0Z" data-n="8.5M" data-at="between 20:00 and 21:00"/>
+            <path d="M506.5 135.0C522.0 126.4 501.4 75.1 524.5 57.9 511.7 100.8 532.3 126.4 506.5 135.0Z" data-n="18.3M" data-at="between 21:00 and 22:00"/>
+            <path d="M527.1 135.0C542.6 128.4 522.0 88.7 545.1 75.5 532.3 108.6 552.8 128.4 527.1 135.0Z" data-n="13.3M" data-at="between 22:00 and 23:00"/>
+            <path d="M547.7 135.0C563.1 132.9 542.6 120.6 565.7 116.5 552.9 126.8 573.4 132.9 547.7 135.0Z" data-n="1.8M" data-at="between 23:00 and 00:00"/>
+          </g>
+          <path class="iron" d="M99 205H541C502 283 619 335 541 452L489 504 515 556H437L411 530Q320 556 229 530L203 556H125L151 504 99 452C21 335 138 283 99 205Z"/>
+          <rect class="iron" x="47" y="140" width="546" height="52" rx="26"/>
+          <text class="tick" x="83" y="172">00:00</text><text class="tick" x="207" y="172">06:00</text><text class="tick" x="330" y="172">12:00</text><text class="tick" x="454" y="172">18:00</text>
+          <text class="total" x="320" y="378">261.3M</text>
+          <text class="when" x="320" y="418">tokens in 30 days</text>
+          <text class="worth" x="320" y="458">$130 at API list prices</text>
+          <g class="fire" role="slider" tabindex="0" aria-label="Day" aria-valuemin="0" aria-valuemax="29" aria-valuenow="29" aria-valuetext="Tokens for each of the last 30 days">
+            <rect class="hit" x="20" y="562" width="600" height="64"/>
+            <path class="heat4" d="M28.2 622.0C21.9 603.8 31.6 598.0 33.8 574.0C36.0 593.2 49.2 602.8 42.4 622.0Z" data-n="13.8M" data-at="on Mon 30 November"/>
+            <path class="heat4" d="M47.8 622.0C41.5 603.8 54.5 598.0 56.8 574.0C59.0 593.2 68.8 602.8 62.0 622.0Z" data-n="14.6M" data-at="on Tue 1 December"/>
+            <path class="heat4" d="M67.4 622.0C61.1 603.8 69.7 598.0 71.9 574.0C74.1 593.2 88.5 602.8 81.6 622.0Z" data-n="16.7M" data-at="on Wed 2 December"/>
+            <path class="heat0" d="M87.0 622.0C80.7 619.3 92.8 618.5 95.0 615.0C97.3 617.8 108.1 619.2 101.2 622.0Z" data-n="0" data-at="on Thu 3 December"/>
+            <path class="heat1" d="M106.6 622.0C100.3 614.4 110.0 612.0 112.2 602.0C114.4 610.0 127.7 614.0 120.8 622.0Z" data-n="3.6M" data-at="on Fri 4 December"/>
+            <path class="heat0" d="M126.2 622.0C119.9 619.3 132.9 618.5 135.2 615.0C137.4 617.8 147.2 619.2 140.4 622.0Z" data-n="0" data-at="on Sat 5 December"/>
+            <path class="heat0" d="M145.8 622.0C139.5 619.3 148.1 618.5 150.3 615.0C152.5 617.8 166.9 619.2 160.0 622.0Z" data-n="0" data-at="on Sun 6 December"/>
+            <path class="heat3" d="M165.4 622.0C159.1 607.6 171.2 603.0 173.4 584.0C175.7 599.2 186.5 606.8 179.6 622.0Z" data-n="11.3M" data-at="on Mon 7 December"/>
+            <path class="heat1" d="M185.0 622.0C178.7 614.4 188.4 612.0 190.6 602.0C192.8 610.0 206.1 614.0 199.2 622.0Z" data-n="2.5M" data-at="on Tue 8 December"/>
+            <path class="heat4" d="M204.6 622.0C198.3 603.8 211.3 598.0 213.6 574.0C215.8 593.2 225.7 602.8 218.8 622.0Z" data-n="22.6M" data-at="on Wed 9 December"/>
+            <path class="heat2" d="M224.2 622.0C217.9 611.0 226.5 607.5 228.7 593.0C230.9 604.6 245.2 610.4 238.4 622.0Z" data-n="8.9M" data-at="on Thu 10 December"/>
+            <path class="heat3" d="M243.8 622.0C237.5 607.6 249.6 603.0 251.8 584.0C254.1 599.2 264.9 606.8 258.0 622.0Z" data-n="9.9M" data-at="on Fri 11 December"/>
+            <path class="heat1" d="M263.4 622.0C257.1 614.4 266.8 612.0 269.0 602.0C271.2 610.0 284.5 614.0 277.6 622.0Z" data-n="1.1M" data-at="on Sat 12 December"/>
+            <path class="heat2" d="M283.0 622.0C276.7 611.0 289.7 607.5 292.0 593.0C294.2 604.6 304.1 610.4 297.2 622.0Z" data-n="7.2M" data-at="on Sun 13 December"/>
+            <path class="heat1" d="M302.6 622.0C296.3 614.4 304.9 612.0 307.1 602.0C309.3 610.0 323.7 614.0 316.8 622.0Z" data-n="3.3M" data-at="on Mon 14 December"/>
+            <path class="heat2" d="M322.2 622.0C315.9 611.0 328.0 607.5 330.2 593.0C332.5 604.6 343.2 610.4 336.4 622.0Z" data-n="8.7M" data-at="on Tue 15 December"/>
+            <path class="heat2" d="M341.8 622.0C335.5 611.0 345.2 607.5 347.4 593.0C349.6 604.6 362.9 610.4 356.0 622.0Z" data-n="6.6M" data-at="on Wed 16 December"/>
+            <path class="heat2" d="M361.4 622.0C355.1 611.0 368.1 607.5 370.4 593.0C372.6 604.6 382.5 610.4 375.6 622.0Z" data-n="7.9M" data-at="on Thu 17 December"/>
+            <path class="heat1" d="M381.0 622.0C374.7 614.4 383.3 612.0 385.5 602.0C387.7 610.0 402.1 614.0 395.2 622.0Z" data-n="1.4M" data-at="on Fri 18 December"/>
+            <path class="heat0" d="M400.6 622.0C394.3 619.3 406.4 618.5 408.6 615.0C410.9 617.8 421.7 619.2 414.8 622.0Z" data-n="0" data-at="on Sat 19 December"/>
+            <path class="heat0" d="M420.2 622.0C413.9 619.3 423.6 618.5 425.8 615.0C428.0 617.8 441.2 619.2 434.4 622.0Z" data-n="0" data-at="on Sun 20 December"/>
+            <path class="heat3" d="M439.8 622.0C433.5 607.6 446.5 603.0 448.8 584.0C451.0 599.2 460.9 606.8 454.0 622.0Z" data-n="13.1M" data-at="on Mon 21 December"/>
+            <path class="heat4" d="M459.4 622.0C453.1 603.8 461.7 598.0 463.9 574.0C466.1 593.2 480.5 602.8 473.6 622.0Z" data-n="18.9M" data-at="on Tue 22 December"/>
+            <path class="heat3" d="M479.0 622.0C472.7 607.6 484.8 603.0 487.0 584.0C489.3 599.2 500.1 606.8 493.2 622.0Z" data-n="9.9M" data-at="on Wed 23 December"/>
+            <path class="heat4" d="M498.6 622.0C492.3 603.8 502.0 598.0 504.2 574.0C506.4 593.2 519.7 602.8 512.8 622.0Z" data-n="36.4M" data-at="on Thu 24 December"/>
+            <path class="heat4" d="M518.2 622.0C511.9 603.8 524.9 598.0 527.2 574.0C529.4 593.2 539.2 602.8 532.4 622.0Z" data-n="14.8M" data-at="on Fri 25 December"/>
+            <path class="heat1" d="M537.8 622.0C531.5 614.4 540.1 612.0 542.3 602.0C544.5 610.0 558.9 614.0 552.0 622.0Z" data-n="1.2M" data-at="on Sat 26 December"/>
+            <path class="heat2" d="M557.4 622.0C551.1 611.0 563.2 607.5 565.4 593.0C567.7 604.6 578.5 610.4 571.6 622.0Z" data-n="5.3M" data-at="on Sun 27 December"/>
+            <path class="heat3" d="M577.0 622.0C570.7 607.6 580.4 603.0 582.6 584.0C584.8 599.2 598.1 606.8 591.2 622.0Z" data-n="12.1M" data-at="on Mon 28 December"/>
+            <path class="heat3" d="M596.6 622.0C590.3 607.6 603.3 603.0 605.6 584.0C607.8 599.2 617.7 606.8 610.8 622.0Z" data-n="9.6M" data-at="on Tue 29 December"/>
+          </g>
+        </svg>
+          <figcaption><b>Steam</b> is the hour of the day. <b>Flames</b> are the last 30 days. <span class="hint">Move along either one to see what went in.</span></figcaption>
+        </figure>
+      </section>
+
+      <section class="ask wrap" id="ask" aria-labelledby="ask-title">
+        <h2 id="ask-title">Ask the cauldron</h2>
+        <div class="tabs">
+          <a href="#spend">Where did it all go?</a>
+          <a href="#days">What happened on Sunday?</a>
+          <a href="#misses">Which calls missed the cache?</a>
+          <a href="#projects">Which project drank the most?</a>
+          <a href="#limits">How close is my limit?</a>
+        </div>
+        <div class="answers">
+<section class="answer" id="spend">
+<h3>Where did it all go?</h3>
+<p>The last 30 days in one screen: cost, tokens, a week of bars and your top models.</p>
+<div class="terminal"><div class="bar"><span aria-hidden="true"><i></i><i></i><i></i></span></div>
+<pre><kbd>dagda</kbd>
 <span class="b bl"> ::</span> <span class="b">Summary</span>
 
-    Total cost                <span class="b g">$165.13</span><span class="w2">   </span><span class="d n">at API list rates
-</span>    Turns                       2,873<span class="w2">   </span><span class="d n">across 66 sessions
-</span>    Tokens                     413.3M<span class="w2">   </span><span class="d n">cache read 96% · cache write 2%
-</span>
-<span class="b bl"> ::</span> <span class="b">Daily list cost by agent</span><span class="w b"> · latest 7 of 23 recorded days</span>
+    Total cost                <span class="b g">$130.09</span>  <span class="w"> </span><span class="d w">at API list rates</span>
+    Turns                       3,396  <span class="w"> </span><span class="d w">across 99 sessions</span>
+    Tokens                     261.3M  <span class="w"> </span><span class="d w">cache read 92% · cache write 3% · input 4% · output 2%</span>
 
-<span class="w">  </span>2026-12-21<span class="w">                 </span>  <span class="cl">#############</span><span class="cx">#####</span>  <span class="w">   </span>   $9.27 <span class="d"> </span><span class="w d"> </span><span class="d">24.7M</span>
-<span class="w">  </span>2026-12-22<span class="w">                 </span>  <span class="cl">##############</span>      <span class="w">   </span>   $7.49 <span class="d"> </span><span class="w d"> </span><span class="d">16.8M</span>
-<span class="w">  </span>2026-12-24<span class="w">                 </span>  <span class="cl">#########</span><span class="cx">#######</span>    <span class="w">   </span>   $8.53 <span class="d"> </span><span class="w d"> </span><span class="d">25.1M</span>
-<span class="w">  </span>2026-12-25<span class="w">                 </span>  <span class="cl">###########</span><span class="cx">##</span>       <span class="w">   </span>   $6.90 <span class="d"> </span><span class="w d"> </span><span class="d">15.3M</span>
-<span class="w">  </span>2026-12-26<span class="w">                 </span>  <span class="cl">######</span><span class="cx">#</span>             <span class="w">   </span>   $3.54 <span class="d"> </span><span class="w d"> </span><span class="d"> 4.9M</span>
-<span class="w">  </span>2026-12-28<span class="w">                 </span>  <span class="cl">########</span><span class="cx">##</span>          <span class="w">   </span>   $5.03 <span class="d"> </span><span class="w d"> </span><span class="d"> 8.2M</span>
-<span class="w">  </span>2026-12-29<span class="w">                 </span>  <span class="cl">###############</span><span class="cx">#####</span><span class="w">   </span>  $10.57 <span class="d"> </span><span class="w d"> </span><span class="d">31.3M</span>
+<span class="b bl"> ::</span> <span class="b">Daily list cost by agent</span><span class="b w"> · latest 7 of 25 recorded days</span>
+
+  2026-12-23 <span class="w">                 </span> <span class="cx">####</span><span class="cl">##</span>              <span class="w">    </span>  $3.94<span class="w"> </span><span class="d w">   9.9M</span>
+  2026-12-24 <span class="w">                 </span> <span class="cl">##############</span><span class="cx">######</span><span class="w">    </span> $13.44<span class="w"> </span><span class="d w">  36.4M</span>
+  2026-12-25 <span class="w">                 </span> <span class="cl">################</span><span class="cx">#</span>   <span class="w">    </span> $11.37<span class="w"> </span><span class="d w">  14.8M</span>
+  2026-12-26 <span class="w">                 </span> <span class="ge">#</span>                   <span class="w">    </span>  $0.13<span class="w"> </span><span class="d w">   1.2M</span>
+  2026-12-27 <span class="w">                 </span> <span class="cl">#####</span><span class="cx">#</span>              <span class="w">    </span>  $3.91<span class="w"> </span><span class="d w">   5.3M</span>
+  2026-12-28 <span class="w">                 </span> <span class="cl">########</span>            <span class="w">    </span>  $5.55<span class="w"> </span><span class="d w">  12.1M</span>
+  2026-12-29 <span class="w">                 </span> <span class="cl">#########</span>           <span class="w">    </span>  $5.72<span class="w"> </span><span class="d w">   9.6M</span>
   <span class="cl">##</span> claude   <span class="cx">##</span> codex   <span class="ge">##</span> gemini
 
-<span class="b bl"> ::</span> <span class="b">Models by list cost</span><span class="w b"> · top 4 of 4</span>
+<span class="b bl"> ::</span> <span class="b">Models by list cost</span><span class="b w"> · top 5 of 5</span>
 
-<span class="w">  </span>claude-opus-5-5  <span class="w">          </span>  <span class="cl">####################</span><span class="w">   </span> $111.46
-<span class="w">  </span>gpt-6.1-sol      <span class="w">          </span>  <span class="cx">#####</span>               <span class="w">   </span>  $29.97
-<span class="w">  </span>claude-sonnet-5-6<span class="w">          </span>  <span class="cl">####</span>                <span class="w">   </span>  $22.72
-<span class="w">  </span>gemini-2.5-flash <span class="w">          </span>  <span class="ge">#</span>                   <span class="w">   </span>   $0.97</pre></div>
-      </section>
+  claude-opus-5-5   <span class="w">          </span> <span class="cl">####################</span><span class="w">    </span> $73.22
+  gpt-6.1-sol       <span class="w">          </span> <span class="cx">#########</span>           <span class="w">    </span> $33.89
+  claude-sonnet-5-6 <span class="w">          </span> <span class="cl">######</span>              <span class="w">    </span> $20.91
+  gemini-2.5-flash  <span class="w">          </span> <span class="ge">#</span>                   <span class="w">    </span>  $1.04
+  claude-haiku-5-5  <span class="w">          </span> <span class="cl">#</span>                   <span class="w">    </span>  $1.03</pre></div>
+</section>
+<section class="answer" id="days">
+<h3>What happened on Sunday?</h3>
+<p>Any day, split by agent and model. There are hourly, weekly and monthly versions too.</p>
+<div class="terminal"><div class="bar"><span aria-hidden="true"><i></i><i></i><i></i></span></div>
+<pre><kbd>dagda daily --group-by agent,model --last 3</kbd>
+<span class="b bl"> ::</span> <span class="b">Usage by day</span>
 
-      <section class="more wrap" id="more" tabindex="-1" aria-labelledby="more-name">
-        <h2 id="more-name">More than a total</h2>
-        <div class="terminals">
-<article>
-<h3>Find the calls that missed the cache</h3>
+  <span class="b">DATE       </span><span class="b w">  </span><span class="b">AGENT   </span><span class="b w">   </span><span class="b">MODEL              </span><span class="b w">     INPUT    OUTPUT     CACHE W      CACHE R        TOTAL </span><span class="b">    COST</span>
+  <span class="d">───────────</span><span class="d w">──</span><span class="d">────────</span><span class="d w">───</span><span class="d">───────────────────</span><span class="d w">───────────────────────────────────────────────────────────</span><span class="d">────────</span>
+  <span class="b">2026-12-27</span> <span class="w">  </span><span class="d">All</span>     <span class="w">   </span>                   <span class="w">    79,445   117,929     304,453    4,765,513    5,267,340 </span>   <span class="b g">$3.91</span>
+             <span class="w">  </span><span class="cy">- claude</span><span class="w">   </span>                   <span class="w">     2,099   103,748     304,453    4,015,879    4,426,179 </span>   <span class="g">$3.53</span>
+             <span class="w">  </span>        <span class="w">   </span><span class="cy">- claude-opus-5-5</span>  <span class="w">     1,135    55,913     212,807    2,364,048    2,633,903 </span>   <span class="g">$2.66</span>
+             <span class="w">  </span>        <span class="w">   </span><span class="cy">- claude-sonnet-5-6</span><span class="w">       964    47,835      91,646    1,651,831    1,792,276 </span>   <span class="g">$0.87</span>
+             <span class="w">  </span><span class="cy">- codex</span> <span class="w">   </span>                   <span class="w">    77,346    14,181           </span><span class="d w">—</span><span class="w">      749,634      841,161 </span>   <span class="g">$0.37</span>
+             <span class="w">  </span>        <span class="w">   </span><span class="cy">- gpt-6.1-sol</span>      <span class="w">    77,346    14,181           </span><span class="d w">—</span><span class="w">      749,634      841,161 </span>   <span class="g">$0.37</span>
+
+  <span class="b">2026-12-28</span> <span class="w">  </span><span class="d">All</span>     <span class="w">   </span>                   <span class="w">    76,011   201,043     524,616   11,270,211   12,071,881 </span>   <span class="b g">$5.55</span>
+             <span class="w">  </span><span class="cy">- claude</span><span class="w">   </span>                   <span class="w">     4,485   185,143     524,616   10,565,852   11,280,096 </span>   <span class="g">$5.17</span>
+             <span class="w">  </span>        <span class="w">   </span><span class="cy">- claude-sonnet-5-6</span><span class="w">     3,496   144,123     383,199    8,760,511    9,291,329 </span>   <span class="g">$3.28</span>
+             <span class="w">  </span>        <span class="w">   </span><span class="cy">- claude-opus-5-5</span>  <span class="w">       989    41,020     141,417    1,805,341    1,988,767 </span>   <span class="g">$1.89</span>
+             <span class="w">  </span><span class="cy">- codex</span> <span class="w">   </span>                   <span class="w">    71,526    15,900           </span><span class="d w">—</span><span class="w">      704,359      791,785 </span>   <span class="g">$0.37</span>
+             <span class="w">  </span>        <span class="w">   </span><span class="cy">- gpt-6.1-sol</span>      <span class="w">    71,526    15,900           </span><span class="d w">—</span><span class="w">      704,359      791,785 </span>   <span class="g">$0.37</span>
+
+  <span class="b">2026-12-29</span> <span class="w">  </span><span class="d">All</span>     <span class="w">   </span>                   <span class="w">     3,668   149,477     355,746    9,120,859    9,629,750 </span>   <span class="b g">$5.72</span>
+             <span class="w">  </span><span class="cy">- claude</span><span class="w">   </span>                   <span class="w">     3,668   149,477     355,746    9,120,859    9,629,750 </span>   <span class="g">$5.72</span>
+             <span class="w">  </span>        <span class="w">   </span><span class="cy">- claude-opus-5-5</span>  <span class="w">     2,572   111,122     248,290    6,805,555    7,167,539 </span>   <span class="g">$4.84</span>
+             <span class="w">  </span>        <span class="w">   </span><span class="cy">- claude-sonnet-5-6</span><span class="w">     1,096    38,355     107,456    2,315,304    2,462,211 </span>   <span class="g">$0.89</span>
+  <span class="d">───────────</span><span class="d w">──</span><span class="d">────────</span><span class="d w">───</span><span class="d">───────────────────</span><span class="d w">───────────────────────────────────────────────────────────</span><span class="d">────────</span>
+  <span class="b">Total</span>      <span class="w">  </span>        <span class="w">   </span>                   <span class="w">   159,124   468,449   1,184,815   25,156,583   26,968,971 </span>  <span class="b">$15.17</span>
+  <span class="d">───────────</span><span class="d w">──</span><span class="d">────────</span><span class="d w">───</span><span class="d">───────────────────</span><span class="d w">───────────────────────────────────────────────────────────</span><span class="d">────────</span></pre></div>
+</section>
+<section class="answer" id="misses">
+<h3>Which calls missed the cache?</h3>
 <p>A long break makes an agent send its whole prompt again. Dagda lists each one and what it added.</p>
-<div class="terminal"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-<pre tabindex="0"><kbd>dagda turns --last 7 --limit 3</kbd>
+<div class="terminal"><div class="bar"><span aria-hidden="true"><i></i><i></i><i></i></span></div>
+<pre><kbd>dagda turns --last 7 --limit 3</kbd>
 <span class="b bl"> ::</span> <span class="b">Cache misses</span>
 
-<span class="w">  </span><span class="b">WHEN              </span><span class="w b"> </span><span class="b">AGENT   </span><span class="w b"> MODEL             </span><span class="b">IDLE   RE-SENT   EXTRA</span>
-<span class="w">  </span><span class="d">──────────────────</span><span class="w d">─</span><span class="d">────────</span><span class="w d">───────────────────</span><span class="d">──────────────────────</span>
-<span class="w">  </span><span class="d">2026-12-28 10:55</span>  <span class="w"> </span>claude  <span class="w"> claude-opus-5-5   </span>1.3h    115.7K   <span class="g">$0.56</span>
-<span class="w">  </span><span class="d">2026-12-24 10:38</span>  <span class="w"> </span>claude  <span class="w"> claude-opus-5-5   </span>1.3h     90.8K   <span class="g">$0.44</span>
-<span class="w">  </span><span class="d">2026-12-26 10:38</span>  <span class="w"> </span>claude  <span class="w"> claude-opus-5-5   </span>1.2h     88.3K   <span class="g">$0.42</span>
-<span class="w">  </span><span class="d">──────────────────</span><span class="w d">─</span><span class="d">────────</span><span class="w d">───────────────────</span><span class="d">──────────────────────</span></pre></div>
-</article>
-<article>
-<h3>See which project used the tokens</h3>
-<p>Worktrees count towards their main checkout.</p>
-<div class="terminal"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-<pre tabindex="0"><kbd>dagda project --last 30 --compact</kbd>
+  <span class="b">WHEN              </span><span class="b w"> AGENT    SESSION    MODEL            </span><span class="b"> IDLE   RE-SENT   EXTRA</span>
+  <span class="d">──────────────────</span><span class="d w">──────────────────────────────────────</span><span class="d">───────────────────────</span>
+  <span class="d">2026-12-27 16:46</span>  <span class="w"> claude   316c0b1d   claude-opus-5-5  </span> 1.4h    104.4K   <span class="g">$0.50</span>
+  <span class="d">2026-12-25 16:14</span>  <span class="w"> claude   fb8f5c20   claude-opus-5-5  </span> 1.2h     87.1K   <span class="g">$0.42</span>
+  <span class="d">2026-12-25 12:29</span>  <span class="w"> claude   f65dd0b2   claude-opus-5-5  </span> 1.4h     74.7K   <span class="g">$0.36</span>
+  <span class="d">──────────────────</span><span class="d w">──────────────────────────────────────</span><span class="d">───────────────────────</span></pre></div>
+</section>
+<section class="answer" id="projects">
+<h3>Which project drank the most?</h3>
+<p>Worktrees count towards their main checkout, so one repo is one row.</p>
+<div class="terminal"><div class="bar"><span aria-hidden="true"><i></i><i></i><i></i></span></div>
+<pre><kbd>dagda project --last 30 --compact</kbd>
 <span class="b bl"> ::</span> <span class="b">Usage by project</span>
 
-<span class="w">  </span><span class="b">PROJECT     </span><span class="w b">   INPUT   OUTPUT   CACHE W</span><span class="b">   CACHE R    TOTAL      COST</span>
-<span class="w">  </span><span class="d">────────────</span><span class="w d">───────────────────────────</span><span class="d">─────────────────────────────</span>
-<span class="w">  </span><span class="b">tidepool</span>    <span class="w">  988.5K     1.7M      4.7M</span>    180.9M   188.3M    <span class="b g">$80.05</span>
-<span class="w">  </span><span class="b">orbit</span>       <span class="w">    1.9M     1.7M      3.7M</span>    181.6M   188.9M    <span class="b g">$74.37</span>
-<span class="w">  </span><span class="b">bakery-site</span> <span class="w">    2.5M   508.4K    716.7K</span>     32.4M    36.1M    <span class="b g">$10.70</span>
-<span class="w">  </span><span class="d">────────────</span><span class="w d">───────────────────────────</span><span class="d">─────────────────────────────</span>
-<span class="w">  </span><span class="b">Total</span>       <span class="w">    5.4M     3.9M      9.1M</span>    394.9M   413.3M   <span class="b">$165.13</span>
-<span class="w">  </span><span class="d">────────────</span><span class="w d">───────────────────────────</span><span class="d">─────────────────────────────</span></pre></div>
-</article>
-<article>
-<h3>Check your plan limits</h3>
-<p>The five-hour and weekly windows, as each agent last reported them. They’re part of the main report.</p>
-<div class="terminal"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-<pre tabindex="0"><kbd>dagda</kbd>
-<span class="b bl"> ::</span> <span class="b">Plan windows</span><span class="w b"> · as each agent last reported them</span>
+  <span class="b">PROJECT     </span><span class="b w">  INPUT   OUTPUT   CACHE W   CACHE R  </span><span class="b">  TOTAL      COST</span>
+  <span class="d">────────────</span><span class="d w">──────────────────────────────────────</span><span class="d">─────────────────</span>
+  <span class="b">tidepool</span>    <span class="w">   4.8M     1.9M      3.8M    117.9M  </span> 128.3M    <span class="b g">$59.01</span>
+  <span class="b">orbit</span>       <span class="w">   3.4M     1.5M      3.4M     87.4M  </span>  95.7M    <span class="b g">$47.65</span>
+  <span class="b">bakery-site</span> <span class="w">   1.0M   700.0K      1.7M     33.9M  </span>  37.3M    <span class="b g">$23.43</span>
+  <span class="d">────────────</span><span class="d w">──────────────────────────────────────</span><span class="d">─────────────────</span>
+  <span class="b">Total</span>       <span class="w">   9.2M     4.1M      8.9M    239.2M  </span> 261.3M   <span class="b">$130.09</span>
+  <span class="d">────────────</span><span class="d w">──────────────────────────────────────</span><span class="d">─────────────────</span></pre></div>
+</section>
+<section class="answer" id="limits">
+<h3>How close is my limit?</h3>
+<p>The plan windows each agent last wrote to its own logs. They are part of the main report.</p>
+<div class="terminal"><div class="bar"><span aria-hidden="true"><i></i><i></i><i></i></span></div>
+<pre><kbd>dagda</kbd>
+<span class="b bl"> ::</span> <span class="b">Plan windows</span><span class="b w"> · as each agent last reported them</span>
 
-  <span class="b">AGENT   WINDOW   USED   RESETS      SEEN</span>
-  <span class="d">──────────────────────────────────────────</span>
-  codex   5h        38%   17:12       <span class="d">3h ago</span>
-  codex   7d        61%   Thu 18:00   <span class="d">3h ago</span>
-  <span class="d">──────────────────────────────────────────</span></pre></div>
-</article>
-<article>
-<h3>Make a card to share</h3>
-<p>It’s a PNG with no project names or paths. Add <code>--no-cost</code> to leave the dollars out.</p>
-<div class="terminal"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-<pre tabindex="0"><kbd>dagda card</kbd>
-dagda: wrote dagda-card.png</pre><img src="card.webp" width="1200" height="630" alt="The card: 413.3M tokens and $165.13 at API list prices over 30 days, with bars for the top agents and models."></div>
-</article>
+  <span class="b">AGENT   WINDOW   USED   RESETS      SEEN     </span><span class="b w"> PLAN</span>
+  <span class="d">─────────────────────────────────────────────</span><span class="d w">─────</span>
+  codex   7d        61%   Thu 11:40   <span class="d">31h ago</span>  <span class="w"> pro</span>
+  <span class="d">─────────────────────────────────────────────</span><span class="d w">─────</span></pre></div>
+</section>
         </div>
-        <div class="report-note">
-          <p>Copied from Dagda 0.8.0 running on made-up logs, trimmed to fit. Dollar figures are API list prices, not a bill.</p>
-          <a href="https://github.com/semyonfox/dagda#accounting">How pricing works</a>
+        <p class="note">Real output from Dagda 0.8.0 on made-up logs, trimmed to fit. Dollar figures are API list prices, not a bill. <a href="https://github.com/semyonfox/dagda#accounting">How pricing works</a></p>
+      </section>
+
+      <section class="larder" aria-labelledby="larder-title">
+        <div class="wrap">
+          <h2 id="larder-title">56 ingredients, one pot</h2>
+          <p>Each of these keeps its own records in its own format. Dagda reads them where they are, drops the duplicates and prices each call at the list rate for that day.</p>
+          <ul>
+            <li>amp</li>
+            <li>antigravity</li>
+            <li>claude</li>
+            <li>cline</li>
+            <li>cline-cli</li>
+            <li>codebuddy</li>
+            <li>codebuff</li>
+            <li>codewhale</li>
+            <li>codex</li>
+            <li>command-code</li>
+            <li>copilot</li>
+            <li>cursor</li>
+            <li>cursor-agent</li>
+            <li>devin</li>
+            <li>droid</li>
+            <li>dsh</li>
+            <li>forge</li>
+            <li>free-pi</li>
+            <li>gajae-code</li>
+            <li>gemini</li>
+            <li>goose</li>
+            <li>grok</li>
+            <li>hermes</li>
+            <li>ibm-bob</li>
+            <li>junie</li>
+            <li>kilo-code</li>
+            <li>kimchi</li>
+            <li>kimi</li>
+            <li>kimicode</li>
+            <li>kiro</li>
+            <li>lingtai-tui</li>
+            <li>mimo-code</li>
+            <li>mistral-vibe</li>
+            <li>muse</li>
+            <li>mux</li>
+            <li>omp</li>
+            <li>open-design</li>
+            <li>openclaude</li>
+            <li>openclaw</li>
+            <li>opencode</li>
+            <li>pi</li>
+            <li>qoder</li>
+            <li>quickdesk</li>
+            <li>qwen</li>
+            <li>raven</li>
+            <li>reasonix</li>
+            <li>roo-code</li>
+            <li>sable</li>
+            <li>senpi</li>
+            <li>vercel-gateway</li>
+            <li>warp</li>
+            <li>workbuddy</li>
+            <li>zcode</li>
+            <li>zed</li>
+            <li>zerostack</li>
+            <li>zoo-code</li>
+          </ul>
+          <a href="https://github.com/semyonfox/dagda/blob/main/docs/provider-inventory.md">What each one records, and its limits</a>
         </div>
       </section>
 
-      <section class="install wrap" id="install" aria-labelledby="install-title" tabindex="-1">
+      <section class="serve wrap" aria-labelledby="serve-title">
         <div>
-          <h2 id="install-title">Run it locally</h2>
-          <p>Download the release for Linux, macOS or Windows. Put the <code>dagda</code> binary on your <code>PATH</code>.</p>
-          <a class="primary" href="https://github.com/semyonfox/dagda/releases">Download Dagda
-            <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>
-          </a>
+          <h2 id="serve-title">Serve it up</h2>
+          <p><code>dagda card</code> draws your last 30 days as a picture to post.</p>
+          <p>It leaves out your projects, paths, branches and accounts, so you can make one while people are watching. Add <code>--no-cost</code> to keep the price to yourself.</p>
         </div>
-        <div class="commands">
-          <h3>Break down your last seven days</h3>
-          <div class="command">
-            <code>dagda daily --last 7 <span>--group-by</span> agent,model</code>
-            <button type="button" aria-label="Copy report command" hidden>Copy</button>
-          </div>
-          <p role="status"></p>
-          <p>Run <code>dagda</code> for a 30-day summary. Check which agents it found with <code>dagda agents --installed</code>.</p>
-          <details>
-            <summary>What leaves my machine?</summary>
-            <p>These reports process usage on your machine. Dagda checks for new model prices at most once every six hours. Set <code>DAGDA_OFFLINE=1</code> to skip that check. Only <code>dagda turns --otlp</code> sends calls to a collector you specify.</p>
-          </details>
+        <picture>
+          <source srcset="card-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="card-light.webp" width="1600" height="840" loading="lazy" alt="The card: a cauldron holding 261.3M tokens with steam for each hour, then 99 sessions, 25 active days, 12 days in a row, 92% from cache, a chart of every day, and the top agents and models.">
+        </picture>
+      </section>
+
+      <section class="install" id="install" aria-labelledby="install-title" tabindex="-1">
+        <div class="wrap">
+          <h2 id="install-title">Put the pot on</h2>
+          <ol>
+            <li>
+              <h3>Get the binary</h3>
+              <p>On Linux, or macOS 13 and newer:</p>
+              <div class="command">
+                <pre><code>os=$(uname -s | tr A-Z a-z)
+arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+curl -fsSL "https://github.com/semyonfox/dagda/releases/latest/download/dagda_${os}_${arch}.tar.gz" | tar -xz
+mkdir -p ~/.local/bin
+mv "dagda_${os}_${arch}/dagda" "dagda_${os}_${arch}/dagda-statusline" ~/.local/bin/</code></pre>
+                <button type="button" aria-label="Copy install commands" hidden>Copy</button>
+              </div>
+              <p>On Windows, take the zip from the <a href="https://github.com/semyonfox/dagda/releases/latest">releases page</a>.</p>
+            </li>
+            <li>
+              <h3>Look inside</h3>
+              <p>No setup. It finds the logs you already have.</p>
+              <div class="command short">
+                <pre><code>dagda</code></pre>
+                <button type="button" aria-label="Copy dagda" hidden>Copy</button>
+              </div>
+              <details>
+                <summary>What leaves my machine?</summary>
+                <p>Your usage stays put. Dagda checks for new model prices at most once every six hours, and <code>DAGDA_OFFLINE=1</code> turns that off. Only <code>dagda turns --otlp</code> sends calls anywhere, to a collector you name.</p>
+              </details>
+            </li>
+          </ol>
+          <p class="status" role="status"></p>
         </div>
       </section>
     </main>
     <footer class="wrap">
-      <p>In Irish mythology, the Dagda owned a cauldron that never ran empty.</p>
-      <a href="https://github.com/semyonfox/dagda/blob/main/docs/provider-inventory.md">Supported agents</a>
+      <p>In Irish mythology, the Dagda owned a cauldron that never ran empty. Token budgets are less generous.</p>
       <a href="https://github.com/semyonfox/dagda/blob/main/engine/README.md">CLI guide</a>
+      <a href="https://github.com/semyonfox/dagda/issues">Report a problem</a>
     </footer>
   </body>
 </html>
