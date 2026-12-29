@@ -64,6 +64,7 @@ func TestCLIRejectsOverlappingCursorImports(t *testing.T) {
 	for _, args := range [][]string{
 		{"daily", "--agent", "cursor,cursor-agent", "--json"},
 		{"summary", "--agent", "CURSOR-AGENT", "--agent", "Cursor"},
+		{"export", "--agent", "cursor,cursor-agent"},
 	} {
 		code, stdout, stderr := runCapturedCLI(t, args...)
 		if code != 2 || stdout != "" || !strings.Contains(stderr, "select --agent cursor or --agent cursor-agent separately") {

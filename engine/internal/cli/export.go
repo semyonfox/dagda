@@ -37,13 +37,8 @@ func cmdExport(args []string) int {
 	if len(positional) > 0 {
 		return commandError("export", fmt.Errorf("export accepts no arguments; use --output FILE"))
 	}
-	for _, agent := range agents {
-		if !ingest.KnownAgent(agent) {
-			return commandError("export", fmt.Errorf("unknown agent %q; use `dagda agents` to list supported identifiers", agent))
-		}
-		if reason := ingest.SourceLimitation(agent); reason != "" {
-			return commandError("export", fmt.Errorf("%s: %s", agent, reason))
-		}
+	if err := checkAgents(agents); err != nil {
+		return commandError("export", err)
 	}
 
 	if output == "" && (isatty.IsTerminal(os.Stdout.Fd()) || isatty.IsCygwinTerminal(os.Stdout.Fd())) {
