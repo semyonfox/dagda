@@ -208,12 +208,18 @@ func matches(id model.Agent, agents []string) bool {
 }
 
 func KnownAgent(id string) bool {
+	_, ok := CatalogName(id)
+	return ok
+}
+
+// CatalogName is an agent's identifier as the catalogue spells it
+func CatalogName(id string) (string, bool) {
 	for _, provider := range providers {
 		if strings.EqualFold(string(provider.agent), id) {
-			return true
+			return string(provider.agent), true
 		}
 	}
-	return false
+	return "", false
 }
 
 func Catalog() []ProviderInfo {

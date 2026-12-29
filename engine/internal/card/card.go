@@ -1,96 +1,52 @@
-// Package card draws a usage summary as an image to share. It shows totals,
-// agents and models, never project names, paths or session titles
+// Package card draws a usage summary as an image to share. It draws names as
+// given, so the caller passes only public agent and model names
 package card
 
 import (
+	"cmp"
 	"fmt"
 	"image"
-	"image/color"
 	"image/draw"
 	"image/png"
 	"io"
+	"slices"
 	"strings"
-
-	"golang.org/x/image/font"
-	"golang.org/x/image/font/gofont/gobold"
-	"golang.org/x/image/font/gofont/goregular"
-	"golang.org/x/image/font/opentype"
-	"golang.org/x/image/math/fixed"
+	"time"
 )
 
-// the usual link preview size, so a pasted card isn't cropped
+// the layout uses the usual link preview size, and the PNG has twice the pixels
 const (
 	Width  = 1200
 	Height = 630
+	scale  = 2
 )
 
 type Share struct {
-	Name string
-	// Value is list value in USD, used for ranking and bar length
-	Value  float64
+	Name   string
+	Tokens int64
+}
+
+type Day struct {
+	// Date is midnight UTC on the local calendar day
+	Date   time.Time
 	Tokens int64
 }
 
 type Card struct {
-	Title    string
-	Period   string
+	From, To time.Time
 	Tokens   int64
 	Cost     float64
-	Sessions int
-	Calls    int
-	// CacheRead is the share of tokens served from cache, 0 to 1
-	CacheRead   float64
-	BusiestDay  string
-	BusiestCost float64
-	Agents      []Share
-	Models      []Share
-	// HideCost leaves every dollar figure off and ranks by tokens
 	HideCost bool
-}
-
-type palette struct {
-	bg, panel, text, dim, accent color.RGBA
-	bars                         []color.RGBA
-}
-
-var (
-	dark = palette{
-		bg: rgb(0x14, 0x16, 0x1c), panel: rgb(0x1e, 0x21, 0x2a), text: rgb(0xf2, 0xf2, 0xf5), dim: rgb(0x9a, 0x9f, 0xae), accent: rgb(0xf0, 0xb4, 0x29),
-		bars: []color.RGBA{rgb(0xf0, 0xb4, 0x29), rgb(0x5b, 0x9c, 0xf6), rgb(0x4c, 0xc3, 0x8a), rgb(0xe0, 0x6c, 0x9f), rgb(0x9b, 0x8a, 0xf4), rgb(0x7a, 0x80, 0x8f)},
-	}
-	light = palette{
-		bg: rgb(0xfa, 0xf8, 0xf3), panel: rgb(0xff, 0xff, 0xff), text: rgb(0x1b, 0x1d, 0x24), dim: rgb(0x60, 0x66, 0x74), accent: rgb(0xb7, 0x79, 0x00),
-		bars: []color.RGBA{rgb(0xc6, 0x86, 0x00), rgb(0x25, 0x63, 0xc9), rgb(0x1d, 0x8a, 0x5a), rgb(0xb8, 0x3b, 0x74), rgb(0x6a, 0x55, 0xd6), rgb(0x6b, 0x70, 0x7d)},
-	}
-)
-
-func rgb(r, g, b uint8) color.RGBA { return color.RGBA{r, g, b, 0xff} }
-
-type faces struct{ small, body, label, big, huge font.Face }
-
-func loadFaces() (faces, error) {
-	regular, err := opentype.Parse(goregular.TTF)
-	if err != nil {
-		return faces{}, err
-	}
-	bold, err := opentype.Parse(gobold.TTF)
-	if err != nil {
-		return faces{}, err
-	}
-	face := func(f *opentype.Font, size float64) (font.Face, error) {
-		return opentype.NewFace(f, &opentype.FaceOptions{Size: size, DPI: 72, Hinting: font.HintingFull})
-	}
-	var fs faces
-	for _, spec := range []struct {
-		dst  *font.Face
-		font *opentype.Font
-		size float64
-	}{{&fs.small, regular, 20}, {&fs.body, regular, 24}, {&fs.label, bold, 24}, {&fs.big, bold, 40}, {&fs.huge, bold, 88}} {
-		if *spec.dst, err = face(spec.font, spec.size); err != nil {
-			return faces{}, err
-		}
-	}
-	return fs, nil
+	Sessions int
+	// CacheRead is the share of tokens served from cache, 0 to 1
+	CacheRead float64
+	// Days holds the days with usage, oldest first
+	Days  []Day
+	Hours [24]int64
+	// Agents and Models are ranked by tokens. OtherAgents and OtherModels hold
+	// usage whose name isn't safe to draw
+	Agents, Models           []Share
+	OtherAgents, OtherModels int64
 }
 
 func Write(w io.Writer, c Card, lightTheme bool) error {
@@ -102,126 +58,255 @@ func Write(w io.Writer, c Card, lightTheme bool) error {
 }
 
 func Draw(c Card, lightTheme bool) (*image.RGBA, error) {
-	fs, err := loadFaces()
-	if err != nil {
-		return nil, err
-	}
 	p := dark
 	if lightTheme {
 		p = light
 	}
-	img := image.NewRGBA(image.Rect(0, 0, Width, Height))
-	fill(img, img.Bounds(), p.bg)
-	fill(img, image.Rect(0, 0, Width, 8), p.accent)
+	cv, err := newCanvas()
+	if err != nil {
+		return nil, err
+	}
+	draw.Draw(cv.img, cv.img.Bounds(), image.NewUniform(p.bg), image.Point{}, draw.Src)
+	drawCauldron(cv, p, c)
 
-	const left, top = 64, 72
-	text(img, fs.label, p.accent, left, top, c.Title)
-	text(img, fs.body, p.dim, left, top+36, c.Period)
+	const x, w = 640.0, 520.0
+	streak := longestStreak(c.Days)
+	stats := []struct{ value, label string }{
+		{group(int64(c.Sessions)), plural(c.Sessions, "session")},
+		{group(int64(len(c.Days))), plural(len(c.Days), "active day")},
+		{group(int64(streak)), plural(streak, "day") + " in a row"},
+		{percent(c.CacheRead), "from cache"},
+	}
+	for i, s := range stats {
+		sx := x + float64(i)*w/float64(len(stats))
+		cv.text(display, cv.fit(display, 50, s.value, 118), p.text, sx, 88, s.value)
+		cv.text(body, 18, p.dim, sx, 114, s.label)
+	}
+	drawDays(cv, p, c, x, 166, w)
+	const gap = 36.0
+	drawShares(cv, p, x, 424, (w-gap)/2, "Agents", c.Agents, c.OtherAgents, c.Tokens)
+	drawShares(cv, p, x+(w+gap)/2, 424, (w-gap)/2, "Models", c.Models, c.OtherModels, c.Tokens)
+	return cv.img, nil
+}
 
-	// headline: tokens, then what they'd cost at list prices
-	text(img, fs.huge, p.text, left, 250, compact(c.Tokens))
-	text(img, fs.body, p.dim, left, 290, "tokens")
-	y := 360
+// drawCauldron draws the logo, with a wisp of steam for each hour of the day
+func drawCauldron(cv *canvas, p palette, c Card) {
+	// one logo unit in pixels, and where the logo's origin lands
+	const u, ox, oy = 12.5, 10.0, 28.0
+	at := func(x, y float64) point { return point{ox + x*u, oy + y*u} }
+
+	cv.fill(p.pot, at(41, 17),
+		curve{at(38, 23), at(47, 27), at(41, 36)}, at(37, 40), at(39, 44), at(33, 44), at(31, 42),
+		curve{at(26.3, 43.3), at(21.7, 43.3), at(17, 42)}, at(15, 44), at(9, 44), at(11, 40), at(7, 36),
+		curve{at(1, 27), at(10, 23), at(7, 17)})
+	rim := at(3, 12)
+	cv.roundRect(p.pot, rim.x, rim.y, 42*u, 4*u, 2*u)
+
+	peak := slices.Max(c.Hours[:])
+	const first, last = 5.0, 43.0
+	for h, tokens := range c.Hours {
+		mid := ox + u*(first+(last-first)*(float64(h)+.5)/24)
+		if tokens > 0 {
+			tall := 14 + 106*float64(tokens)/float64(peak)
+			colour := p.steam
+			if tokens == peak {
+				colour = p.hot
+			}
+			wisp(cv, colour, mid, rim.y-5, 17, tall)
+		}
+		if h%6 == 0 {
+			cv.textCentre(body, 18, p.onPotDim, mid, rim.y+31, fmt.Sprintf("%02d:00", h))
+		}
+	}
+
+	centre := ox + 24*u
+	cv.textCentre(body, 18, p.onPotDim, centre, 270, "tokens by hour of the day")
+	total := compact(c.Tokens)
+	cv.textCentre(display, cv.fit(display, 126, total, 385), p.onPot, centre, 392, total)
+	cv.textCentre(body, 27, p.onPot, centre, 432, "tokens")
+	line := 480.0
+	if n := novels(c.Tokens); n > 0 {
+		cv.textCentre(body, 21, p.onPotDim, centre, line, fmt.Sprintf("as much text as %s %s", group(n), plural(int(n), "novel")))
+		line += 30
+	}
 	if !c.HideCost {
-		text(img, fs.big, p.text, left, y, money(c.Cost))
-		text(img, fs.body, p.dim, left, y+34, "at API list prices, not a bill")
-		y += 90
+		cv.textCentre(body, 21, p.onPotDim, centre, line, money(c.Cost)+" at API list prices")
 	}
-	text(img, fs.body, p.text, left, y, fmt.Sprintf("%s sessions · %s calls", group(int64(c.Sessions)), group(int64(c.Calls))))
-	y += 40
-	text(img, fs.body, p.text, left, y, fmt.Sprintf("%.0f%% of tokens read from cache", c.CacheRead*100))
-	if c.BusiestDay != "" {
-		y += 40
-		busy := "busiest day " + c.BusiestDay
-		if !c.HideCost {
-			busy += " · " + money(c.BusiestCost)
-		}
-		text(img, fs.body, p.text, left, y, busy)
-	}
-
-	// right panel: agents and models with bars
-	const px, pw = 620, 516
-	fill(img, image.Rect(px, 56, px+pw, Height-32), p.panel)
-	ry := shares(img, fs, p, px+32, 104, pw-64, "Agents", c.Agents, c.HideCost)
-	shares(img, fs, p, px+32, ry+24, pw-64, "Models", c.Models, c.HideCost)
-
-	text(img, fs.small, p.dim, left, Height-40, "made with dagda · from local agent logs")
-	return img, nil
+	cv.textCentre(body, 16, p.dim, centre, 600, "made with dagda")
 }
 
-// shares draws a ranked list with proportional bars and returns the y after it
-func shares(img *image.RGBA, fs faces, p palette, x, y, width int, heading string, rows []Share, byTokens bool) int {
-	text(img, fs.label, p.text, x, y, heading)
-	y += 20
-	if len(rows) > 4 {
-		rows = rows[:4]
+// wisp is the logo's curl of steam, stretched to a height
+func wisp(cv *canvas, colour rgba, mid, bottom, wide, tall float64) {
+	at := func(x, y float64) point { return point{mid + (x-15.5)/7*wide, bottom + (y-10)/9*tall} }
+	cv.fill(colour, at(12, 10),
+		curve{at(18, 9), at(10, 3), at(19, 1)},
+		curve{at(14, 6), at(22, 9), at(12, 10)})
+}
+
+const maxWeeks = 53
+
+// drawDays draws a column for each week and a row for each weekday
+func drawDays(cv *canvas, p palette, c Card, x, y, w float64) {
+	if c.To.IsZero() {
+		cv.text(display, 24, p.text, x, y, "All recorded history")
+		return
 	}
-	var top float64
+	start, clipped := c.From, false
+	monday := func(t time.Time) time.Time { return t.AddDate(0, 0, -(int(t.Weekday())+6)%7) }
+	weeksTo := func(t time.Time) int { return int(monday(t).Sub(monday(start)).Hours() / (24 * 7)) }
+	if weeksTo(c.To) >= maxWeeks {
+		start, clipped = monday(c.To).AddDate(0, 0, -7*(maxWeeks-1)), true
+	}
+	heading := period(start, c.To)
+	if clipped {
+		heading = "Since " + c.From.Format("Jan 2006")
+		cv.textRight(body, 14, p.dim, x+w, y+209, fmt.Sprintf("last %d weeks shown", maxWeeks))
+	}
+	cv.text(display, 24, p.text, x, y, heading)
+	if best := busiest(c.Days); best.Tokens > 0 {
+		cv.textRight(body, 18, p.dim, x+w, y, "busiest "+day(best.Date, best.Date.Year() != c.To.Year())+", "+compact(best.Tokens))
+	}
+
+	const cell, gap, labels = 21.0, 4.0, 40.0
+	weeks := weeksTo(c.To) + 1
+	pitch := min((w-labels)/float64(weeks), 100)
+	wide := pitch - min(gap, pitch*.25)
+	top := y + 20
+	for i, name := range []string{"Mon", "", "Wed", "", "Fri", "", "Sun"} {
+		cv.text(body, 14, p.dim, x, top+float64(i)*(cell+gap)+15.5, name)
+	}
+	levels := quartiles(c.Days)
+	used := map[time.Time]int64{}
+	for _, d := range c.Days {
+		used[d.Date] = d.Tokens
+	}
+	for d := start; !d.After(c.To); d = d.AddDate(0, 0, 1) {
+		colour := p.heat[0]
+		if n := used[d]; n > 0 {
+			colour = p.heat[1]
+			for i, level := range levels {
+				if n >= level {
+					colour = p.heat[i+2]
+				}
+			}
+		}
+		row := float64((int(d.Weekday()) + 6) % 7)
+		cv.roundRect(colour, x+labels+float64(weeksTo(d))*pitch, top+row*(cell+gap), wide, cell, min(4, wide/2))
+	}
+}
+
+func drawShares(cv *canvas, p palette, x, y, w float64, heading string, rows []Share, other, total int64) {
+	const most = 4
+	cv.text(display, 24, p.text, x, y, heading)
+	shown := min(len(rows), most)
+	if len(rows) > most || other > 0 {
+		shown = min(len(rows), most-1)
+	}
+	for _, r := range rows[shown:] {
+		other += r.Tokens
+	}
+	rows = slices.Clone(rows[:shown])
+	if other > 0 {
+		rows = append(rows, Share{Name: "other", Tokens: other})
+	}
+	y += 30
 	for _, r := range rows {
-		top = max(top, pick(r, byTokens))
+		part := float64(r.Tokens) / float64(max(total, 1))
+		cv.textRight(body, 18, p.text, x+w, y, percent(part))
+		cv.text(body, 18, p.text, x, y, cv.truncate(body, 18, r.Name, w-60))
+		cv.roundRect(p.heat[0], x, y+8, w, 7, 3.5)
+		cv.roundRect(p.hot, x, y+8, max(7, w*min(part, 1)), 7, 3.5)
+		y += 41
 	}
-	for i, r := range rows {
-		v := pick(r, byTokens)
-		y += 34
-		name := truncate(fs.body, r.Name, width-140)
-		text(img, fs.body, p.text, x, y, name)
-		label := money(r.Value)
-		if byTokens {
-			label = compact(r.Tokens)
+}
+
+func longestStreak(days []Day) int {
+	best, run := 0, 0
+	for i, d := range days {
+		if i == 0 || !days[i-1].Date.AddDate(0, 0, 1).Equal(d.Date) {
+			run = 0
 		}
-		lw := font.MeasureString(fs.body, label).Ceil()
-		text(img, fs.body, p.dim, x+width-lw, y, label)
-		y += 12
-		fill(img, image.Rect(x, y, x+width, y+8), p.bg)
-		if top > 0 {
-			n := max(4, int(v/top*float64(width)))
-			fill(img, image.Rect(x, y, x+n, y+8), p.bars[i%len(p.bars)])
+		run++
+		best = max(best, run)
+	}
+	return best
+}
+
+func busiest(days []Day) Day {
+	var best Day
+	for _, d := range days {
+		if d.Tokens > best.Tokens {
+			best = d
 		}
 	}
-	return y + 20
+	return best
 }
 
-func pick(r Share, byTokens bool) float64 {
-	if byTokens {
-		return float64(r.Tokens)
+// quartiles splits the active days into four shades with about as many days each
+func quartiles(days []Day) [3]int64 {
+	var out [3]int64
+	if len(days) == 0 {
+		return out
 	}
-	return r.Value
+	byTokens := slices.SortedFunc(slices.Values(days), func(a, b Day) int { return cmp.Compare(a.Tokens, b.Tokens) })
+	for i := range out {
+		out[i] = byTokens[len(byTokens)*(i+1)/4].Tokens
+	}
+	return out
 }
 
-func fill(img *image.RGBA, r image.Rectangle, c color.RGBA) {
-	draw.Draw(img, r, &image.Uniform{c}, image.Point{}, draw.Src)
+// a novel is about 100,000 words and a token about three quarters of a word
+func novels(tokens int64) int64 { return tokens / 133_000 }
+
+func day(t time.Time, withYear bool) string {
+	if withYear {
+		return t.Format("2 Jan 2006")
+	}
+	return t.Format("Mon 2 Jan")
 }
 
-func text(img *image.RGBA, face font.Face, c color.RGBA, x, y int, s string) {
-	d := font.Drawer{Dst: img, Src: &image.Uniform{c}, Face: face, Dot: fixed.P(x, y)}
-	d.DrawString(s)
+func period(from, to time.Time) string {
+	switch {
+	case from.Equal(to):
+		return to.Format("2 Jan 2006")
+	case from.Year() != to.Year():
+		return from.Format("2 Jan 2006") + " to " + to.Format("2 Jan 2006")
+	}
+	return from.Format("2 Jan") + " to " + to.Format("2 Jan 2006")
 }
 
-func truncate(face font.Face, s string, width int) string {
-	if font.MeasureString(face, s).Ceil() <= width {
+func percent(part float64) string {
+	switch {
+	case part > 0 && part < .01:
+		return "<1%"
+	case part > .99 && part < 1:
+		return "99%"
+	}
+	return fmt.Sprintf("%.0f%%", part*100)
+}
+
+func plural(n int, s string) string {
+	if n == 1 {
 		return s
 	}
-	r := []rune(s)
-	for len(r) > 1 && font.MeasureString(face, string(r)+"…").Ceil() > width {
-		r = r[:len(r)-1]
-	}
-	return string(r) + "…"
+	return s + "s"
 }
 
 func compact(n int64) string {
-	switch {
-	case n >= 1_000_000_000:
-		return fmt.Sprintf("%.1fB", float64(n)/1e9)
-	case n >= 1_000_000:
-		return fmt.Sprintf("%.1fM", float64(n)/1e6)
-	case n >= 1_000:
-		return fmt.Sprintf("%.1fK", float64(n)/1e3)
+	for _, unit := range []struct {
+		size float64
+		name string
+	}{{1e12, "T"}, {1e9, "B"}, {1e6, "M"}, {1e3, "K"}} {
+		// 999,950 and up would round to 1000.0K
+		if float64(n) >= unit.size*.99995 {
+			return fmt.Sprintf("%.1f%s", float64(n)/unit.size, unit.name)
+		}
 	}
 	return fmt.Sprint(n)
 }
 
 func money(v float64) string {
-	if v >= 1000 {
+	if v >= 100 {
 		return "$" + group(int64(v+0.5))
 	}
 	return fmt.Sprintf("$%.2f", v)

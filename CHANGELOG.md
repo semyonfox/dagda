@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `dagda card` draws a new picture. Your total tokens sit in the cauldron, with
+  steam for each hour of the day, next to a daily chart, your longest run of
+  days, sessions, cache reads and the top agents and models by tokens.
+- `dagda card` no longer prints paths, project names or log errors, and counts
+  agents and models outside Dagda's public lists as "other".
+
 ## 0.8.0 (2026-12-29)
 
 - Dagda reads 15 more sources, bringing the total to 56. The additions are

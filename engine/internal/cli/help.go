@@ -173,14 +173,18 @@ EXAMPLES
 		fmt.Print(`USAGE
   dagda card [--output FILE.png] [--light] [flags]
 
-Draws a 1200x630 PNG of your usage to post: tokens, list value, sessions,
-cache reads, your busiest day, and your top agents and models. It never shows
-project names, paths or session titles. Defaults to the last 30 days.
+Draws a PNG of your usage to post: tokens, sessions, longest run of days, cache
+reads, every day and hour, and your top agents and models by tokens. Defaults
+to the last 30 days.
+
+The picture and this command's messages leave out projects, paths, branches,
+sessions and accounts. Agents and models outside Dagda's public lists count as
+"other". A mistyped flag is still repeated back to you.
 
 FLAGS
   --output, -o FILE   where to write it; default dagda-card.png
   --light             light background instead of dark
-  --no-cost           leave dollar figures off and rank by tokens
+  --no-cost           leave the dollar figure off
 ` + reportFlagsHelp + `
 EXAMPLES
   dagda card

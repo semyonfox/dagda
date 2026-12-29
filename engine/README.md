@@ -15,7 +15,7 @@ session                 usage by session
 model                   usage by model
 project                 usage by project
 turns                   most expensive calls and cache misses; --jsonl for every call
-card                    a 1200x630 PNG of your usage to share
+card                    a PNG of your usage to share
 agents [NAME ...]       provider coverage and detected source paths
 price MODEL [MODEL ...] effective-dated API list rates
 export                  usage records for --import on another machine
@@ -78,11 +78,23 @@ pipeline. Unpriced calls carry `"unpriced": true`.
 
 ## Usage card
 
-`dagda card` writes `dagda-card.png`: tokens, list value, sessions, cache-read
-share, busiest day, and the top four agents and models, over the last 30 days
-by default. Report filters apply. `--light` swaps the dark background,
-`--no-cost` drops dollar figures and ranks by tokens, and `-o FILE.png` names
-the file. The card never shows project names, paths or session titles.
+`dagda card` writes `dagda-card.png`, 2400x1260 pixels, for the last 30 days by
+default. The cauldron holds your total tokens, with the list value in small text
+under it, and its steam shows the hours you use them. Beside it are sessions,
+active days, your longest run of days, the share read from cache, a square for
+each day and the top agents and models by tokens. Periods over 53 weeks show the
+last 53 in the daily chart and count everything else in full. Hours are local
+time, and a source that only records session totals puts them all in one hour.
+
+Report filters apply. `--light` swaps the dark background, `--no-cost` drops the
+dollar figure and `-o FILE.png` names the file.
+
+The card is safe to make on a stream. The picture, its file and the command's
+messages leave out project names, paths, branches, session titles and accounts.
+Agent and model names come from logs, so they can hold any text. The card only
+draws names in Dagda's agent list or its published prices, and adds the rest up
+as "other". A model named only in your own price file counts as "other" too.
+Flags you mistype are still repeated back to you.
 
 ## Branches
 
