@@ -10,8 +10,10 @@
 5	engine/cmd/pricing-sync/main_test.go
 15	engine/cmd/pricing-sync/merge.go
 21	engine/cmd/pricing-sync/models_dev.go
-9	engine/internal/card/card.go
-1	engine/internal/cli/card.go
+12	engine/internal/card/canvas.go
+19	engine/internal/card/card.go
+8	engine/internal/cli/card.go
+1	engine/internal/cli/card_test.go
 1	engine/internal/cli/cli.go
 2	engine/internal/cli/cli_test.go
 5	engine/internal/cli/cursor_integration_test.go
@@ -122,7 +124,7 @@
 3	engine/internal/ingest/reasonix.go
 14	engine/internal/ingest/records.go
 5	engine/internal/ingest/records_test.go
-7	engine/internal/ingest/registry.go
+8	engine/internal/ingest/registry.go
 2	engine/internal/ingest/roo.go
 2	engine/internal/ingest/runtime_overlap_test.go
 3	engine/internal/ingest/sable.go
@@ -152,7 +154,7 @@
 12	engine/internal/pricing/pricing_test.go
 9	engine/internal/pricing/refresh.go
 4	engine/internal/pricing/refresh_test.go
-18	engine/internal/pricing/table.go
+21	engine/internal/pricing/table.go
 6	engine/internal/projectmeta/hosts.go
 3	engine/internal/projectmeta/hosts_test.go
 15	engine/internal/projectmeta/t3.go

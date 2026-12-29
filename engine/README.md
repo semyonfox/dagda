@@ -15,7 +15,7 @@ session                 usage by session
 model                   usage by model
 project                 usage by project
 turns                   most expensive calls and cache misses; --jsonl for every call
-card                    a 1200x630 PNG of your usage to share
+card                    a PNG of your usage to share
 agents [NAME ...]       provider coverage and detected source paths
 price MODEL [MODEL ...] effective-dated API list rates
 export                  usage records for --import on another machine
@@ -78,11 +78,26 @@ pipeline. Unpriced calls carry `"unpriced": true`.
 
 ## Usage card
 
-`dagda card` writes `dagda-card.png`: tokens, list value, sessions, cache-read
-share, busiest day, and the top four agents and models, over the last 30 days
-by default. Report filters apply. `--light` swaps the dark background,
-`--no-cost` drops dollar figures and ranks by tokens, and `-o FILE.png` names
-the file. The card never shows project names, paths or session titles.
+`dagda card` writes `dagda-card.png`, 2400x1260 pixels, for the last 30 days by
+default. It draws a till receipt with your top three models by list price, the
+rest as "everything else", then tokens, the share read from cache, sessions,
+active days and the total at API list prices. Beside it are your total tokens,
+your longest run of days, a square for each day and your top agents by tokens.
+
+Each square has the colour of the agent that used the most tokens that day, and a
+stronger colour means more tokens. Periods over 40 days get a column for each
+week. Periods over 53 weeks show the last 53 there and count everything else in
+full.
+
+Report filters apply. `--light` swaps the dark background, `--no-cost` shows
+tokens instead of prices and `-o FILE.png` names the file.
+
+The card is safe to make on a stream. The picture, its file and the command's
+messages leave out project names, paths, branches, session titles and accounts.
+Agent and model names come from logs, so they can hold any text. The card only
+draws names in Dagda's agent list or its published prices, and adds the rest up
+as "everything else". A model named only in your own price file goes there too.
+Flags you mistype are still repeated back to you.
 
 ## Branches
 

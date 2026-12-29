@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -177,28 +178,27 @@ func recordedPayments(cfg plans.Config, f report.Filter) (*plans.PaymentSummary,
 	return &paid, nil
 }
 
-func readImports(paths []string) ([]model.Turn, error) {
-	var all []model.Turn
+func readImports(paths []string) (all []model.Turn, warnings []error, err error) {
 	for _, path := range paths {
 		in, name := io.Reader(os.Stdin), "stdin"
 		if path != "-" {
 			f, err := os.Open(path)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			defer f.Close()
 			in, name = f, path
 		}
 		turns, sameReaders, err := ingest.ReadRecords(in)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", name, err)
+			return nil, nil, fmt.Errorf("%s: %w", name, err)
 		}
 		if !sameReaders {
-			fmt.Fprintf(os.Stderr, "dagda: warning: %s was exported by a different dagda build; a call whose identity changed between builds counts twice\n", name)
+			warnings = append(warnings, fmt.Errorf("%s was exported by a different dagda build; a call whose identity changed between builds counts twice", name))
 		}
 		all = append(all, turns...)
 	}
-	return all, nil
+	return all, warnings, nil
 }
 
 var errNoSources = errors.New("no agent logs found")
@@ -219,18 +219,19 @@ func noSources(agents []string) error {
 }
 
 type collected struct {
-	res        *ingest.Result
-	tbl        *pricing.Table
-	lineage    model.ProjectLineage
-	lineageErr error
-	scanners   []ingest.Scanner
-	cacheDir   string
+	res            *ingest.Result
+	tbl            *pricing.Table
+	lineage        model.ProjectLineage
+	lineageErr     error
+	importWarnings []error
+	scanners       []ingest.Scanner
+	cacheDir       string
 }
 
 // collect reads imports, prices and every selected agent's logs. Imports go
 // first so a bad file fails before a long scan
 func collect(ctx context.Context, opts reportOptions, progress *progress) (*collected, error) {
-	imported, err := readImports(opts.imports)
+	imported, importWarnings, err := readImports(opts.imports)
 	if err != nil {
 		return nil, err
 	}
@@ -263,7 +264,7 @@ func collect(ctx context.Context, opts reportOptions, progress *progress) (*coll
 	if len(opts.imports) > 0 {
 		res.Import(imported)
 	}
-	data := &collected{res: res, tbl: tbl, scanners: scanners, cacheDir: cacheDir}
+	data := &collected{res: res, tbl: tbl, scanners: scanners, cacheDir: cacheDir, importWarnings: importWarnings}
 	// session titles also come from the host's worktree history
 	want := opts.tables()
 	if opts.command == "turns" || want.Sessions || want.NeedsProjects(opts.filter, opts.dimensions) {
@@ -297,7 +298,7 @@ func (o reportOptions) readSince() time.Time {
 // warnings are what a run could still report around; res can carry more
 // than the scan added, such as plan window errors
 func (c *collected) warnings(res *ingest.Result) []error {
-	var out []error
+	out := slices.Clone(c.importWarnings)
 	if c.lineageErr != nil {
 		out = append(out, c.lineageErr)
 	}

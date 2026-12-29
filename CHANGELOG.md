@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `dagda card` draws a till receipt. It has a line for each of your top models,
+  then tokens, cache reads, sessions and the list price total. Beside it are your
+  total tokens, a square for each day and your top agents, each in its own colour.
+- `dagda card` no longer prints paths, project names or log errors, and counts
+  agents and models outside Dagda's public lists as "everything else".
+
 ## 0.8.0 (2026-12-29)
 
 - Dagda reads 15 more sources, bringing the total to 56. The additions are

@@ -444,6 +444,20 @@ func (tbl *Table) Canonical(model, provider string) (string, bool) {
 	return id, false
 }
 
+// PublicName is a model's name in the published prices, without the region or
+// tier some hosts add after it. A name only the user's own price file has isn't
+// public
+func (tbl *Table) PublicName(model string) (string, bool) {
+	id := Normalize(model)
+	if i := strings.IndexAny(id, "@:"); i > 0 {
+		if _, ok := tbl.data.model(id[:i]); ok {
+			return id[:i], true
+		}
+	}
+	_, ok := tbl.data.model(id)
+	return id, ok
+}
+
 func (tbl *Table) Resolve(model, provider string, t time.Time) (Rate, Confidence, string, bool) {
 	id := Normalize(model)
 	if id == "" {
