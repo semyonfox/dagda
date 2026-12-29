@@ -5,8 +5,8 @@ across 56 sources, from the logs already on your machine.
 
 ![dagda running the summary, daily and agents reports](docs/media/demo.gif)
 
-<sub>Real usage from the maintainer's machine, with home paths shortened. The
-dollar figures are API list value, mostly covered by subscriptions, not a bill.</sub>
+<sub>Dagda 0.8.0 running on made-up logs, with home paths shortened. The dollar
+figures are API list value, not a bill.</sub>
 
 ## Why Dagda
 
@@ -127,13 +127,13 @@ request is a check for updated model prices at most every six hours, which
 
 ![summary report](docs/media/summary.png)
 
-`dagda daily --group-by agent,model --since 2026-11-07`:
+`dagda daily --group-by agent,model --last 4`:
 
 ![daily report grouped by agent and model](docs/media/daily.png)
 
 `dagda agents --installed`:
 
-![agents found on this machine](docs/media/agents.png)
+![agents found by reading their log folders](docs/media/agents.png)
 
 ## Supported agents
 
