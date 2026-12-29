@@ -413,7 +413,7 @@ func summary(w io.Writer, th theme, rep *report.Report, truncated int, verbose b
 }
 
 func paymentRows(th theme, paid *plans.PaymentSummary) []fieldRow {
-	if paid == nil {
+	if th.hideCost || paid == nil {
 		return nil
 	}
 	period := "all recorded payment dates"
