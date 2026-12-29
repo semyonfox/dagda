@@ -100,6 +100,11 @@ func TestPaymentReportDatesFiltersJSONAndTerminal(t *testing.T) {
 			t.Errorf("%s with payments only, exit=%d stdout=%s stderr=%s", cmd, code, stdout, stderr)
 		}
 	}
+
+	code, stdout, stderr = runCapturedCLI(t, "daily", "--since", "2025-01-01", "--until", "2025-01-01", "--no-cost", "--plain", "--no-color")
+	if code != 0 || strings.TrimSpace(stdout) != "No usage matched those filters." {
+		t.Errorf("daily --no-cost with payments only, exit=%d stdout=%s stderr=%s", code, stdout, stderr)
+	}
 }
 
 func TestPaymentReportRejectsInvalidBillingConfig(t *testing.T) {
