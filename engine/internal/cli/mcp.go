@@ -207,7 +207,8 @@ func trimJSON(raw []byte, limit int) string {
 	cut := map[string]int{}
 	for key, v := range doc {
 		list, ok := v.([]any)
-		if !ok || len(list) <= limit {
+		// group_by describes the levels of every row, even when only one row fits
+		if !ok || key == "group_by" || len(list) <= limit {
 			continue
 		}
 		cut[key] = len(list)

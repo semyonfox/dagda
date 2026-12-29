@@ -14,14 +14,14 @@ func TestMCPSession(t *testing.T) {
 	run := func(_ context.Context, args []string) ([]byte, []byte, bool) {
 		calls = append(calls, args)
 		if args[0] == "daily" {
-			return []byte(`{"command":"daily","rows":[{"key":"2026-09-01"},{"key":"2026-09-02"},{"key":"2026-09-03"}],"totals":{"cost":3}}`), []byte("dagda: warning: one bad file\n"), true
+			return []byte(`{"command":"daily","group_by":["project","branch","model"],"rows":[{"key":"2026-09-01"},{"key":"2026-09-02"},{"key":"2026-09-03"}],"totals":{"cost":3}}`), []byte("dagda: warning: one bad file\n"), true
 		}
 		return nil, []byte("dagda: unknown agent \"claudee\"\n"), false
 	}
 	in := strings.Join([]string{
 		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2099-01-01"}}`,
 		`{"jsonrpc":"2.0","method":"notifications/initialized"}`,
-		`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"usage_report","arguments":{"report":"daily","agents":["claude","codex"],"last":7,"limit":2}}}`,
+		`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"usage_report","arguments":{"report":"daily","agents":["claude","codex"],"last":7,"limit":2,"group_by":["project","branch","model"]}}}`,
 		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"usage_report","arguments":{"agent":"claude"}}}`,
 		`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"expensive_calls","arguments":{"agents":["claudee"]}}}`,
 		`{"jsonrpc":"2.0","id":5,"method":"resources/list"}`,
@@ -47,17 +47,21 @@ func TestMCPSession(t *testing.T) {
 		t.Errorf("an unknown client version should get the newest, got %v", v)
 	}
 
-	if len(calls) != 2 || !slices.Equal(calls[0], []string{"daily", "--json", "--plain", "--limit", "0", "--agent", "claude", "--agent", "codex", "--last", "7"}) {
+	if len(calls) != 2 || !slices.Equal(calls[0], []string{"daily", "--json", "--plain", "--limit", "0", "--agent", "claude", "--agent", "codex", "--last", "7", "--group-by", "project,branch,model"}) {
 		t.Fatalf("command lines = %q", calls)
 	}
 	report := replies[1]["result"].(map[string]any)
 	content := report["content"].([]any)
 	var doc struct {
+		GroupBy   []string               `json:"group_by"`
 		Rows      []struct{ Key string } `json:"rows"`
 		Truncated map[string]int         `json:"truncated_lists"`
 	}
 	if err := json.Unmarshal([]byte(content[0].(map[string]any)["text"].(string)), &doc); err != nil {
 		t.Fatal(err)
+	}
+	if !slices.Equal(doc.GroupBy, []string{"project", "branch", "model"}) || doc.Truncated["group_by"] != 0 {
+		t.Errorf("report lost its grouping = %+v", doc)
 	}
 	// a timeline keeps its latest rows
 	if len(doc.Rows) != 2 || doc.Rows[0].Key != "2026-09-02" || doc.Truncated["rows"] != 3 {

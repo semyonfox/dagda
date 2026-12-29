@@ -82,3 +82,27 @@ func TestReadRecordsRejectsOtherFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestReadRecordsRequiresCompleteExport(t *testing.T) {
+	var record model.Record
+	record.Set(&model.Turn{Agent: model.AgentCodex, Usage: model.Usage{Input: 7}})
+	var buf bytes.Buffer
+	if err := WriteRecords(&buf, []*model.Record{&record}); err != nil {
+		t.Fatal(err)
+	}
+	data := buf.Bytes()
+	if turns, _, err := ReadRecords(bytes.NewReader(data)); err != nil || len(turns) != 1 {
+		t.Fatalf("complete export: %d records, %v", len(turns), err)
+	}
+	bad := bytes.Clone(data)
+	bad[len(bad)-8] ^= 1
+	for name, input := range map[string][]byte{
+		"truncated": data[:len(data)-1],
+		"checksum":  bad,
+		"joined":    bytes.Repeat(data, 2),
+	} {
+		if _, _, err := ReadRecords(bytes.NewReader(input)); err == nil {
+			t.Errorf("accepted %s export", name)
+		}
+	}
+}
