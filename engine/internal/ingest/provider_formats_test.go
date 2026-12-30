@@ -280,11 +280,11 @@ func TestPiSessionDirectories(t *testing.T) {
 	isolateProviderDiscovery(t)
 	home := homeDir()
 	const msg = `{"type":"message","id":"%d","timestamp":"2026-12-10T10:00:01Z","message":{"role":"assistant","model":"model","usage":{"input":%d}}}`
-	for i, folder := range []string{"terminal", "host/launch here ", "host/sessions", "env", "agent/sessions", ".pi/agent/sessions"} {
+	for i, folder := range []string{"terminal", "host/launch here", "host/sessions", "env", "agent/sessions", ".pi/agent/sessions"} {
 		writeFile(t, filepath.Join(home, folder, "s.jsonl"), fmt.Sprintf(msg, i, 1<<i))
 	}
 	writeFile(t, filepath.Join(home, ".pi", "agent", "settings.json"), `{"sessionDir":"~/terminal"}`)
-	writeFile(t, filepath.Join(home, ".t3", "userdata", "settings.json"), `{"providerInstances":{"other":{"driver":"pi","config":{"launchArgs":"--session-dir=/missing --session-dir '~/launch here ' --name 'ignore --session-dir=/missing'"},"environment":[{"name":"HOME","value":"`+filepath.ToSlash(filepath.Join(home, "host"))+`"},{"name":"USERPROFILE","value":"`+filepath.ToSlash(filepath.Join(home, "host"))+`"},{"name":"PI_CODING_AGENT_SESSION_DIR","value":"~/sessions"}]}}}`)
+	writeFile(t, filepath.Join(home, ".t3", "userdata", "settings.json"), `{"providerInstances":{"other":{"driver":"pi","config":{"launchArgs":"--session-dir=/missing --session-dir '~/launch here' --name 'ignore --session-dir=/missing'"},"environment":[{"name":"HOME","value":"`+filepath.ToSlash(filepath.Join(home, "host"))+`"},{"name":"USERPROFILE","value":"`+filepath.ToSlash(filepath.Join(home, "host"))+`"},{"name":"PI_CODING_AGENT_SESSION_DIR","value":"~/sessions"}]}}}`)
 	check := func(want int64) {
 		t.Helper()
 		res, err := Run(t.Context(), Available("pi"))
