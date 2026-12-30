@@ -128,13 +128,13 @@ func renderPrice(w io.Writer, th theme, tbl *pricing.Table, query string) bool {
 	t.render(w)
 
 	last := m.Rates[len(m.Rates)-1]
-	if last.TierThreshold > 0 {
+	for r := &last; r != nil && r.TierThreshold > 0; r = tbl.HigherTier(r, m.ID, time.Now()) {
 		io.WriteString(w, "    "+th.dim(fmt.Sprintf(
 			"above %s context: input %s · output %s · cache read %s",
-			tokens(last.TierThreshold),
-			rateAt(last.TierIn, neededDecimals(last.TierIn)),
-			rateAt(last.TierOut, neededDecimals(last.TierOut)),
-			rateAt(last.TierCacheRead, neededDecimals(last.TierCacheRead))))+"\n")
+			tokens(r.TierThreshold),
+			rateAt(r.TierIn, neededDecimals(r.TierIn)),
+			rateAt(r.TierOut, neededDecimals(r.TierOut)),
+			rateAt(r.TierCacheRead, neededDecimals(r.TierCacheRead))))+"\n")
 	}
 
 	if last.Schedule != "" && last.OffPeak != nil {

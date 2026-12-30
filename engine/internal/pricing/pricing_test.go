@@ -422,7 +422,7 @@ func TestHasNegativeRateCoversEveryRateField(t *testing.T) {
 			if !hasNegativeRate(&Model{Rates: []Rate{r}}) {
 				t.Errorf("negative Rate.%s accepted, add it to hasNegativeRate in refresh.go", field.Name)
 			}
-		case field.Type.Kind() == reflect.Pointer && field.Type.Elem().Kind() == reflect.Struct:
+		case field.IsExported() && field.Type.Kind() == reflect.Pointer && field.Type.Elem().Kind() == reflect.Struct:
 			card := field.Type.Elem()
 			for j := range card.NumField() {
 				if card.Field(j).Type.Kind() != reflect.Float64 {
@@ -507,5 +507,31 @@ func TestLocalDayStopsAtAClockChange(t *testing.T) {
 		if day != DateOf(c.at) || from != c.from || until != c.until {
 			t.Errorf("%s: got %v %d to %d, want %d to %d", c.at, day, from, until, c.from, c.until)
 		}
+	}
+}
+
+func TestPublishedTimeCrossesTheReportDay(t *testing.T) {
+	old := time.Local
+	time.Local = time.FixedZone("east", 10*3600)
+	defer func() { time.Local = old }()
+	tbl := bundledTable(t, `{"schema":2,"updated":"2026-09-10","models":{
+		"deepseek-v4-pro":{"rates":[
+			{"from":"2026-04-26","source":"deepseek","in":0.435},
+			{"from":"2026-08-16","source":"deepseek","schedule":"deepseek_peak","in":1.32}
+		]},
+		"future":{"rates":[
+			{"from":"2020-01-01","in":1},
+			{"from":"9999-12-31","in":2}
+		]}
+	}}`)
+	switchAt := time.Date(2026, 8, 16, 16, 0, 0, 0, time.UTC)
+	before, _, _ := tbl.Lookup("deepseek-v4-pro", "", switchAt.Add(-time.Second))
+	after, _, _ := tbl.Lookup("deepseek-v4-pro", "", switchAt)
+	_, until := before.Validity(switchAt.Add(-time.Second))
+	if before.In != 0.435 || after.In != 1.32 || until != switchAt.Unix() {
+		t.Errorf("before %v until %v, after %v", before.In, time.Unix(until, 0), after.In)
+	}
+	if r, _, _ := tbl.Lookup("future", "", time.Time{}); r.In != 1 {
+		t.Errorf("an undated call used the scheduled rate %v", r.In)
 	}
 }

@@ -96,6 +96,13 @@ func main() {
 		carrySpeedRates(prev, next)
 	}
 	changes := sync(prev, next, effective)
+	if speedRaw != nil {
+		if n, err := addSnapshots(next, speedRaw); err != nil {
+			warnf("dated snapshots: %v", err)
+		} else if n > 0 {
+			fmt.Printf("%d dated snapshots added\n", n)
+		}
+	}
 
 	report(changes)
 	if *dryRun {

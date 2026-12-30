@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/pricing"
@@ -17,17 +18,6 @@ func sync(prev, next *dataset, effective pricing.Date) []change {
 			continue
 		}
 		upstreamFirstParty[id] = true
-		// the sync only ever dates a rate today, so a later one came from
-		// firstparty.json and stops applying once the vendor publishes upstream
-		if pm, ok := prevModel(prev, id); ok {
-			kept := make([]pricing.Rate, 0, len(pm.Rates))
-			for _, r := range pm.Rates {
-				if !r.From.After(effective) {
-					kept = append(kept, r)
-				}
-			}
-			pm.Rates = kept
-		}
 	}
 
 	changes := merge(prev, next, effective)
@@ -40,14 +30,6 @@ func sync(prev, next *dataset, effective pricing.Date) []change {
 		}
 	}
 	return kept
-}
-
-func prevModel(prev *dataset, id string) (*pricing.Model, bool) {
-	if prev == nil {
-		return nil, false
-	}
-	m, ok := prev.Models[id]
-	return m, ok && m != nil
 }
 
 type change struct {
@@ -66,7 +48,10 @@ func merge(prev, next *dataset, effective pricing.Date) []change {
 		return changes
 	}
 	next.Schedules = prev.Schedules
-	dropPlanPlaceholders(prev)
+	repairPrevious(prev)
+	for _, m := range prev.Models {
+		keepVendorRates(m)
+	}
 	for alias, target := range prev.Aliases {
 		// an id that now has its own first-party rate must not stay shadowed
 		if m, ok := next.Models[alias]; ok && m.FirstParty {
@@ -86,6 +71,12 @@ func merge(prev, next *dataset, effective pricing.Date) []change {
 			continue
 		}
 		latest, fresh := pm.Rates[len(pm.Rates)-1], nm.Rates[0]
+		// if a cloud price won by mistake, recover the vendor's own history
+		if tier, _ := rankFor(id, latest.Source); nm.FirstParty && tier == 1 {
+			if own := prev.ByProvider[providerLookupKey(fresh.Source, id)]; own != nil && len(own.Rates) > 0 {
+				pm = own
+			}
+		}
 		if mergeRates(pm, nm, effective) {
 			changes = append(changes, change{
 				model: id, kind: "changed",
@@ -105,23 +96,26 @@ func merge(prev, next *dataset, effective pricing.Date) []change {
 		next.ByProvider = make(map[string]*pricing.Model)
 	}
 	mergeProviderRates(prev.ByProvider, next.ByProvider, effective)
+	for _, m := range next.Models {
+		keepVendorRates(m)
+	}
 	for _, models := range []map[string]*pricing.Model{next.Models, next.ByProvider} {
 		for _, m := range models {
 			collapseSameDay(m)
 			dropBlips(m)
 		}
 	}
-	for _, m := range next.Models {
-		keepVendorRates(m)
-	}
 	return changes
 }
 
-// dropPlanPlaceholders clears the plan zeros older syncs stored as prices.
-func dropPlanPlaceholders(ds *dataset) {
+// older syncs stored both plan placeholders and missing read prices as zero
+func repairPrevious(ds *dataset) {
 	for _, models := range []map[string]*pricing.Model{ds.Models, ds.ByProvider} {
 		for id, m := range models {
 			m.Rates = slices.DeleteFunc(m.Rates, planPlaceholder)
+			for i := range m.Rates {
+				repairMissingRead(m.ID, &m.Rates[i])
+			}
 			if len(m.Rates) == 0 {
 				delete(models, id)
 				if m.ID == id {
@@ -139,7 +133,7 @@ func dropPlanPlaceholders(ds *dataset) {
 func keepVendorRates(m *pricing.Model) {
 	vendorPriced := false
 	m.Rates = slices.DeleteFunc(m.Rates, func(r pricing.Rate) bool {
-		tier, _ := rankOf(r.Source)
+		tier, _ := rankFor(m.ID, r.Source)
 		if tier == 0 && (r.In > 0 || r.Out > 0) {
 			vendorPriced = true
 		}
@@ -165,7 +159,8 @@ const blipDays = 3
 func dropBlips(m *pricing.Model) {
 	for i := 1; i+1 < len(m.Rates); {
 		before, blip, after := m.Rates[i-1], m.Rates[i], m.Rates[i+1]
-		if sameRate(before, after) && daysBetween(blip.From, after.From) <= blipDays {
+		tier, _ := rankFor(m.ID, blip.Source)
+		if tier != 0 && blip.Schedule == "" && sameRate(before, after) && daysBetween(blip.From, after.From) <= blipDays {
 			m.Rates = append(m.Rates[:i:i], m.Rates[i+2:]...)
 			continue
 		}
@@ -185,14 +180,40 @@ func mergeProviderRates(prev, next map[string]*pricing.Model, effective pricing.
 		}
 	}
 	for key, pm := range prev {
-		if _, ok := next[key]; !ok {
-			next[key] = pm
+		if _, ok := next[key]; ok {
+			continue
+		}
+		next[key] = pm
+		// earlier calls still need the prices past the old threshold
+		if last := pm.Rates[len(pm.Rates)-1]; last.TierThreshold > 0 && droppedTier(key, next) {
+			last.From = effective
+			last.TierThreshold = 0
+			last.TierIn, last.TierOut, last.TierCacheRead, last.TierCacheWrite = 0, 0, 0, 0
+			pm.Rates = append(pm.Rates, last)
 		}
 	}
 }
 
+// a card still listed without its further context thresholds has lost them
+func droppedTier(key string, next map[string]*pricing.Model) bool {
+	provider, id, _ := strings.Cut(key, "\x00")
+	provider, _, higher := strings.Cut(provider, "@")
+	_, listed := next[providerLookupKey(provider, id)]
+	return higher && listed
+}
+
 func mergeRates(prev, next *pricing.Model, effective pricing.Date) bool {
+	for i := range prev.Rates {
+		r := &prev.Rates[i]
+		r.TierThreshold = contextLimit(r.Source, prev.ID, r.TierThreshold)
+	}
 	latest, fresh := prev.Rates[len(prev.Rates)-1], next.Rates[0]
+	// a flat snapshot cannot cancel a vendor announcement or price every hour
+	if latest.From.After(effective) || latest.Schedule != "" && fresh.Schedule == "" {
+		next.Rates = prev.Rates
+		warnUnannounced(next, fresh)
+		return false
+	}
 	// A newly free route needs review before replacing a paid rate.
 	if (latest.In > 0 || latest.Out > 0) && fresh.In == 0 && fresh.Out == 0 {
 		fmt.Fprintf(os.Stderr, "Retaining paid rates for %s: upstream now reports zero; review required\n", next.ID)
@@ -206,7 +227,12 @@ func mergeRates(prev, next *pricing.Model, effective pricing.Date) bool {
 	if latest.CacheRead == 0 && fresh.CacheRead > 0 {
 		filled := latest
 		filled.CacheRead = fresh.CacheRead
-		filled.Source = fresh.Source
+		if latest.TierCacheRead == 0 {
+			filled.TierCacheRead = fresh.TierCacheRead
+		}
+		if fresh.CacheRead != fresh.In {
+			filled.Source = fresh.Source
+		}
 		if sameRate(filled, fresh) {
 			next.Rates = append([]pricing.Rate{}, prev.Rates...)
 			next.Rates[len(next.Rates)-1] = filled
@@ -230,6 +256,17 @@ func mergeRates(prev, next *pricing.Model, effective pricing.Date) bool {
 	return true
 }
 
+// announced and scheduled prices are checked by hand, so a new quote can't
+// replace them, but someone has to look at it
+func warnUnannounced(m *pricing.Model, fresh pricing.Rate) {
+	for _, r := range m.Rates {
+		if r.In == fresh.In && r.Out == fresh.Out || r.OffPeak != nil && r.OffPeak.In == fresh.In && r.OffPeak.Out == fresh.Out {
+			return
+		}
+	}
+	warnf("Keeping the published rates for %s, but %s now says $%v in and $%v out, review required", m.ID, fresh.Source, fresh.In, fresh.Out)
+}
+
 func cmpOr(a, b *pricing.SpeedRate) *pricing.SpeedRate {
 	if a != nil {
 		return a
@@ -238,6 +275,9 @@ func cmpOr(a, b *pricing.SpeedRate) *pricing.SpeedRate {
 }
 
 func sameRate(a, b pricing.Rate) bool {
+	if a.Schedule != b.Schedule || (a.OffPeak == nil) != (b.OffPeak == nil) || a.OffPeak != nil && *a.OffPeak != *b.OffPeak {
+		return false
+	}
 	return a.In == b.In && a.Out == b.Out &&
 		a.CacheRead == b.CacheRead && a.CacheWrite == b.CacheWrite &&
 		a.CacheWrite1h == b.CacheWrite1h &&

@@ -30,6 +30,7 @@ var firstParty = []string{
 	"cohere",
 	"nvidia",
 	"xiaomi",
+	"stepfun-ai",
 	"stepfun",
 	"inception",
 	"morph",
@@ -44,18 +45,40 @@ var infraFallback = []string{
 	"sambanova", "vercel", "azure", "amazon-bedrock",
 }
 
-func rankOf(provider string) (tier int, rank int) {
+// several vendors also sell access to other labs' models
+var familyOwners = map[string]string{
+	"grok": "xai", "gpt": "openai", "claude": "anthropic", "gemini": "google",
+	"deepseek": "deepseek", "kimi": "moonshotai", "minimax": "minimax", "glm": "zai",
+	"step": "stepfun-ai", "codestral": "mistral", "mistral": "mistral", "llama": "meta",
+	"qwen": "alibaba", "qwen3": "alibaba", "qwen4": "alibaba",
+}
+
+func rankFor(id, provider string) (tier int, rank int) {
 	for i, p := range firstParty {
-		if p == provider {
+		if p != provider {
+			continue
+		}
+		family, _, _ := strings.Cut(id, "-")
+		owner := familyOwners[family]
+		if owner == "" || owner == provider || (owner == "zai" && provider == "zhipuai") {
 			return 0, i
 		}
+		return 1, i
 	}
 	for i, p := range infraFallback {
 		if p == provider {
-			return 1, i
+			return 2, i
 		}
 	}
-	return 2, 0
+	return 3, 0
+}
+
+// schema 2 uses an exclusive lower bound. xAI's higher price starts at 200k
+func contextLimit(provider, id string, size int64) int64 {
+	if provider == "xai" && strings.HasPrefix(id, "grok-4.") && size == 200_000 {
+		return 199_999
+	}
+	return size
 }
 
 func better(aTier, aRank, bTier, bRank int) bool {
@@ -106,8 +129,7 @@ type mdProvider struct {
 type candidate struct {
 	tier, rank int
 	rate       pricing.Rate
-	// hasCacheRead separates a published cache-read price from a missing one,
-	// which toRate otherwise stores as a zero that bills cached tokens as free
+	// prefer an explicit price over the full-input fallback
 	hasCacheRead bool
 }
 
@@ -164,8 +186,13 @@ func build(providers map[string]mdProvider, effective pricing.Date) *dataset {
 			// the route gets the real (marked-up or discounted) price.
 			key := providerLookupKey(provID, id)
 			ds.ByProvider[key] = &pricing.Model{ID: id, Rates: []pricing.Rate{rate}}
+			below := rate.TierThreshold
+			for _, higher := range higherTiers(rate, *m.Cost, id, provID) {
+				ds.ByProvider[pricing.HigherTierKey(provID, below)+"\x00"+id] = &pricing.Model{ID: id, Rates: []pricing.Rate{higher}}
+				below = higher.TierThreshold
+			}
 
-			tier, rank := rankOf(provID)
+			tier, rank := rankFor(id, provID)
 			cand := candidate{tier: tier, rank: rank, rate: rate, hasCacheRead: m.Cost.CacheRead != nil}
 			if cur, seen := best[id]; !seen || cand.beats(cur) {
 				best[id] = cand
@@ -201,11 +228,15 @@ func toRate(c mdCost, modelID, provID string, effective pricing.Date) (pricing.R
 	r := pricing.Rate{From: effective, In: in, Out: out, Source: provID}
 	if v, ok := sane(c.CacheRead); ok {
 		r.CacheRead = v
+	} else {
+		r.CacheRead = readPrice(provID, modelID, in)
 	}
 
 	anthropicFamily := provID == "anthropic" || strings.HasPrefix(modelID, "claude")
 	if v, ok := sane(c.CacheWrite); ok {
 		r.CacheWrite = v
+	} else if provID == "minimax" && modelID == "minimax-m2" && in == 0.30 {
+		r.CacheWrite = 0.375
 	} else if anthropicFamily {
 		// Anthropic bills a 5-minute cache write at 1.25x input. nobody else
 		// gets that guess, they fall back to the input rate
@@ -218,31 +249,88 @@ func toRate(c mdCost, modelID, provID string, effective pricing.Date) (pricing.R
 	}
 
 	for _, t := range c.Tiers {
-		if t.Tier.Type != "context" || t.Tier.Size <= 0 {
-			continue
+		if addTier(&r, t, c, modelID, provID) {
+			break
 		}
-		ti, okTi := sane(t.Input)
-		to, okTo := sane(t.Output)
-		if !okTi && !okTo {
-			continue
-		}
-		r.TierThreshold = t.Tier.Size
-		r.TierIn, r.TierOut = ti, to
-		if v, ok := sane(t.CacheRead); ok {
-			r.TierCacheRead = v
-		} else if anthropicFamily && in > 0 && r.CacheRead > 0 && ti > 0 {
-			r.TierCacheRead = r.CacheRead * ti / in
-		}
-		if v, ok := sane(t.CacheWrite); ok {
-			r.TierCacheWrite = v
-		} else if anthropicFamily {
-			r.TierCacheWrite = ti * 1.25
-		} else {
-			r.TierCacheWrite = ti
-		}
-		break
 	}
 	return r, true
+}
+
+func addTier(r *pricing.Rate, t mdTier, c mdCost, modelID, provID string) bool {
+	if t.Tier.Type != "context" || t.Tier.Size <= 0 {
+		return false
+	}
+	ti, okTi := sane(t.Input)
+	to, okTo := sane(t.Output)
+	if !okTi && !okTo {
+		return false
+	}
+	anthropicFamily := provID == "anthropic" || strings.HasPrefix(modelID, "claude")
+	r.TierThreshold = contextLimit(provID, modelID, t.Tier.Size)
+	r.TierIn, r.TierOut = ti, to
+	if v, ok := sane(t.CacheRead); ok {
+		r.TierCacheRead = v
+	} else if c.CacheRead == nil && ti > 0 {
+		r.TierCacheRead = readPrice(provID, modelID, ti)
+	} else if anthropicFamily && r.In > 0 && r.CacheRead > 0 && ti > 0 {
+		r.TierCacheRead = r.CacheRead * ti / r.In
+	}
+	if v, ok := sane(t.CacheWrite); ok {
+		r.TierCacheWrite = v
+	} else if anthropicFamily {
+		r.TierCacheWrite = ti * 1.25
+	} else {
+		r.TierCacheWrite = ti
+	}
+	return true
+}
+
+// a card holds one long-context threshold. Alibaba's have up to three, so each
+// further one gets its own card, which starts from the prices before it
+func higherTiers(r pricing.Rate, c mdCost, modelID, provID string) []pricing.Rate {
+	var out []pricing.Rate
+	for _, t := range c.Tiers {
+		if t.Tier.Size <= r.TierThreshold {
+			continue
+		}
+		next := pricing.Rate{From: r.From, In: r.TierIn, Out: r.TierOut, CacheRead: r.TierCacheRead, CacheWrite: r.TierCacheWrite, CacheWrite1h: r.CacheWrite1h, Source: provID}
+		if next.CacheRead == 0 {
+			next.CacheRead = r.CacheRead
+		}
+		if addTier(&next, t, c, modelID, provID) {
+			out = append(out, next)
+			r = next
+		}
+	}
+	return out
+}
+
+// the old format cannot distinguish omitted and free reads. only
+// backfill the specific vendor cards we could verify
+func repairMissingRead(id string, r *pricing.Rate) {
+	if r.CacheRead != 0 || r.From.After(pricing.Date{Y: 2026, M: 12, D: 29}) {
+		return
+	}
+	switch {
+	case r.Source == "openai" && (id == "gpt-5-pro" || id == "o1-pro" || id == "o3-pro"):
+		r.CacheRead = r.In
+	case r.Source == "minimax" && id == "minimax-m2" && r.In == 0.30:
+		r.CacheRead, r.CacheWrite = 0.03, 0.375
+	case r.Source == "alibaba" && id == "qwen3.5-plus":
+		r.CacheRead, r.TierCacheRead = r.In/10, r.TierIn/10
+	}
+}
+
+// no published discount means the normal input rate. explicit zeroes
+// never reach this fallback. see ADR-0001 for the two omitted discounts
+func readPrice(provider, id string, input float64) float64 {
+	switch {
+	case provider == "minimax" && id == "minimax-m2" && input == 0.30:
+		return 0.03
+	case provider == "alibaba" && id == "qwen3.5-plus":
+		return input / 10
+	}
+	return input
 }
 
 func sane(v *float64) (float64, bool) {

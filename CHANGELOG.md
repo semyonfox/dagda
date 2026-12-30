@@ -7,6 +7,13 @@
   total tokens, a square for each day and your top agents, each in its own colour.
 - `dagda card` no longer prints paths, project names or log errors, and counts
   agents and models outside Dagda's public lists as "everything else".
+- Price changes apply from the right day, and from the hour where the vendor
+  published one. This corrects Gemini Flash, GPT-5.6 Sol, DeepSeek, Grok and
+  MAI-Code-2, among others. Announced price rises no longer apply early.
+  v0.8.0 can still use one early for a call that has no date.
+- Dated names such as `gpt-5.5-2026-04-23` and names ending in `[1m]` are
+  priced. Models with several long-context thresholds use all of them.
+- Cached input with no published price costs the input rate instead of nothing.
 
 ## 0.8.0 (2026-12-29)
 

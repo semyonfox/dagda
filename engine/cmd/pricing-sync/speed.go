@@ -49,6 +49,45 @@ func attachSpeedRates(ds *dataset, raw []byte) (int, error) {
 	return attached, nil
 }
 
+var datedID = regexp.MustCompile(`^(.+)-20\d{2}-?\d{2}-?\d{2}$`)
+
+// models.dev leaves out many dated snapshots. LiteLLM lists them, so point
+// those that cost the same as the vendor's undated model at its card
+func addSnapshots(ds *dataset, raw []byte) (int, error) {
+	var entries map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &entries); err != nil {
+		return 0, fmt.Errorf("litellm returned invalid JSON: %w", err)
+	}
+	added := 0
+	for id, rawEntry := range entries {
+		match := datedID.FindStringSubmatch(id)
+		if match == nil || ds.Models[id] != nil || ds.Aliases[id] != "" && ds.Aliases[id] != match[1] {
+			continue
+		}
+		var entry struct {
+			Provider string   `json:"litellm_provider"`
+			In       *float64 `json:"input_cost_per_token"`
+			Out      *float64 `json:"output_cost_per_token"`
+		}
+		base := ds.Models[match[1]]
+		if json.Unmarshal(rawEntry, &entry) != nil || entry.In == nil || entry.Out == nil || base == nil || !base.FirstParty {
+			continue
+		}
+		card := base.Rates[len(base.Rates)-1]
+		same := card.Source == entry.Provider && sameMoney(card.In, *entry.In*1e6) && sameMoney(card.Out, *entry.Out*1e6)
+		if ds.Aliases[id] != "" {
+			// either source can be behind the other, so this isn't enough to undo it
+			if !same {
+				warnf("%s is priced as %s, but its own price is now different, review required", id, base.ID)
+			}
+		} else if same {
+			ds.Aliases[id] = base.ID
+			added++
+		}
+	}
+	return added, nil
+}
+
 func setSpeed(r *pricing.Rate, card [2]*pricing.SpeedRate) bool {
 	r.Priority = checkedSpeed(*r, card[0])
 	r.Ultrafast = checkedSpeed(*r, card[1])

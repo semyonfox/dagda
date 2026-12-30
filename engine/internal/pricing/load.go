@@ -185,4 +185,5 @@ func sortRates(m *Model) {
 			m.Rates[j], m.Rates[j-1] = m.Rates[j-1], m.Rates[j]
 		}
 	}
+	m.setEffectiveTimes()
 }
