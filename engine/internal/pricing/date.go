@@ -135,3 +135,36 @@ func (d *Date) UnmarshalJSON(b []byte) error {
 	*d = parsed
 	return nil
 }
+
+// schema 2 publishes calendar dates. only the vendor switches with a known
+// time override the report day, and only for these vendor cards (ADR-0001)
+func (m *Model) setEffectiveTimes() {
+	for i := 1; i < len(m.Rates); i++ {
+		r, prev := &m.Rates[i], &m.Rates[i-1]
+		d := r.From
+		hour, minute := 0, 0
+		switch {
+		case r.Source == "deepseek":
+			switch {
+			case d == (Date{2026, 4, 26}) && (m.ID == "deepseek-v4-pro" || m.ID == "deepseek-v4-flash"):
+				hour, minute = 12, 15
+			case d == (Date{2026, 8, 16}) && r.Schedule == "deepseek_peak":
+				hour = 16
+			case d == (Date{2026, 9, 10}) && r.Schedule == "deepseek_peak":
+				hour = 4
+			case r.Schedule != "deepseek_peak" && prev.Schedule != "deepseek_peak":
+				continue
+			}
+		case r.Source == "xai" && d == (Date{2026, 5, 15}) && r.TierThreshold == 199_999:
+			hour = 19
+		case r.Source == "openai" && (m.ID == "gpt-6.2-sol" || m.ID == "gpt-6.2-astra") && d == (Date{2027, 3, 1}):
+			hour = 8
+		case r.Source == "anthropic" && m.ID == "claude-opus-4-6-fast" && d == (Date{2026, 2, 17}):
+			hour = 8
+		default:
+			continue
+		}
+		r.from = time.Date(d.Y, time.Month(d.M), d.D, hour, minute, 0, 0, time.UTC).Unix()
+		prev.until = r.from
+	}
+}

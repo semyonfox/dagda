@@ -330,7 +330,7 @@ func skipValue(s string, i int) int {
 		for at := i; ; {
 			n := strings.IndexByte(s[at:], '}')
 			if n < 0 {
-				return -1
+				break // a download can mix compact and indented objects
 			}
 			if at += n + 1; strings.HasSuffix(s[i:at-1], start) {
 				return at

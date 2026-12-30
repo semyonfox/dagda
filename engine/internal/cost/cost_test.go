@@ -300,3 +300,20 @@ func TestSpeedCardPricesCacheWrites(t *testing.T) {
 	near(t, Of(model.Turn{Model: "m1", Timestamp: at("2026-06-01"), ServiceTier: "ultrafast",
 		Usage: model.Usage{Output: 1_000_000}}, tbl).USD, 100)
 }
+
+func TestPricerStopsAtScheduleBoundaries(t *testing.T) {
+	tbl := table()
+	r := &tbl.Models["m1"].Rates[0]
+	r.Schedule = "peak"
+	r.OffPeak = &pricing.OffPeakRate{In: 5, Out: 50}
+	tbl.Schedules = map[string]pricing.Schedule{"peak": {Days: []int{0}, Windows: [][]string{{"01:00", "04:00"}, {"06:00", "10:00"}}}}
+	p := NewPricer(tbl)
+	record := model.Record{Attributes: &model.Attributes{}, Model: "m1", Usage: model.Usage{Input: 1_000_000}}
+	for _, tc := range []struct {
+		hour int
+		usd  float64
+	}{{0, 5}, {1, 10}, {3, 10}, {4, 5}, {6, 10}, {10, 5}, {9, 10}, {25, 5}} {
+		record.Timestamp = time.Date(2026, 12, 28, tc.hour, 0, 0, 0, time.UTC)
+		near(t, p.Of(&record).USD, tc.usd)
+	}
+}

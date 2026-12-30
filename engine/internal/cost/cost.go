@@ -60,7 +60,7 @@ type Pricer struct {
 
 type quote struct {
 	rateKey
-	from, until int64 // the local day it holds for, in Unix seconds
+	from, until int64 // the range it holds for, in Unix seconds
 	billing     Billing
 	rate        pricing.Rate
 	confidence  pricing.Confidence
@@ -94,11 +94,11 @@ func (p *Pricer) quote(t *model.Record) *quote {
 	rate, confidence, canonical, ok := p.tbl.Resolve(t.Model, t.Provider, t.Timestamp)
 	q.confidence, q.canonical, q.priced = confidence, canonical, ok
 	if ok {
-		q.stale = !t.Timestamp.IsZero() && rate.From.After(pricing.DateOf(t.Timestamp))
+		q.stale = !t.Timestamp.IsZero() && rate.PredatesHistory()
 		q.rate = rate.ForService(t.ServiceTier)
 	}
-	if reusable && rate.Schedule == "" {
-		_, q.from, q.until = pricing.LocalDay(t.Timestamp)
+	if reusable {
+		q.from, q.until = rate.Validity(t.Timestamp)
 		p.recent[p.next] = *q
 		q = &p.recent[p.next]
 		p.last = p.next

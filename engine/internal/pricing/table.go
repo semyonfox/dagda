@@ -2,7 +2,8 @@
 package pricing
 
 import (
-	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -54,6 +55,10 @@ type Rate struct {
 
 	Priority  *SpeedRate `json:"priority,omitempty"`
 	Ultrafast *SpeedRate `json:"ultrafast,omitempty"`
+
+	late        bool  // starts after the call it was picked for
+	from, until int64 // bounds of a resolved price within the report day
+	higher      *Rate // the card for prompts past this one's threshold
 }
 
 // SpeedRate is a faster tier's card. It shares the standard card's long-context
@@ -101,7 +106,7 @@ func (r Rate) ForService(tier string) Rate {
 		fast.TierCacheRead = pick(s.TierCacheRead, r.TierCacheRead)
 		fast.TierCacheWrite = pick(s.TierCacheWrite, r.TierCacheWrite)
 	}
-	fast.Priority, fast.Ultrafast = nil, nil
+	fast.Priority, fast.Ultrafast, fast.higher = nil, nil, nil
 	return fast
 }
 
@@ -118,46 +123,60 @@ type Schedule struct {
 	Windows [][]string `json:"windows"`
 }
 
-func (s Schedule) covers(t time.Time) bool {
+// windows use UTC and weekdays start on Monday
+func (s Schedule) window(t time.Time) (bool, int64, int64) {
 	if t.IsZero() {
-		return false
+		return false, 0, 0
 	}
 	u := t.UTC()
-	// Python's weekday() is Monday=0; Go's is Sunday=0.
-	weekday := (int(u.Weekday()) + 6) % 7
-	found := false
-	for _, d := range s.Days {
-		if d == weekday {
-			found = true
-			break
+	h, m, sec := u.Clock()
+	now := h*60 + m
+	midnight := u.Unix() - int64(now*60+sec)
+	from, until := 0, 24*60
+	peak := false
+	if slices.Contains(s.Days, (int(u.Weekday())+6)%7) {
+		for _, w := range s.Windows {
+			if len(w) < 2 {
+				continue
+			}
+			start, end := minutes(w[0]), minutes(w[1])
+			switch {
+			case start < 0 || end <= start:
+				continue
+			case start > now:
+				until = min(until, start)
+			case end <= now:
+				from = max(from, end)
+			default:
+				from, until, peak = start, end, true
+			}
 		}
 	}
-	if !found {
-		return false
-	}
-	minutes := u.Hour()*60 + u.Minute()
-	for _, w := range s.Windows {
-		if len(w) < 2 {
-			continue
-		}
-		start, err1 := parseHHMM(w[0])
-		end, err2 := parseHHMM(w[1])
-		if err1 != nil || err2 != nil {
-			continue
-		}
-		if start <= minutes && minutes < end {
-			return true
-		}
-	}
-	return false
+	return peak, midnight + int64(from)*60, midnight + int64(until)*60
 }
 
-func parseHHMM(s string) (int, error) {
-	var h, m int
-	if _, err := fmt.Sscanf(strings.TrimSpace(s), "%d:%d", &h, &m); err != nil {
-		return 0, err
+func minutes(s string) int {
+	hour, minute, ok := strings.Cut(strings.TrimSpace(s), ":")
+	h, errH := strconv.Atoi(hour)
+	m, errM := strconv.Atoi(minute)
+	if !ok || errH != nil || errM != nil || h < 0 || h > 24 || m < 0 || m >= 60 || h == 24 && m != 0 {
+		return -1
 	}
-	return h*60 + m, nil
+	return h*60 + m
+}
+
+// PredatesHistory reports a call from before the oldest known price
+func (r *Rate) PredatesHistory() bool { return r.late }
+
+func (r *Rate) Validity(t time.Time) (int64, int64) {
+	_, from, until := LocalDay(t)
+	if r.from != 0 {
+		from = max(from, r.from)
+	}
+	if r.until != 0 {
+		until = min(until, r.until)
+	}
+	return from, until
 }
 
 func (r Rate) atTime(t time.Time, schedules map[string]Schedule) Rate {
@@ -165,7 +184,15 @@ func (r Rate) atTime(t time.Time, schedules map[string]Schedule) Rate {
 		return r
 	}
 	sched, ok := schedules[r.Schedule]
-	if !ok || sched.covers(t) {
+	if !ok {
+		return r
+	}
+	peak, from, until := sched.window(t)
+	r.from = max(r.from, from)
+	if r.until == 0 || until < r.until {
+		r.until = until
+	}
+	if peak {
 		return r
 	}
 	off := *r.OffPeak
@@ -181,6 +208,9 @@ func (r Rate) atTime(t time.Time, schedules map[string]Schedule) Rate {
 }
 
 func (r *Rate) ForContext(ctx int64) (in, out, cacheRead, cacheWrite float64) {
+	for r.higher != nil && ctx > r.higher.TierThreshold {
+		r = r.higher
+	}
 	if r.TierThreshold > 0 && ctx > r.TierThreshold {
 		in, out, cacheRead, cacheWrite = r.TierIn, r.TierOut, r.TierCacheRead, r.TierCacheWrite
 		// a blank tier cache field falls back to the base card, scaled for Claude by the tier input multiplier
@@ -210,16 +240,19 @@ func (m *Model) rateAt(t time.Time) (Rate, bool) {
 	if n == 0 {
 		return Rate{}, false
 	}
-	if n == 1 || t.IsZero() {
-		return m.Rates[n-1], true
+	if t.IsZero() {
+		return m.rateAt(time.Now())
 	}
 	d := DateOf(t)
-	for i := n - 1; i > 0; i-- {
-		if !m.Rates[i].From.After(d) {
-			return m.Rates[i], true
+	for i := n - 1; i >= 0; i-- {
+		r := &m.Rates[i]
+		if r.from != 0 && t.Unix() >= r.from || r.from == 0 && !r.From.After(d) {
+			return *r, true
 		}
 	}
-	return m.Rates[0], true
+	first := m.Rates[0]
+	first.late = true
+	return first, true
 }
 
 // Table answers price lookups. The maps come first and hold the user's own
@@ -261,6 +294,31 @@ func (tbl *Table) alias(id string) (string, bool) {
 		return "", false
 	}
 	return tbl.data.alias(id)
+}
+
+// HigherTierKey names the provider card that continues a card past its long
+// context threshold. A card has room for one threshold, so where a vendor has
+// more, the next card starts from the last one's long context prices
+func HigherTierKey(source string, threshold int64) string {
+	return source + "@" + strconv.FormatInt(threshold, 10)
+}
+
+// HigherTier is the card for prompts past r's long context threshold, if any
+func (tbl *Table) HigherTier(r *Rate, id string, t time.Time) *Rate {
+	if r.TierThreshold <= 0 || r.Source == "" {
+		return nil
+	}
+	m, ok := tbl.byProvider(HigherTierKey(r.Source, r.TierThreshold), id)
+	if !ok {
+		return nil
+	}
+	next, ok := m.rateAt(t)
+	// a card left over from other prices doesn't continue this one
+	if !ok || next.TierThreshold <= r.TierThreshold || next.In != r.TierIn || next.Out != r.TierOut {
+		return nil
+	}
+	next.higher = tbl.HigherTier(&next, id, t)
+	return &next
 }
 
 const providerSep = "\x00"
@@ -361,7 +419,13 @@ func normalizeOnce(m string) string {
 	for strings.HasSuffix(m, "-latest") {
 		m = strings.TrimSuffix(m, "-latest")
 	}
-	return strings.TrimSpace(m)
+	// Claude Code writes a context window after some names, as in "[1m]"
+	if m = strings.TrimSpace(m); m != "" && m[len(m)-1] == ']' {
+		if i := strings.LastIndexByte(m, '['); i > 0 && hasLocalSizeTag(m[i+1:len(m)-1]) {
+			m = strings.TrimSpace(m[:i])
+		}
+	}
+	return m
 }
 
 func hasLocalSizeTag(s string) bool {
@@ -471,18 +535,23 @@ func (tbl *Table) Resolve(model, provider string, t time.Time) (Rate, Confidence
 			confidence = ConfidenceAlias
 		}
 		found := false
-		if np != "" {
-			if m, ok := tbl.byProvider(np, lookupID); ok {
-				found = true
-				if r, ok := m.rateAt(t); ok {
-					return r.atTime(t, tbl.Schedules), ConfidenceProvider, lookupID, true, true
-				}
+		at := func(m *Model) (Rate, bool) {
+			found = true
+			r, ok := m.rateAt(t)
+			if ok {
+				r = r.atTime(t, tbl.Schedules)
+				r.higher = tbl.HigherTier(&r, lookupID, t)
+			}
+			return r, ok
+		}
+		if m, ok := tbl.byProvider(np, lookupID); ok {
+			if r, ok := at(m); ok {
+				return r, ConfidenceProvider, lookupID, true, true
 			}
 		}
 		if m, ok := tbl.model(lookupID); ok {
-			found = true
-			if r, ok := m.rateAt(t); ok {
-				return r.atTime(t, tbl.Schedules), confidence, lookupID, true, true
+			if r, ok := at(m); ok {
+				return r, confidence, lookupID, true, true
 			}
 		}
 		return Rate{}, ConfidenceUnpriced, id, false, found
