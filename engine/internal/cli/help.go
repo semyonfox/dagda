@@ -127,7 +127,7 @@ Run dagda help COMMAND for all flags, date defaults and examples.
 		case "model":
 			fmt.Print("Names filter models like --model, as in dagda model opus.\n")
 		case "project":
-			fmt.Print("Projects are flat by default; --group-by model adds model detail.\nNaming projects, as in dagda project dagda, shows each one by model.\n")
+			fmt.Print("Projects are flat by default; --group-by model adds model detail.\nNarrow terminals shorten project names in the middle. Use --json for full names.\nNaming projects, as in dagda project dagda, shows each one by model.\n")
 		case "summary":
 			fmt.Print("Charts stay flat; --group-by adds breakdowns to JSON output.\n")
 		}

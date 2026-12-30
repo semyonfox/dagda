@@ -186,6 +186,30 @@ func TestProjectRenderDoesNotTruncateLongCollisionSafeLabels(t *testing.T) {
 	}
 }
 
+func TestNarrowProjectColumnsKeepBothEnds(t *testing.T) {
+	t.Setenv("COLUMNS", "75")
+	left := "a/é/this-is-a-very-long-common-parent-directory/東/east"
+	right := "b/é/this-is-a-very-long-common-parent-directory/西/west"
+	projects := []report.Bucket{{Key: "/" + left, Label: left}, {Key: "/" + right, Label: right}}
+	for _, grouped := range []bool{false, true} {
+		rep := &report.Report{ByProject: projects}
+		if grouped {
+			rep = &report.Report{Series: []report.Bucket{{Key: "2026-12-29", Breakdown: projects}}, GroupBy: []report.Dimension{report.DimProject}}
+		}
+		cmd := "project"
+		if grouped {
+			cmd = "daily"
+		}
+		var out bytes.Buffer
+		render(&out, cmd, rep, 0, false, false, true, nil, true)
+		for _, want := range []string{"a/", "b/", "é", "/east", "/west", "…"} {
+			if !strings.Contains(out.String(), want) {
+				t.Errorf("%s missing %q in narrow project column:\n%s", cmd, want, out.String())
+			}
+		}
+	}
+}
+
 func TestNeededDecimals(t *testing.T) {
 	for v, want := range map[float64]int{
 		1.0: 2, 6.0: 2, 0.25: 2, 0.625: 3, 0.02: 2, 0.0075: 4, 0: 2,

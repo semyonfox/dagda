@@ -71,6 +71,24 @@ func truncate(s string, width int) string {
 	return cells.TruncateString(s, width, "…")
 }
 
+func truncateMiddle(s string, width int) string {
+	remaining := displayWidth(s)
+	if remaining <= width {
+		return s
+	}
+	if width <= 0 {
+		return ""
+	}
+	head := cells.TruncateString(s, width/2, "")
+	tail := 0
+	g := cells.StringGraphemes(s)
+	for g.Next() && remaining > (width-1)/2 {
+		tail += len(g.Value())
+		remaining -= g.Width()
+	}
+	return head + "…" + s[tail:]
+}
+
 func pad(s string, width int, right bool) string {
 	gap := width - displayWidth(s)
 	if gap <= 0 {
