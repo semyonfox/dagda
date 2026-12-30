@@ -1,0 +1,93 @@
+# Dagda
+
+> Dagda is a free command line tool that reads the logs your coding agents already keep and shows which models, days and projects used your tokens, at API list prices.
+
+Dagda is a Go program with no account and no setup. It runs on Linux, macOS 13 or newer and Windows, on Intel and Arm.
+
+## When to use it
+
+- Someone asks what their coding agents used, by day, week, month, project, session, agent or model.
+- Someone wants the priciest calls, or the calls that missed the prompt cache.
+- A script needs that usage as JSON.
+
+## When not to use it
+
+- To find out what a provider charged. Dagda shows API list prices, not a bill.
+- For usage that isn't in a log on this machine, such as chats on a website.
+- To watch calls live or to limit spending. It only reads what is already written.
+
+## Install
+
+On Linux, or macOS 13 and newer:
+
+```sh
+os=$(uname -s | tr A-Z a-z)
+arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+curl -fsSL "https://github.com/semyonfox/dagda/releases/latest/download/dagda_${os}_${arch}.tar.gz" | tar -xz
+mkdir -p ~/.local/bin
+mv "dagda_${os}_${arch}/dagda" "dagda_${os}_${arch}/dagda-statusline" ~/.local/bin/
+```
+
+This puts `dagda` and `dagda-statusline` in `~/.local/bin`. If the shell can't find `dagda`, add that folder to `PATH`:
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+On Windows, take `dagda_windows_amd64.zip` or `dagda_windows_arm64.zip` from the [latest release](https://github.com/semyonfox/dagda/releases/latest). Unpack it and put `dagda.exe` and `dagda-statusline.exe` in a folder on your `PATH`.
+
+With Go 1.27.5 or newer:
+
+```sh
+go install github.com/semyonfox/dagda/engine/cmd/dagda@latest
+```
+
+That installs `dagda` alone, in `$(go env GOPATH)/bin`.
+
+There is no Homebrew or npm package. `checksums.txt` is on the release page.
+
+## First commands
+
+```sh
+dagda                               # the last 30 days
+dagda agents --installed            # which agents it found, and where
+dagda daily --last 7                # one row for each day
+dagda daily --group-by agent,model  # every day, split by agent and model
+dagda project --last 30             # one row for each project
+dagda turns --last 7                # the priciest calls and cache misses
+dagda -a --json                     # all history as JSON for a script
+```
+
+`dagda help` lists every command, and `dagda help turns` explains one.
+
+## What it changes on the machine
+
+Usage stays on the machine. Dagda reads the logs coding agents already keep, and writes a cache to `~/.cache/dagda` on Linux, `~/Library/Caches/dagda` on macOS and `%LocalAppData%\dagda` on Windows.
+
+It downloads a price list from GitHub at most once every six hours. `DAGDA_OFFLINE=1` turns that off. Only `dagda turns --otlp URL` sends calls anywhere, to the collector named in the command. `~/.dagda` holds your own prices and plans, if you wrote any.
+
+## Undo it
+
+On Linux:
+
+```sh
+rm ~/.local/bin/dagda ~/.local/bin/dagda-statusline
+rm -r ~/.cache/dagda
+```
+
+On macOS the cache is `~/Library/Caches/dagda`. On Windows, delete the two `.exe` files and `%LocalAppData%\dagda`. The download also leaves an unpacked `dagda_<os>_<arch>` folder where you ran it. If Claude Code uses `dagda-statusline`, take the `statusLine` entry out of `~/.claude/settings.json`.
+
+## Supported sources
+
+amp, antigravity, claude, cline, cline-cli, codebuddy, codebuff, codewhale, codex, command-code, copilot, cursor, cursor-agent, devin, droid, dsh, forge, free-pi, gajae-code, gemini, goose, grok, hermes, ibm-bob, junie, kilo-code, kimchi, kimi, kimicode, kiro, lingtai-tui, mimo-code, mistral-vibe, muse, mux, omp, open-design, openclaude, openclaw, opencode, pi, qoder, quickdesk, qwen, raven, reasonix, roo-code, sable, senpi, vercel-gateway, warp, workbuddy, zcode, zed, zerostack, zoo-code.
+
+## Links
+
+- [This page as Markdown](https://dagda.semyon.ie/index.md)
+- [Source](https://github.com/semyonfox/dagda)
+- [Guide to every command](https://github.com/semyonfox/dagda/blob/main/engine/README.md)
+- [What each source records, and its limits](https://github.com/semyonfox/dagda/blob/main/docs/provider-inventory.md)
+- [Latest release](https://github.com/semyonfox/dagda/releases/latest)
+- [MIT licence](https://github.com/semyonfox/dagda/blob/main/LICENSE)
+- [Report a problem](https://github.com/semyonfox/dagda/issues)
+- [More projects by Semyon Fox](https://semyon.ie/projects/)
