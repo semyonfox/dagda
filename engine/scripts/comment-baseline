@@ -103,7 +103,7 @@
 29	engine/internal/ingest/history.go
 22	engine/internal/ingest/history_file.go
 11	engine/internal/ingest/history_overlap.go
-3	engine/internal/ingest/history_sources.go
+6	engine/internal/ingest/history_sources.go
 3	engine/internal/ingest/hosts.go
 1	engine/internal/ingest/ibmbob.go
 34	engine/internal/ingest/ingest.go

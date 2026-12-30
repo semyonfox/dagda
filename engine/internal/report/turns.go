@@ -42,13 +42,14 @@ type CacheMiss struct {
 }
 
 type TurnReport struct {
-	Expensive      []TurnRow     `json:"expensive"`
-	CacheMisses    []CacheMiss   `json:"cache_misses"`
-	MissCount      int           `json:"cache_miss_count"`
-	MissExtraCost  float64       `json:"cache_miss_extra_cost"`
-	MatchedTurns   int           `json:"matched_turns"`
-	FilterMatches  []FilterMatch `json:"filter_matches,omitempty"`
-	PricingUpdated pricing.Date  `json:"pricing_updated"`
+	RetainedRecords int           `json:"retained_records,omitempty"`
+	Expensive       []TurnRow     `json:"expensive"`
+	CacheMisses     []CacheMiss   `json:"cache_misses"`
+	MissCount       int           `json:"cache_miss_count"`
+	MissExtraCost   float64       `json:"cache_miss_extra_cost"`
+	MatchedTurns    int           `json:"matched_turns"`
+	FilterMatches   []FilterMatch `json:"filter_matches,omitempty"`
+	PricingUpdated  pricing.Date  `json:"pricing_updated"`
 }
 
 type pricedTurn struct {
@@ -75,6 +76,9 @@ func Turns(turns []*model.Record, tbl *pricing.Table, f Filter, lineage model.Pr
 	sel.each(func(in *call) {
 		t, c := in.turn, in.cost
 		out.MatchedTurns++
+		if t.Retained {
+			out.RetainedRecords++
+		}
 		if !c.Priced() || t.Aggregate {
 			return
 		}
@@ -175,6 +179,7 @@ type Call struct {
 	Billing  string `json:"billing,omitempty"`
 	Unpriced bool   `json:"unpriced,omitempty"`
 	Subagent bool   `json:"subagent,omitempty"`
+	Retained bool   `json:"retained,omitempty"`
 }
 
 // Calls visits every call the filters keep, in log order
@@ -183,7 +188,7 @@ func Calls(turns []*model.Record, tbl *pricing.Table, f Filter, lineage model.Pr
 	sel.each(func(in *call) {
 		t, c := in.turn, in.cost
 		priced := pricedTurn{t, c.USD, c.Model, in.project}
-		call := Call{TurnRow: priced.row(), Unpriced: !c.Priced(), Subagent: t.Subagent}
+		call := Call{TurnRow: priced.row(), Unpriced: !c.Priced(), Subagent: t.Subagent, Retained: t.Retained}
 		if c.Priced() {
 			call.Billing = c.Billing.String()
 		}

@@ -1,10 +1,14 @@
 package ingest
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 	"github.com/zeebo/xxh3"
@@ -87,4 +91,72 @@ func nativeHistory(s Scanner) bool {
 		return s.Agent() != "vercel-gateway"
 	}
 	return false
+}
+
+// Sources includes a local agent that no longer has any files. An
+// explicit replacement such as a Cursor CSV remains a separate source
+func Sources(disabled bool, agents ...string) (string, []Scanner, error) {
+	switch strings.ToLower(os.Getenv("DAGDA_HISTORY")) {
+	case "off", "0", "false", "no":
+		disabled = true
+	}
+	if disabled {
+		return "", Available(agents...), nil
+	}
+	state := os.Getenv("XDG_STATE_HOME")
+	if !filepath.IsAbs(state) {
+		home := homeDir()
+		if home == "" {
+			return "", Available(agents...), nil
+		}
+		state = filepath.Join(home, ".local", "state")
+	}
+	dir := filepath.Join(state, "dagda", "history")
+	files, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		err = nil
+	}
+	for _, f := range files {
+		// a run that was stopped partway leaves its unfinished file
+		if strings.HasPrefix(f.Name(), ".history-") {
+			if info, err := f.Info(); err == nil && time.Since(info.ModTime()) > time.Hour {
+				os.Remove(filepath.Join(dir, f.Name()))
+			}
+		}
+	}
+	var scanners []Scanner
+	for _, s := range All(agents...) {
+		if !Selected(s, agents) {
+			continue
+		}
+		if len(s.Roots()) > 0 {
+			scanners = append(scanners, s)
+			continue
+		}
+		if len(files) > 0 {
+			name := filepath.Base(historyPath(dir, s.Agent()))
+			if slices.ContainsFunc(files, func(f os.DirEntry) bool { return f.Name() == name }) {
+				scanners = append(scanners, historyOnly{s.Agent()})
+			}
+		}
+	}
+	return dir, scanners, err
+}
+
+type historyOnly struct{ agent model.Agent }
+
+func (s historyOnly) Agent() model.Agent { return s.agent }
+
+func (s historyOnly) Roots() []string { return nil }
+
+func (s historyOnly) Scan(context.Context, func(model.Turn)) error { return nil }
+
+func (r *Result) RetainedRecords() int {
+	n := 0
+	for _, t := range r.Turns {
+		if t.Retained {
+			n++
+		}
+	}
+	return n
 }

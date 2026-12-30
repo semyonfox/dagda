@@ -23,6 +23,7 @@ type reportOptions struct {
 	noColor       bool
 	verbose       bool
 	noCache       bool
+	noHistory     bool
 	compact       bool
 	noCost        bool
 	imports       pathList
@@ -52,6 +53,7 @@ func parseReportOptions(cmd string, args []string) (reportOptions, error) {
 	fs.BoolVar(&opts.noColor, "no-color", false, "")
 	fs.BoolVar(&opts.verbose, "verbose", false, "")
 	fs.BoolVar(&opts.noCache, "no-cache", false, "")
+	fs.BoolVar(&opts.noHistory, "no-history", false, "")
 	fs.BoolVar(&opts.compact, "compact", false, "")
 	fs.BoolVar(&opts.noCost, "no-cost", false, "")
 	fs.Var(&agents, "agent", "")

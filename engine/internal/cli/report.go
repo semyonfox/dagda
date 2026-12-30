@@ -61,7 +61,7 @@ func cmdReport(cmd string, args []string) int {
 		progress.Stop()
 		return failed(err)
 	}
-	defer data.res.Wait()
+	defer finishScan(data.res)
 	res, tbl, lineage, scanners := data.res, data.tbl, data.lineage, data.scanners
 
 	g := report.Daily
@@ -92,6 +92,7 @@ func cmdReport(cmd string, args []string) int {
 	}
 	progress.Stop()
 	printWarnings(data.warnings(res))
+	printRetained(rep.Totals.RetainedRecords)
 	printFilterMatches(rep.FilterMatches)
 	if opts.verbose && data.cacheDir != "" {
 		fmt.Fprintf(os.Stderr, "dagda: scan cache: %d hit(s), %d miss(es)\n", res.CacheHits, res.CacheMisses)
@@ -128,6 +129,14 @@ func unknownSubscriptionAgent(cfg plans.Config) error {
 		}
 	}
 	return nil
+}
+
+func finishScan(res *ingest.Result) { printWarnings(res.Wait()) }
+
+func printRetained(n int) {
+	if n > 0 {
+		fmt.Fprintf(os.Stderr, "dagda: includes saved usage for %s missing from current logs (--no-history to exclude)\n", plural(n, "call"))
+	}
 }
 
 func printFilterMatches(matches []report.FilterMatch) {
@@ -241,24 +250,27 @@ func collect(ctx context.Context, opts reportOptions, progress *progress) (*coll
 		ingest.PrepareCache()
 	}
 	progress.Update("Finding agent logs...")
-	scanners := ingest.Available(opts.filter.Agents...)
+	history, scanners, historyErr := ingest.Sources(opts.noHistory, opts.filter.Agents...)
+	if historyErr != nil {
+		importWarnings = append(importWarnings, fmt.Errorf("saved usage: %w", historyErr))
+	}
 	if len(scanners) == 0 && len(opts.imports) == 0 {
 		tbl, err := pricing.Load()
 		if err != nil {
 			return nil, err
 		}
-		return &collected{res: &ingest.Result{}, tbl: tbl}, noSources(opts.filter.Agents)
+		return &collected{res: &ingest.Result{}, tbl: tbl}, errors.Join(noSources(opts.filter.Agents), historyErr)
 	}
 	if opts.command == "summary" {
 		ingest.CollectPlanWindows(scanners)
 	}
-	res, cacheDir, err := scanLocal(ctx, progress, scanners, opts.noCache, opts.readSince())
+	res, cacheDir, err := scanLocal(ctx, progress, scanners, opts.noCache, history, opts.readSince())
 	if err != nil {
 		return nil, err
 	}
 	tbl, err := pricing.Load()
 	if err != nil {
-		res.Wait()
+		finishScan(res)
 		return nil, err
 	}
 	for _, calls := range imported {
@@ -305,7 +317,7 @@ func (c *collected) warnings(res *ingest.Result) []error {
 	return append(out, res.Errors...)
 }
 
-func scanLocal(ctx context.Context, progress *progress, scanners []ingest.Scanner, noCache bool, since time.Time) (*ingest.Result, string, error) {
+func scanLocal(ctx context.Context, progress *progress, scanners []ingest.Scanner, noCache bool, history string, since time.Time) (*ingest.Result, string, error) {
 	if len(scanners) == 0 {
 		return &ingest.Result{}, "", nil
 	}
@@ -316,7 +328,7 @@ func scanLocal(ctx context.Context, progress *progress, scanners []ingest.Scanne
 			cacheDir = filepath.Join(dir, "dagda", "scans")
 		}
 	}
-	res, err := ingest.RunSaving(ctx, scanners, cacheDir, "", since)
+	res, err := ingest.RunSaving(ctx, scanners, cacheDir, history, since)
 	return res, cacheDir, err
 }
 

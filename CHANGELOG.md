@@ -2,27 +2,29 @@
 
 ## Unreleased
 
+- Usage survives when an agent deletes its logs. Dagda saves token counts, never
+  prompts or answers. `--no-history` or `DAGDA_HISTORY=off` turns it off.
 - OpenCode compaction counts, and a forked OpenCode, Kilo or MiMo Code session
   counts its parent's calls once. OpenCode's older JSON store is read when no
   database holds the reply.
 - Pi counts tool results, compaction and branch summaries, and sessions in
-  folders named by its settings or T3 Code profiles.
-- Linked logs are read once, loops and pipes are skipped, and very long lines
-  no longer hide the calls after them.
-- Codex counts a snapshot written twice once, and handles forks, reverts and
-  damaged archives better.
+  folders set by its settings or T3 Code.
+- Linked logs are read once, loops and pipes are skipped, and a very long line no
+  longer hides later calls.
+- Codex counts a repeated snapshot once and handles forks, reverts and damaged
+  archives better.
 - Copilot, Grok, Muse Code and Antigravity count retries and copied sessions
   once. Forking an old Claude Code session no longer counts a reply today.
-- `dagda card` draws a till receipt. It has a line for each of your top models,
-  then tokens, cache reads, sessions and the list price total. Beside it are your
-  total tokens, a square for each day and your top agents, each in its own colour.
-- `dagda card` no longer prints paths, project names or log errors, and counts
-  agents and models outside Dagda's public lists as "everything else".
+- `dagda card` draws a till receipt with your top models, tokens, cache reads,
+  sessions and list price total. Beside it are your total tokens, a square for
+  each day and your top agents.
+- `dagda card` leaves out paths, project names and log errors, and counts agents
+  and models Dagda doesn't list as "everything else".
 - Price changes apply from the day, or hour, the vendor gives. This corrects
-  Gemini Flash, GPT-5.6, DeepSeek, Grok and MAI-Code-2, among others. v0.8.0
-  can still use a future price for a call with no date.
-- Names with a date or ending in `[1m]` are priced, and every long-context
-  threshold is used. Cached input with no published price costs the input rate.
+  Gemini Flash, GPT-5.6, DeepSeek, Grok and MAI-Code-2, among others. v0.8.0 can
+  misprice an undated call.
+- Names with a date or `[1m]` ending are priced, and every long-context threshold
+  is used. Cached input with no listed price costs the input rate.
 
 ## 0.8.0 (2026-12-29)
 

@@ -29,6 +29,7 @@ type tallies struct {
 	credits                         map[string]float64
 	aggregateTokens                 int64
 	unpricedModels, unpricedReasons map[string]struct{}
+	retained                        int
 	staleTurns                      int
 	staleCost                       float64
 }
@@ -92,6 +93,9 @@ func (s *tallies) add(in *call) {
 		in.session = s.session(sessionRef{agent: t.Agent, id: t.SessionID})
 	}
 	priced := s.totals.add(in)
+	if t.Retained {
+		s.retained++
+	}
 	if t.Credits != nil && *t.Credits >= 0 && !math.IsInf(*t.Credits, 0) && !math.IsNaN(*t.Credits) {
 		s.addCredits(string(t.Agent), *t.Credits)
 	}
@@ -134,6 +138,7 @@ func (s *tallies) merge(next *tallies) {
 		ids[i] = s.session(ref)
 	}
 	s.totals.merge(&next.totals)
+	s.retained += next.retained
 	s.series.merge(next.series, ids)
 	s.byAgent.merge(next.byAgent, ids)
 	s.byModel.merge(next.byModel, ids)

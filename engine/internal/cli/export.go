@@ -23,6 +23,7 @@ func cmdExport(args []string) int {
 	var agents stringList
 	fs.Var(&agents, "agent", "")
 	noCache := fs.Bool("no-cache", false, "")
+	noHistory := fs.Bool("no-history", false, "")
 	var output string
 	fs.StringVar(&output, "output", "", "")
 	fs.StringVar(&output, "o", "", "")
@@ -44,19 +45,23 @@ func cmdExport(args []string) int {
 	if output == "" && (isatty.IsTerminal(os.Stdout.Fd()) || isatty.IsCygwinTerminal(os.Stdout.Fd())) {
 		return commandError("export", fmt.Errorf("export writes compressed records; use --output FILE or pipe it into dagda --import -"))
 	}
-	scanners := ingest.Available(agents...)
+	history, scanners, historyErr := ingest.Sources(*noHistory, agents...)
+	if historyErr != nil {
+		fmt.Fprintf(os.Stderr, "dagda: warning: saved usage: %v\n", historyErr)
+	}
 	if len(scanners) == 0 {
 		return failed(noSources(agents))
 	}
 	progress := startProgress(os.Stderr, progressEnabled(false), "Finding agent logs...")
 	defer progress.Stop()
-	res, _, err := scanLocal(context.Background(), progress, scanners, *noCache, time.Time{})
+	res, _, err := scanLocal(context.Background(), progress, scanners, *noCache, history, time.Time{})
 	progress.Stop()
 	if err != nil {
 		return failed(err)
 	}
-	defer res.Wait()
+	defer finishScan(res)
 	printWarnings(res.Errors)
+	printRetained(res.RetainedRecords())
 	lineage, lineageErr := projectmeta.LoadProjectLineage(context.Background())
 	if lineageErr != nil {
 		fmt.Fprintf(os.Stderr, "dagda: warning: %v\n", lineageErr)

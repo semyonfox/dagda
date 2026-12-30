@@ -265,6 +265,7 @@ FLAGS
                       PowerShell, whose > and | re-encode binary output
   --agent NAME        repeatable or comma-separated; default is every agent
   --no-cache          read source logs without reading or updating the cache
+  --no-history        skip saved usage and leave it unchanged
   --help, -h          show this help
 
 EXAMPLES
@@ -326,6 +327,7 @@ SCANNING
                       repeatable, - reads stdin, and calls already counted
                       here are dropped
   --no-cache          read source logs without reading or updating the cache
+  --no-history        skip saved usage and leave it unchanged
   --verbose           show scan, cache and duplicate diagnostics
 
 ROWS

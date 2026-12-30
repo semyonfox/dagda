@@ -37,7 +37,7 @@ func cmdTurns(args []string) int {
 		progress.Stop()
 		return failed(err)
 	}
-	defer data.res.Wait()
+	defer finishScan(data.res)
 	if opts.jsonl {
 		progress.Stop()
 		return writeCalls(data, opts)
@@ -52,6 +52,7 @@ func cmdTurns(args []string) int {
 	rep := report.Turns(data.res.Turns, data.tbl, opts.filter, data.lineage, opts.limit)
 	progress.Stop()
 	printWarnings(data.warnings(data.res))
+	printRetained(rep.RetainedRecords)
 	printFilterMatches(rep.FilterMatches)
 	if opts.asJSON {
 		return writeJSON(rep)
@@ -119,6 +120,9 @@ func (b *callBlock) encode(rows []report.Call) {
 		if c.Subagent {
 			dst = append(dst, `,"subagent":true`...)
 		}
+		if c.Retained {
+			dst = append(dst, `,"retained":true`...)
+		}
 		dst = append(dst, '}', '\n')
 	}
 	b.buf = dst
@@ -172,7 +176,11 @@ func writeCalls(data *collected, opts reportOptions) int {
 	textLimit := len(blocks) * (64 << 10)
 	text := 0
 	var err error
+	retained := 0
 	matches := report.Calls(data.res.Turns, data.tbl, opts.filter, data.lineage, func(c report.Call) {
+		if c.Retained {
+			retained++
+		}
 		if err == nil {
 			calls = append(calls, c)
 			text += len(c.Agent) + len(c.SessionID) + len(c.Model) + len(c.Project) + len(c.Branch) + len(c.Billing)
@@ -183,6 +191,7 @@ func writeCalls(data *collected, opts reportOptions) int {
 			}
 		}
 	})
+	printRetained(retained)
 	printFilterMatches(matches)
 	if err == nil && len(calls) > 0 {
 		err = writeCallBlocks(os.Stdout, blocks, calls)
@@ -201,11 +210,16 @@ func sendCalls(ctx context.Context, data *collected, opts reportOptions) int {
 	}
 	printWarnings(data.warnings(data.res))
 	var sendErr error
+	retained := 0
 	matches := report.Calls(data.res.Turns, data.tbl, opts.filter, data.lineage, func(c report.Call) {
+		if c.Retained {
+			retained++
+		}
 		if sendErr == nil {
 			sendErr = exp.Add(ctx, c)
 		}
 	})
+	printRetained(retained)
 	printFilterMatches(matches)
 	if sendErr == nil {
 		sendErr = exp.Flush(ctx)
