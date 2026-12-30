@@ -187,6 +187,11 @@ Repeated reports reuse a local cache of parsed usage for supported readers.
 `--no-cache` forces a fresh scan and `--verbose` shows cache hits and misses.
 See [cache coverage and invalidation](engine/README.md#scan-cache).
 
+Dagda also keeps the token counts it has read, so usage survives when an agent
+deletes its old logs. No prompts or answers are saved. `--no-history` skips it
+for one run and `DAGDA_HISTORY=off` turns it off. See
+[saved usage](engine/README.md#saved-usage).
+
 ## Accounting
 
 Each reader normalises usage into fresh input, output, cache reads and cache

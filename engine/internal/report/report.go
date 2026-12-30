@@ -67,6 +67,7 @@ func (f *Filter) inRange(day string) bool {
 }
 
 type Totals struct {
+	RetainedRecords  int         `json:"retained_records,omitempty"`
 	AggregateRecords int         `json:"aggregate_records,omitempty"`
 	AggregateTokens  int64       `json:"aggregate_tokens,omitempty"`
 	HeuristicRecords int         `json:"heuristic_records,omitempty"`
@@ -267,7 +268,8 @@ func BuildTables(want Tables, turns []*model.Record, tbl *pricing.Table, f Filte
 	rep.MatchedTurns = totals.turns
 	rep.WindowFrom, rep.WindowTo = totals.firstDay, totals.lastDay
 	rep.Totals = Totals{
-		Usage: totals.usage, Cost: totals.cost, Turns: totals.turns, Sessions: len(all.sessionRefs),
+		RetainedRecords: all.retained,
+		Usage:           totals.usage, Cost: totals.cost, Turns: totals.turns, Sessions: len(all.sessionRefs),
 		UnpricedTurns: totals.unpriced, AggregateRecords: totals.aggregates, HeuristicRecords: totals.heuristic,
 		AggregateTokens: all.aggregateTokens, StaleRatedTurns: all.staleTurns, StaleRatedCost: all.staleCost,
 		CostByBilling: all.billing.byName(), CreditsByAgent: all.credits,

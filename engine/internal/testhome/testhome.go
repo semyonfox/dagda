@@ -9,4 +9,5 @@ func Set(t testing.TB, dir string) {
 	t.Helper()
 	t.Setenv("HOME", dir)
 	t.Setenv("USERPROFILE", dir)
+	t.Setenv("XDG_STATE_HOME", "")
 }

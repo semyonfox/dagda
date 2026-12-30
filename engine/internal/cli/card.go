@@ -45,9 +45,10 @@ func cmdCard(args []string) int {
 		progress.Stop()
 		return failed(cardScanError(err))
 	}
-	defer data.res.Wait()
+	defer finishScan(data.res)
 	rep := report.BuildTables(opts.tables(), data.res.Turns, data.tbl, opts.filter, report.Daily, data.res.Duplicates, []report.Dimension{report.DimAgent}, data.lineage)
 	progress.Stop()
+	printRetained(rep.Totals.RetainedRecords)
 	if n := len(data.warnings(data.res)); n > 0 {
 		fmt.Fprintf(os.Stderr, "dagda: %d warning(s) while reading logs, `dagda summary` shows them\n", n)
 	}

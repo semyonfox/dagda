@@ -149,6 +149,7 @@ codex mcp add dagda -- dagda mcp
 --no-cost               leave dollar figures out of a table, for sharing
 --verbose               scan, cache and deduplication diagnostics
 --no-cache               read source logs without using or updating the scan cache
+--no-history             skip saved usage and leave it unchanged
 --import FILE           merge records from dagda export on another machine; repeatable
 --json                  machine-readable output
 --limit N               cap on displayed rows; 0 means no cap
@@ -250,6 +251,44 @@ account's export on one machine only, since it already covers them all.
 Both machines should run the same dagda version. Reports warn when an export
 came from different reader code, because an identity that changed between
 versions won't match.
+
+## Saved usage
+
+By default, reports and exports save the native usage records they read. Run
+`dagda -a` to include older logs a date filter would skip. Once an agent
+removes a log, Dagda can still price its saved calls and include them in
+exports. It cannot recover calls deleted before the first scan. Imports,
+explicit replacement exports and saved SDK streams do not populate this
+history.
+
+Reports say how many calls came from saved usage on stderr and in
+`totals.retained_records` when the count is non-zero. `turns --jsonl` marks
+those calls with `"retained":true`. Restoring or moving the logs does not
+add another copy. Historical prices and filters still apply.
+
+The files live in `$XDG_STATE_HOME/dagda/history`, falling back to
+`~/.local/state/dagda/history`. They contain call and session ids, project
+paths, models, timestamps, token counts and billing attributes. They do
+not contain prompts or answers.
+
+A folder chosen with an agent's own setting, such as `CLAUDE_CONFIG_DIR` or
+`CODEX_HOME`, has its own history, unless it is the default folder. Reports
+for one account's folder don't include calls saved from another's. If you
+move an agent's logs and point the setting at the new folder, calls whose
+logs were already gone stay in the history of the old one.
+
+Use `--no-history` for one run or set `DAGDA_HISTORY=off` to disable both
+reading and writing. `--no-cache` only bypasses the scan cache. To clear saved
+usage, close Dagda and move the history directory aside, or remove just the
+agent's `.dagda` file. Scanning again will save calls still on disk.
+Keep a backup before clearing it if you need records whose logs have gone.
+
+If a save is cut short, the next run warns once, uses the last complete
+snapshot and saves a new one after the damaged part. If saved calls inside the
+file are damaged, Dagda warns when it needs them and keeps saving new ones. A
+file it can't read at all, or one from a newer version, produces a warning on
+each run and is left alone. Restore a backup or move the file aside to start a
+fresh history.
 
 ## Scan cache
 
