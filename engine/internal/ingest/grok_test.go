@@ -322,7 +322,7 @@ func TestGrokRejectsNonzeroUsageWithoutModelCalls(t *testing.T) {
 }
 
 func TestGrokUsagePathsPreferOriginalOverLink(t *testing.T) {
-	root := t.TempDir()
+	root := realDir(t.TempDir())
 	dir := writeGrokSession(t, root, "project", "session", "/work", "main", "", `{
 		"turns":[{"turnNumber":1,"endedAt":"2026-09-18T16:00:00Z","primaryModelId":"grok-code-fast-1","inputTokens":10,"outputTokens":1,"totalTokens":11,"modelCalls":1}]
 	}`)

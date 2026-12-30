@@ -12,7 +12,7 @@ import (
 )
 
 func TestUnreadableFileIsReportedAndOthersAreKept(t *testing.T) {
-	root := t.TempDir()
+	root := realDir(t.TempDir())
 	bad, good := filepath.Join(root, "projects", "p", "bad.jsonl"), filepath.Join(root, "projects", "p", "good.jsonl")
 	writeFile(t, bad, claudeLine("m1", "r1", "m", "2026-08-01T10:00:00Z", 10, 1, 0, 0))
 	writeFile(t, good, claudeLine("m2", "r2", "m", "2026-08-01T10:00:00Z", 20, 2, 0, 0))
@@ -108,7 +108,7 @@ func TestLinkedLogsAndDirectoryLoop(t *testing.T) {
 }
 
 func TestUnreadableRolloutDirectoryKeepsSiblings(t *testing.T) {
-	root := t.TempDir()
+	root := realDir(t.TempDir())
 	dir := filepath.Join(root, "sessions", "unreadable")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
