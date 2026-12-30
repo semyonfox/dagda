@@ -29,7 +29,7 @@ tabs.forEach((tab, i) => {
 ask.classList.add("live");
 pick(Math.max(0, panels.findIndex((panel) => `#${panel.id}` === location.hash)));
 
-const windows = [...document.querySelectorAll(".terminal pre, .command pre, .line")];
+const windows = [...document.querySelectorAll(".terminal pre")];
 const reach = () => {
   for (const pre of windows) {
     if (pre.scrollWidth > pre.clientWidth) pre.tabIndex = 0;

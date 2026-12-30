@@ -67,7 +67,7 @@ nav { display: flex; gap: clamp(1rem, 3vw, 2.25rem); font-weight: 560; }
 .pitch .command { margin-block: .5rem .75rem; }
 .pitch .command button { top: -3.25rem; right: 0; background: var(--iron); color: var(--on-iron); }
 .pitch .command button:focus-visible { outline-color: var(--focus); }
-.pitch .command pre { padding-right: 1.15rem; white-space: pre; overflow-x: auto; font-size: .8125rem; }
+.pitch .command pre { padding-right: 1.15rem; font-size: .8125rem; }
 figcaption { text-wrap: balance; margin-top: .75rem; text-align: center; color: var(--soft); font-size: 1rem; }
 figcaption b { color: var(--ink); }
 
@@ -127,7 +127,7 @@ figcaption b { color: var(--ink); }
 .steps dl { margin: .75rem 0 0; }
 .steps dt { margin-top: .6rem; }
 .steps dd { margin: 0; color: var(--soft); }
-.line { margin-top: .75rem; padding: .8rem 1rem; border-radius: .6rem; background: #16181f; color: #e6e6e3; overflow-x: auto; font-size: .8125rem; line-height: 1.6; }
+.line { margin-top: .75rem; padding: .8rem 1rem; border-radius: .6rem; background: #16181f; color: #e6e6e3; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8125rem; line-height: 1.6; }
 .command { position: relative; margin-block: 1rem; border-radius: .75rem; background: #16181f; color: #e6e6e3; box-shadow: 0 0 0 1px light-dark(transparent, #3a3f4b); }
 .command pre { padding: 1.1rem 5.5rem 1.1rem 1.15rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.6; }
 .command button { position: absolute; top: .5rem; right: .5rem; min-height: 2.75rem; padding: 0 .9rem; border-radius: .5rem; background: #262933; font-size: .9375rem; }
