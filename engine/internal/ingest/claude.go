@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -157,14 +156,19 @@ func (l *claudeRun) use(r *claudeRecord) {
 	r.CWD, r.SessionID, r.GitBranch = l.cwd, l.session, l.branch
 }
 
+type claudeOutputDetails struct {
+	Thinking int64 `json:"thinking_tokens"`
+}
+
 type claudeUsage struct {
-	Input         int64  `json:"input_tokens"`
-	Output        int64  `json:"output_tokens"`
-	CacheRead     int64  `json:"cache_read_input_tokens"`
-	CacheCreate   int64  `json:"cache_creation_input_tokens"`
-	ServiceTier   string `json:"service_tier"`
-	Speed         string `json:"speed"`
-	InferenceGeo  string `json:"inference_geo"`
+	Input         int64               `json:"input_tokens"`
+	Output        int64               `json:"output_tokens"`
+	OutputDetails claudeOutputDetails `json:"output_tokens_details"`
+	CacheRead     int64               `json:"cache_read_input_tokens"`
+	CacheCreate   int64               `json:"cache_creation_input_tokens"`
+	ServiceTier   string              `json:"service_tier"`
+	Speed         string              `json:"speed"`
+	InferenceGeo  string              `json:"inference_geo"`
 	CacheCreation struct {
 		Ephemeral1h int64 `json:"ephemeral_1h_input_tokens"`
 	} `json:"cache_creation"`
@@ -172,12 +176,13 @@ type claudeUsage struct {
 }
 
 type claudeIteration struct {
-	Type          string `json:"type"`
-	Model         string `json:"model"`
-	Input         int64  `json:"input_tokens"`
-	Output        int64  `json:"output_tokens"`
-	CacheRead     int64  `json:"cache_read_input_tokens"`
-	CacheCreate   int64  `json:"cache_creation_input_tokens"`
+	Type          string              `json:"type"`
+	Model         string              `json:"model"`
+	Input         int64               `json:"input_tokens"`
+	Output        int64               `json:"output_tokens"`
+	OutputDetails claudeOutputDetails `json:"output_tokens_details"`
+	CacheRead     int64               `json:"cache_read_input_tokens"`
+	CacheCreate   int64               `json:"cache_creation_input_tokens"`
 	CacheCreation struct {
 		Ephemeral1h int64 `json:"ephemeral_1h_input_tokens"`
 	} `json:"cache_creation"`
@@ -188,89 +193,47 @@ func (c *Claude) Scan(ctx context.Context, emit func(model.Turn)) error {
 }
 
 func (c *Claude) scanLogs(ctx context.Context, since time.Time) ([][]model.Record, error) {
-	roots := c.Roots()
-	// Explicit roots may be collected archives with extra directory levels.
-	// Native request identities still deduplicate copies across every root.
-	var paths []string
-	seen := make(map[string]bool)
-	var scanErrors []error
-	for _, root := range roots {
-		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			if err != nil {
-				scanErrors = append(scanErrors, err)
-				return nil
-			}
-			if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || filepath.Ext(path) != ".jsonl" || seen[path] {
-				return nil
-			}
-			seen[path] = true
-			paths = append(paths, path)
-			return nil
-		})
-		if err != nil {
-			return nil, err
-		}
+	paths, walkErr := logPaths(ctx, c.Roots(), isJSONL)
+	all := paths
+	if !since.IsZero() {
+		all = slices.Clone(paths)
 	}
-	logs, err := readLogs(ctx, paths, since, logParser{
-		group: claudeSession, name: "claude-jsonl-v2", extend: c.growingLog,
+	parser := logParser{
+		group: claudeSession, name: "claude-jsonl-v3", extend: c.growingLog,
 		parse: func(path string, r io.Reader) ([]model.Record, string, error) {
 			return c.scanLog(r, path), "", nil
 		},
-	})
-	dropSideReplays(logs)
-	return logs, errors.Join(append(scanErrors, err)...)
-}
-
-// dropSideReplays removes the parent history a /btw question copies into its
-// own transcript. The copies keep their message ids but carry the side
-// question's request id, so the usual key doesn't match them.
-func dropSideReplays(logs [][]model.Record) {
-	type reply struct{ session, message string }
-	id := func(t *model.Record) (r reply, request string) {
-		message, rest, _ := strings.Cut(strings.TrimPrefix(t.Key, claudePrefix), "|")
-		if message == "" {
-			return reply{}, ""
-		}
-		request, _, _ = strings.Cut(rest, "|")
-		return reply{t.SessionID, message}, request
 	}
-	each := func(subagent bool, visit func(r reply, request string)) {
-		for _, turns := range logs {
-			for i := range turns {
-				if t := &turns[i]; t.Subagent == subagent {
-					visit(id(t))
-				}
-			}
+	logs, err := readLogs(ctx, paths, since, parser)
+	cache, _ := ctx.Value(fileCacheContextKey{}).(*logCache)
+	paths = paths[:len(logs)]
+	copies := claudeCopies(ctx, paths, logs)
+	older, orphans := forkSources(all, paths, logs, copies, since)
+	if len(older) > 0 {
+		var tags []historyTag
+		if cache != nil {
+			tags = cache.tags
+		}
+		more, moreErr := readLogs(ctx, older, time.Time{}, parser)
+		older = older[:len(more)]
+		paths, copies = slices.Concat(paths, older), append(copies, claudeCopies(ctx, older, more)...)
+		logs, err = append(logs, more...), errors.Join(err, moreErr)
+		if tags != nil {
+			cache.tags = append(tags, cache.tags...)
 		}
 	}
-	side := make(map[reply]bool)
-	each(true, func(r reply, _ string) { side[r] = true })
-	delete(side, reply{})
-	if len(side) == 0 {
-		return
-	}
-	original := make(map[reply]string)
-	each(false, func(r reply, request string) {
-		if side[r] {
-			original[r] = request
+	matchClaudeForks(ctx, logs, copies)
+	orphans = dropSideReplays(ctx, paths, logs, copies) || orphans
+	if cache != nil && len(cache.tags) == len(logs) {
+		for i, c := range copies {
+			cache.tags[i].copies = c != claudeCopy{}
 		}
-	})
-	if len(original) == 0 {
-		return
 	}
-	for n := range logs {
-		logs[n] = slices.DeleteFunc(logs[n], func(t model.Record) bool {
-			if !t.Subagent {
-				return false
-			}
-			r, request := id(&t)
-			kept, copied := original[r]
-			return copied && kept != request
-		})
+	if orphans && cache != nil && cache.history != nil {
+		// only the saved calls can still identify or date the copies
+		cache.history.since = time.Time{}
 	}
+	return logs, errors.Join(walkErr, err)
 }
 
 func globJSONL(pattern string) []string {
@@ -451,6 +414,18 @@ func (u *claudeUsage) read(c *jsonCursor, last *claudeRepeats) bool {
 			ok = c.count(&u.Input)
 		case "output_tokens":
 			ok = c.count(&u.Output)
+		case "output_tokens_details":
+			if c.peek() != '{' {
+				c.value()
+				continue
+			}
+			for key, more := c.object(); more && ok; key, more = c.next() {
+				if string(key) == "thinking_tokens" {
+					ok = c.count(&u.OutputDetails.Thinking)
+				} else {
+					c.value()
+				}
+			}
 		case "cache_read_input_tokens":
 			ok = c.count(&u.CacheRead)
 		case "cache_creation_input_tokens":
@@ -635,21 +610,3 @@ func skipClaudeLine(head []byte) bool {
 }
 
 var claudeCommandDirs = sync.Pool{New: func() any { return make(map[string]string) }}
-
-// SDK forks can give inherited replies new IDs and omit requestId.
-func (r *claudeRecord) forkCopy(path string) bool {
-	if len(r.ForkedFrom) == 0 {
-		return false
-	}
-	var parent struct {
-		SessionID string `json:"sessionId"`
-	}
-	if json.Unmarshal(r.ForkedFrom, &parent) != nil || parent.SessionID == "" {
-		return false
-	}
-	session := r.SessionID
-	if session == "" {
-		session = filepath.Base(claudeSession(path))
-	}
-	return parent.SessionID != session
-}

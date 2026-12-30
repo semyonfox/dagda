@@ -36,6 +36,9 @@ func scanCopilotOTel(ctx context.Context, path string) ([]model.Turn, error) {
 	if strings.TrimSpace(path) == "" {
 		return nil, nil
 	}
+	if info, err := os.Stat(path); err == nil && !info.Mode().IsRegular() {
+		return nil, nil
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, fmt.Errorf("open Copilot OpenTelemetry export: %w", err)

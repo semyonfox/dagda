@@ -160,14 +160,17 @@ func FuzzAntigravityProto(f *testing.F) {
 	f.Add([]byte{0x08, 0x01})
 	f.Fuzz(func(t *testing.T, data []byte) {
 		data = fuzzBytes(data)
-		_, _, _, _, usages, _ := parseAntigravityGeneration(data)
-		for _, usage := range usages {
+		m, _ := parseAntigravityGeneration(data)
+		for _, usage := range append(m.retries, m.primary) {
 			assertParsedUsage(t, []model.Turn{{Usage: usage.usage}})
 		}
 		if usage, ok := parseAntigravityUsage(data); ok {
 			assertParsedUsage(t, []model.Turn{{Usage: usage.usage}})
 		}
-		_, _ = parseAntigravityStepTimestamp(data)
+		step, _ := parseAntigravityStep(data)
+		for _, usage := range append(step.retries, step.primary) {
+			assertParsedUsage(t, []model.Turn{{Usage: usage.usage}})
+		}
 	})
 }
 
@@ -303,6 +306,23 @@ func TestJSONLinesKeepsALongLineAndTheLineAfterAnOversizeOne(t *testing.T) {
 	}
 	if len(lines) != 2 || !bytes.Equal(lines[0], long) || !bytes.Equal(lines[1], next) {
 		t.Fatalf("got %d lines, last %q", len(lines), lastLine(lines))
+	}
+}
+
+func TestJSONLinesKeepsUsageAfterLargeEmbeddedStrings(t *testing.T) {
+	head := `{"type":"assistant","message":{"content":[{"text":"`
+	tail := `","type":"text"}],"model":"m","usage":{"input_tokens":10,"output_tokens":5}},"timestamp":"2026-09-10T00:00:00Z"}`
+	// split an escaped quote exactly at a read boundary
+	chunk := bytes.Repeat([]byte("x"), 256<<10)
+	var parts []io.Reader
+	parts = append(parts, strings.NewReader(head), bytes.NewReader(chunk[len(head)+1:]), strings.NewReader(`\`))
+	for range 256 {
+		parts = append(parts, strings.NewReader(`"`), bytes.NewReader(chunk[2:]), strings.NewReader(`\`))
+	}
+	parts = append(parts, strings.NewReader(`"`+tail))
+	turns := (&Claude{}).scanLog(io.MultiReader(parts...), "s.jsonl")
+	if len(turns) != 1 || turns[0].Usage.Total() != 15 {
+		t.Fatalf("expected 15 tokens after the embedded text, got %#v", turns)
 	}
 }
 

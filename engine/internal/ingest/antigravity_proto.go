@@ -12,99 +12,147 @@ import (
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-func parseAntigravityGeneration(data []byte) (antigravityModel, uint64, time.Time, string, []antigravityUsage, bool) {
-	outer, ok := parseAntigravityProtoOnly(data, 1, 4)
-	if !ok {
-		return antigravityModel{}, 0, time.Time{}, "", nil, false
-	}
-	chatModelData, ok := antigravityProtoBytes(outer, 1)
-	if !ok {
-		return antigravityModel{}, 0, time.Time{}, "", nil, false
-	}
-	chatModel, ok := parseAntigravityProtoOnly(chatModelData, 3, 4, 9, 19)
-	if !ok {
-		return antigravityModel{}, 0, time.Time{}, "", nil, false
-	}
-
-	// response_model is the only descriptor-backed text model field. Do not
-	// promote unknown protobuf fields into a priceable model name.
-	modelName := antigravityProtoText(chatModel, 19, antigravityMaxModelBytes)
-	model := antigravityModelFromText(modelName)
-	modelID := antigravityModelID(chatModel, 3)
-	timestamp, _ := antigravityGenerationTimestamp(chatModel)
-	executionID := antigravityProtoText(outer, 4, antigravityMaxIDBytes)
-	var usages []antigravityUsage
-	if usageData, found := antigravityProtoBytes(chatModel, 4); found {
-		if usage, valid := parseAntigravityUsage(usageData); valid {
-			usages = append(usages, usage)
-		}
-	}
-	return model, modelID, timestamp, executionID, usages, true
+type antigravityMetadata struct {
+	model       antigravityModel
+	modelID     uint64
+	timestamp   time.Time
+	executionID string
+	primary     antigravityUsage
+	retries     []antigravityUsage
 }
 
-func parseAntigravityStepTimestamp(data []byte) (antigravityStepTimeMetadata, bool) {
-	fields, ok := parseAntigravityProtoOnly(data, 1, 8, 9, 12)
+func parseAntigravityGeneration(data []byte) (antigravityMetadata, bool) {
+	outer, ok := new(antigravityFields).read(data, 1, 4)
 	if !ok {
-		return antigravityStepTimeMetadata{}, false
+		return antigravityMetadata{}, false
 	}
-	timestamp, ok := antigravityStepTimestamp(fields)
+	chatData, ok := antigravityProtoBytes(outer, 1)
 	if !ok {
-		return antigravityStepTimeMetadata{}, false
+		return antigravityMetadata{}, false
+	}
+	chat, ok := new(antigravityFields).read(chatData, 3, 4, 9, 17, 19, 21, 22)
+	if !ok {
+		return antigravityMetadata{}, false
 	}
 
-	var responseID string
-	if chatModelData, found := antigravityProtoBytes(fields, 9); found {
-		if chatModel, valid := parseAntigravityProtoOnly(chatModelData, 11); valid {
-			responseID = antigravityProtoText(chatModel, 11, antigravityMaxIDBytes)
+	modelName := antigravityProtoText(chat, 19, antigravityMaxModelBytes)
+	if modelName == "" {
+		modelName = antigravityProtoText(chat, 22, antigravityMaxModelBytes)
+	}
+	if modelName == "" {
+		modelName = antigravityProtoText(chat, 21, antigravityMaxModelBytes)
+	}
+	m := antigravityMetadata{
+		model:       antigravityModelFromText(modelName),
+		modelID:     antigravityModelID(chat, 3),
+		executionID: antigravityProtoText(outer, 4, antigravityMaxIDBytes),
+	}
+	m.timestamp, _ = antigravityGenerationTimestamp(chat)
+	m.readUsage(chat, 4, 17)
+	return m, true
+}
+
+func parseAntigravityStep(data []byte) (antigravityMetadata, bool) {
+	fields, ok := new(antigravityFields).read(data, 1, 8, 9, 11, 12, 24, 28)
+	if !ok {
+		return antigravityMetadata{}, false
+	}
+	var m antigravityMetadata
+	m.timestamp, _ = antigravityStepTimestamp(fields)
+	m.executionID = antigravityProtoText(fields, 12, antigravityMaxIDBytes)
+	if info, found := antigravityProtoBytes(fields, 24); found {
+		modelFields, _ := new(antigravityFields).read(info, 1, 8, 12)
+		name := antigravityProtoText(modelFields, 12, antigravityMaxModelBytes)
+		if name == "" {
+			name = antigravityProtoText(modelFields, 8, antigravityMaxModelBytes)
+		}
+		m.model = antigravityModelFromText(name)
+		m.modelID = antigravityModelID(modelFields, 1)
+	}
+	if m.modelID == 0 {
+		m.modelID = antigravityModelID(fields, 11)
+	}
+	m.readUsage(fields, 9, 28)
+	return m, true
+}
+
+func (m *antigravityMetadata) readUsage(fields []antigravityProtoField, primary, retries protowire.Number) {
+	if raw, ok := antigravityProtoBytes(fields, primary); ok {
+		m.primary, _ = parseAntigravityUsage(raw)
+		if m.modelID == 0 {
+			m.modelID = m.primary.modelID
 		}
 	}
-	executionID := antigravityProtoText(fields, 12, antigravityMaxIDBytes)
-	if responseID == "" && executionID == "" {
-		return antigravityStepTimeMetadata{}, false
+	// both CortexStepMetadata and ChatModelMetadata repeat RetryInfo.usage
+	for _, field := range fields {
+		if field.number != retries || field.wire != protowire.BytesType {
+			continue
+		}
+		retry, ok := new(antigravityFields).read(field.bytes, 2)
+		if !ok {
+			continue
+		}
+		raw, ok := antigravityProtoBytes(retry, 2)
+		if !ok {
+			continue
+		}
+		usage, ok := parseAntigravityUsage(raw)
+		if ok && usage != m.primary {
+			m.retries = append(m.retries, usage)
+		}
 	}
-	return antigravityStepTimeMetadata{
-		timestamp: timestamp, responseID: responseID, executionID: executionID,
-	}, true
 }
 
 func parseAntigravityUsage(data []byte) (antigravityUsage, bool) {
-	fields, ok := parseAntigravityProtoOnly(data, 1, 2, 3, 4, 5, 11)
+	fields, ok := new(antigravityFields).read(data, 1, 2, 3, 4, 5, 7, 9, 10, 11, 12)
 	if !ok {
 		return antigravityUsage{}, false
+	}
+	record := antigravityUsage{
+		responseID: antigravityProtoText(fields, 11, antigravityMaxIDBytes),
+		messageID:  antigravityProtoText(fields, 7, antigravityMaxIDBytes),
+		providerID: antigravityProtoText(fields, 12, antigravityMaxIDBytes),
 	}
 	input, ok := antigravityTokenCount(fields, 2)
 	if !ok {
-		return antigravityUsage{}, false
+		return record, false
 	}
 	totalOutput, ok := antigravityTokenCount(fields, 3)
 	if !ok {
-		return antigravityUsage{}, false
+		return record, false
 	}
 	cacheWrite, ok := antigravityTokenCount(fields, 4)
 	if !ok {
-		return antigravityUsage{}, false
+		return record, false
 	}
 	cacheRead, ok := antigravityTokenCount(fields, 5)
 	if !ok {
-		return antigravityUsage{}, false
+		return record, false
 	}
 
+	thinking, _ := antigravityTokenCount(fields, 9)
+	response, _ := antigravityTokenCount(fields, 10)
+	// the split is a fallback for older records without a total, never an extra charge
+	if totalOutput == 0 {
+		totalOutput = model.AddTokens(thinking, response)
+	}
+	if model.AddTokens(thinking, response) > totalOutput {
+		thinking = 0
+	}
 	usage, valid := (model.Usage{
-		Input: input, Output: totalOutput, CacheWrite: cacheWrite, CacheRead: cacheRead,
+		Input: input, Output: totalOutput, Reasoning: thinking, CacheWrite: cacheWrite, CacheRead: cacheRead,
 	}).Sanitize()
 	if !valid || usage.IsZero() {
-		return antigravityUsage{}, false
+		return record, false
 	}
 	usage.ContextTokens = usage.PromptTokens()
 
 	modelID, _, ok := antigravityProtoVarint(fields, 1)
 	if !ok {
-		return antigravityUsage{}, false
+		return record, false
 	}
-	return antigravityUsage{
-		usage: usage, modelID: modelID,
-		responseID: antigravityProtoText(fields, 11, antigravityMaxIDBytes),
-	}, true
+	record.usage, record.modelID = usage, modelID
+	return record, true
 }
 
 func antigravityGenerationTimestamp(fields []antigravityProtoField) (time.Time, bool) {
@@ -112,7 +160,7 @@ func antigravityGenerationTimestamp(fields []antigravityProtoField) (time.Time, 
 	if !ok {
 		return time.Time{}, false
 	}
-	wrapper, ok := parseAntigravityProtoOnly(wrapperData, 4)
+	wrapper, ok := new(antigravityFields).read(wrapperData, 4)
 	if !ok {
 		return time.Time{}, false
 	}
@@ -135,7 +183,7 @@ func antigravityStepTimestamp(fields []antigravityProtoField) (time.Time, bool) 
 }
 
 func antigravityTimestamp(data []byte) (time.Time, bool) {
-	fields, ok := parseAntigravityProtoOnly(data, 1, 2)
+	fields, ok := new(antigravityFields).read(data, 1, 2)
 	if !ok {
 		return time.Time{}, false
 	}
@@ -180,8 +228,11 @@ type antigravityProtoField struct {
 	bytes  []byte
 }
 
-func parseAntigravityProtoOnly(data []byte, keep ...protowire.Number) ([]antigravityProtoField, bool) {
-	fields := make([]antigravityProtoField, 0, 8)
+// keep the usual scalar fields on the stack. Only repeated fields need more space
+type antigravityFields [11]antigravityProtoField
+
+func (buf *antigravityFields) read(data []byte, keep ...protowire.Number) ([]antigravityProtoField, bool) {
+	fields := buf[:0]
 	for fieldCount := 0; len(data) > 0; fieldCount++ {
 		if fieldCount == antigravityMaxProtoFields {
 			return nil, false

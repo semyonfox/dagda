@@ -50,7 +50,7 @@ func cursorSDKStorePaths(ctx context.Context, root string) ([]string, error) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if !project.IsDir() {
+		if !project.IsDir() && project.Type()&os.ModeSymlink == 0 {
 			continue
 		}
 		storeRoot := filepath.Join(root, project.Name(), "sdk-agent-store")
@@ -65,11 +65,11 @@ func cursorSDKStorePaths(ctx context.Context, root string) ([]string, error) {
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
-			if !state.IsDir() || !cursorSDKStateHash(state.Name()) {
+			if !cursorSDKStateHash(state.Name()) || !state.IsDir() && state.Type()&os.ModeSymlink == 0 {
 				continue
 			}
 			indexPath := filepath.Join(storeRoot, state.Name(), "index.db")
-			info, err := os.Lstat(indexPath)
+			info, err := os.Stat(indexPath)
 			if err != nil {
 				if !os.IsNotExist(err) {
 					scanErr = errors.Join(scanErr, err)

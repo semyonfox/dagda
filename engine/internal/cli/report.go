@@ -178,7 +178,7 @@ func recordedPayments(cfg plans.Config, f report.Filter) (*plans.PaymentSummary,
 	return &paid, nil
 }
 
-func readImports(paths []string) (all []model.Turn, warnings []error, err error) {
+func readImports(paths []string) (all [][]model.Turn, warnings []error, err error) {
 	for _, path := range paths {
 		in, name := io.Reader(os.Stdin), "stdin"
 		if path != "-" {
@@ -194,9 +194,9 @@ func readImports(paths []string) (all []model.Turn, warnings []error, err error)
 			return nil, nil, fmt.Errorf("%s: %w", name, err)
 		}
 		if !sameReaders {
-			warnings = append(warnings, fmt.Errorf("%s was exported by a different dagda build; a call whose identity changed between builds counts twice", name))
+			warnings = append(warnings, fmt.Errorf("%s was exported by a different dagda build; calls whose identities changed between builds may overlap", name))
 		}
-		all = append(all, turns...)
+		all = append(all, turns)
 	}
 	return all, warnings, nil
 }
@@ -261,8 +261,8 @@ func collect(ctx context.Context, opts reportOptions, progress *progress) (*coll
 		res.Wait()
 		return nil, err
 	}
-	if len(opts.imports) > 0 {
-		res.Import(imported)
+	for _, calls := range imported {
+		res.Import(calls)
 	}
 	data := &collected{res: res, tbl: tbl, scanners: scanners, cacheDir: cacheDir, importWarnings: importWarnings}
 	// session titles also come from the host's worktree history
@@ -316,7 +316,7 @@ func scanLocal(ctx context.Context, progress *progress, scanners []ingest.Scanne
 			cacheDir = filepath.Join(dir, "dagda", "scans")
 		}
 	}
-	res, err := ingest.RunSaving(ctx, scanners, cacheDir, since)
+	res, err := ingest.RunSaving(ctx, scanners, cacheDir, "", since)
 	return res, cacheDir, err
 }
 

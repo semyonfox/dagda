@@ -325,27 +325,25 @@ func codexNeedsPayload(top []byte) bool {
 	return string(top) == `"event_msg"` || string(top) == `"response_item"`
 }
 
-func scanCodexLegacy(records []codexSnapshot, parent func() []codexCount, turns []model.Record, progress *rolloutProgress, modelID, project string) []model.Record {
+func scanCodexLegacy(records []codexSnapshot, parent func() []codexCount, turns []model.Record, progress *rolloutProgress, modelID, project string, issues *int) []model.Record {
 	var (
 		sessionID, branch, provider string
 		forked                      bool
 		subagent                    bool
 		marks                       = make([]int, 0, len(records)) // zero for a repeated snapshot
 
-		// a fork without a parent to compare opens with its history replayed in
-		// one burst, which ends at the first gap
-		replaying bool
-		clock     time.Time // last dated call of the burst
-
-		lastSig codexSig
-		counts  int // token counts read, for the inherited prefix
-		seq     int // position a call's key is built from
+		lastSig         codexSig
+		latest, startAt time.Time
+		start, running  codexUsage
+		counts          int // token counts read, for the inherited prefix
+		seq             int // position a call's key is built from
 	)
 	if progress != nil && progress.prior != nil {
 		p := progress.prior
 		sessionID, provider, branch = p.SessionID, p.Provider, p.Branch
 		lastSig = codexSig{true, progress.HasTotal, progress.Snapshot}
 		seq = progress.Sequence
+		latest = p.Timestamp
 	}
 	inherited, proven := codexInherited(records, parent)
 
@@ -354,7 +352,6 @@ func scanCodexLegacy(records []codexSnapshot, parent func() []codexCount, turns 
 		if h := r.header; h != nil {
 			sessionID, branch, provider = h.id, h.branch, h.provider
 			subagent, forked = h.subagent, h.forked
-			replaying = forked && !proven && len(turns) == 0
 			continue
 		}
 		lu := r.count.last
@@ -363,7 +360,43 @@ func scanCodexLegacy(records []codexSnapshot, parent func() []codexCount, turns 
 			sig.usage = r.count.total
 		}
 		repeat := sig == lastSig
-		lastSig = sig
+		if sig.hasTotal && !lastSig.hasTotal && lastSig.set {
+			// a last-only series has no saved cumulative counter to resume from
+			if progress != nil && progress.prior != nil && !progress.HasTotal {
+				return nil
+			}
+			repeat = sig.usage == running
+		}
+		// a counter rewind describes a later request. Re-emitting an old
+		// snapshot must not move the baseline back for the next one
+		if !repeat && !r.covered && sig.hasTotal && lastSig.set && !r.at.IsZero() && !r.at.After(latest) {
+			lower := sig.usage.lowerThan(lastSig.usage)
+			if r.at.Before(latest) && (lower || !lastSig.hasTotal || sig.usage != lastSig.usage.plus(lu) && r.repeats(records[:i])) {
+				repeat = true
+			} else if lower {
+				if progress != nil && progress.prior != nil && r.at.Equal(progress.prior.Timestamp) {
+					// the start of this sequence can be in the cached prefix
+					return nil
+				}
+				repeat = sig.usage != lu || (startAt.Equal(r.at) && start == lu)
+			}
+		}
+		if !r.covered && !repeat && (!lu.balanced() || !forked && !r.bridged && !r.count.reconciles(lastSig)) {
+			*issues++
+		}
+		if !repeat {
+			if sig.hasTotal {
+				if sig.usage == lu {
+					startAt, start = r.at, lu
+				}
+			} else {
+				if lastSig.hasTotal {
+					running = lastSig.usage
+				}
+				running = running.plus(lu)
+			}
+			lastSig, latest = sig, r.at
+		}
 		counts++
 		if r.covered {
 			continue
@@ -399,19 +432,6 @@ func scanCodexLegacy(records []codexSnapshot, parent func() []codexCount, turns 
 		} else {
 			marks = append(marks, seq)
 		}
-		if ts := turns[len(turns)-1].Timestamp; replaying && !ts.IsZero() {
-			if !clock.IsZero() && ts.Sub(clock) >= replayGap {
-				replaying = false
-				// one call is no burst, so it stays
-				if burst := len(turns) - 1; burst > 1 {
-					turns, marks = slices.Delete(turns, 0, burst), slices.Delete(marks, 0, burst)
-				}
-			}
-			clock = ts
-		}
-	}
-	if replaying && len(turns) > 1 {
-		return turns[:0]
 	}
 	backfillModels(turns)
 	n := 0
@@ -430,6 +450,61 @@ func scanCodexLegacy(records []codexSnapshot, parent func() []codexCount, turns 
 		progress.HasTotal, progress.Snapshot, progress.Sequence = lastSig.hasTotal, lastSig.usage, seq
 	}
 	return turns[:n]
+}
+
+// a higher count dated in the past is only old news if we have read it
+// before. The clock can also have stepped back
+func (r *codexSnapshot) repeats(earlier []codexSnapshot) bool {
+	return slices.ContainsFunc(earlier, func(e codexSnapshot) bool {
+		return e.header == nil && e.at.Equal(r.at) && e.count.hasTotal && e.count.total == r.count.total
+	})
+}
+
+func (u codexUsage) balanced() bool {
+	// a context fill has a size but no billable components
+	if u.Input == 0 && u.Output == 0 && u.Total > 0 {
+		return true
+	}
+	return u.Input >= 0 && u.Output >= 0 && u.Cached >= 0 && u.CacheWrite >= 0 && u.Cached <= u.Input-u.CacheWrite && u.Reasoning >= 0 && u.Reasoning <= u.Output && (u.Total == 0 || u.Total == u.Input+u.Output)
+}
+
+// a cumulative counter can include an inherited prefix or rewind when
+// the process resumes. A gap does not tell us who made the missing calls
+func (c codexCount) reconciles(prev codexSig) bool {
+	t, last, p := c.total, c.last, prev.usage
+	if !c.hasTotal || t == last || last.Input == 0 && last.Output == 0 {
+		return true
+	}
+	if t.Input < last.Input || t.Output < last.Output || t.Cached < last.Cached || t.CacheWrite < last.CacheWrite || t.Reasoning < last.Reasoning {
+		return false
+	}
+	if !prev.hasTotal || t.Input < p.Input || t.Output < p.Output {
+		return true
+	}
+	return t.Input-p.Input == last.Input && t.Output-p.Output == last.Output && t.Cached-p.Cached == last.Cached && t.CacheWrite-p.CacheWrite == last.CacheWrite && t.Reasoning-p.Reasoning == last.Reasoning
+}
+
+// older versions omit total_tokens. Treat a repeated reading with that
+// redundant field filled in as the same snapshot
+func (u codexUsage) withTotal() codexUsage {
+	if u.Total == 0 {
+		u.Total = u.Input + u.Output
+	}
+	return u
+}
+
+func (u codexUsage) plus(v codexUsage) codexUsage {
+	u.Input += v.Input
+	u.Cached += v.Cached
+	u.CacheWrite += v.CacheWrite
+	u.Output += v.Output
+	u.Reasoning += v.Reasoning
+	u.Total += v.Total
+	return u
+}
+
+func (u codexUsage) lowerThan(v codexUsage) bool {
+	return u.Input < v.Input || u.Output < v.Output || u.Cached < v.Cached || u.CacheWrite < v.CacheWrite || u.Reasoning < v.Reasoning
 }
 
 type codexSig struct {

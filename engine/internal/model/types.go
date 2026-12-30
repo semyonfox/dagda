@@ -177,11 +177,21 @@ type Turn struct {
 	// Different agents' credits are never combined or assigned an exchange rate.
 	Credits *float64 `json:"credits,omitempty"`
 	// ReplayHeuristic marks legacy Codex history processed using timing.
-	ReplayHeuristic bool `json:"replay_heuristic,omitempty"`
+	ReplayHeuristic bool      `json:"replay_heuristic,omitempty"`
+	Coverage        *Coverage `json:"coverage,omitempty"`
 
 	// Copies counts the repeats folded into this call while it was being read.
 	// The scan moves them into its duplicate count.
 	Copies int64 `json:"-"`
+}
+
+// Coverage preserves the evidence needed to recognise a second representation
+// when a parent session disappears, or an export predates a new ledger
+type Coverage struct {
+	CounterDelay time.Duration
+	Copy         bool
+	Included     []string
+	Shutdown     *Usage
 }
 
 // Record stores a turn in memory. Neighbours in the same log usually
@@ -194,6 +204,7 @@ type Record struct {
 	CommandDir string
 	Usage      Usage
 	Copies     int64
+	Coverage   *Coverage
 }
 
 // Attributes are shared and immutable. Use Set to change just one record.
@@ -215,6 +226,8 @@ type Attributes struct {
 	UnpricedReason   string
 	Credits          *float64
 	ReplayHeuristic  bool
+	// retained is local report provenance. An export is fresh evidence at its destination
+	Retained bool
 }
 
 func (r *Record) Set(t *Turn) {
@@ -236,12 +249,13 @@ func (r *Record) Set(t *Turn) {
 		UnpricedReason:   t.UnpricedReason,
 		Credits:          t.Credits,
 		ReplayHeuristic:  t.ReplayHeuristic,
+		Retained:         r.Attributes != nil && r.Retained,
 	}
 	if r.Attributes == nil || *r.Attributes != d {
 		r.Attributes = new(d)
 	}
 	r.Key, r.Model, r.CommandDir = t.Key, t.Model, t.CommandDir
-	r.Timestamp, r.Usage, r.Copies = t.Timestamp, t.Usage, t.Copies
+	r.Timestamp, r.Usage, r.Copies, r.Coverage = t.Timestamp, t.Usage, t.Copies, t.Coverage
 }
 
 func AppendRecord(records []Record, t Turn) []Record {
@@ -285,6 +299,7 @@ func (r *Record) Turn() Turn {
 		Credits:          r.Credits,
 		ReplayHeuristic:  r.ReplayHeuristic,
 		Copies:           r.Copies,
+		Coverage:         r.Coverage,
 	}
 }
 

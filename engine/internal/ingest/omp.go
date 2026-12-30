@@ -62,17 +62,18 @@ func (o *OMP) scanLogs(ctx context.Context, _ time.Time) ([][]model.Record, erro
 		return nil, nil
 	}
 	paths, err := jsonlPaths(ctx, o.root)
-	logs, scanErr := readLogs(ctx, paths, time.Time{}, logParser{name: string(o.Agent()) + "-v1", parse: o.readFile})
+	root := realDir(o.root)
+	logs, scanErr := readLogs(ctx, paths, time.Time{}, logParser{name: string(o.Agent()) + "-v1", parse: func(path string, f io.Reader) ([]model.Record, string, error) { return o.readFile(root, path, f) }})
 	return logs, errors.Join(err, scanErr)
 }
 
-func (o *OMP) readFile(path string, f io.Reader) ([]model.Record, string, error) {
+func (o *OMP) readFile(root, path string, f io.Reader) ([]model.Record, string, error) {
 	session := strings.TrimSuffix(filepath.Base(path), ".jsonl")
 	project, parentSession, currentModel, currentProvider := "", "", "", ""
 	space := newTurnSpace()
 	turns := space.free
 	index := 0
-	nested := ompNestedSession(o.root, path)
+	nested := ompNestedSession(root, path)
 	for r := range piEvents(f, true) {
 		switch r.Type {
 		case "session":
@@ -89,21 +90,13 @@ func (o *OMP) readFile(path string, f io.Reader) ([]model.Record, string, error)
 			}
 			continue
 		}
-		var usage *piUsage
-		modelID, provider, responseID := "", "", ""
-		if r.Type == "message" && r.Message.Role == "assistant" {
-			usage = r.Message.Usage
-			modelID = r.Message.Model
-			provider = r.Message.Provider
-			responseID = r.Message.ResponseID
-		}
+		usage, provider, modelID := r.accounting()
+		responseID := r.Message.ResponseID
 		if r.Type == "model_usage" {
-			usage = r.Usage
-			modelID = r.Model
-			provider = r.Provider
+			usage, provider, modelID = r.Usage, r.Provider, r.Model
 			responseID = r.ResponseID
 		}
-		if usage == nil {
+		if usage == nil || provider == "faux" {
 			continue
 		}
 		u, ok := usage.measured().Sanitize()
@@ -112,8 +105,10 @@ func (o *OMP) readFile(path string, f io.Reader) ([]model.Record, string, error)
 		}
 		u.ContextTokens = u.PromptTokens()
 		index++
-		modelID = cmp.Or(modelID, currentModel)
-		provider = cmp.Or(provider, currentProvider)
+		if r.Type == "model_usage" || r.Message.Role == "assistant" {
+			modelID = cmp.Or(modelID, currentModel)
+			provider = cmp.Or(provider, currentProvider)
+		}
 		unpriced := ""
 		if modelID == "" {
 			modelID = "unknown"

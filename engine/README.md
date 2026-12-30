@@ -241,8 +241,10 @@ The path is compared in the case the disk records, so two spellings of one
 store match and two stores that differ only by case stay apart.
 Identities that are only a file and a line number, such as LingTai ledger rows
 without a call id or Cursor dashboard CSV rows, can't be trusted across
-machines and are exported without one. Records with no identity are added and
-counted in `imported_unkeyed`, with a warning. Point `DAGDA_CURSOR_CSV` at the
+machines and are exported without one. Match those records one for one by
+agent, session, model, time and token counts. Two identical entries in one
+file still count twice. Unmatched records without an id count towards
+`imported_unkeyed` and produce a warning. Point `DAGDA_CURSOR_CSV` at the
 account's export on one machine only, since it already covers them all.
 
 Both machines should run the same dagda version. Reports warn when an export

@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -37,31 +36,8 @@ func (m *Muse) scanLogs(ctx context.Context, since time.Time) ([][]model.Record,
 	if m.root == "" {
 		return nil, nil
 	}
-	var paths []string
-	var failed error
-	err := fs.WalkDir(os.DirFS(m.root), ".", func(path string, entry fs.DirEntry, err error) error {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if err != nil {
-			failed = errors.Join(failed, err)
-			return nil
-		}
-		// YYYY/MM/DD/session, optionally followed by subagent/child
-		depth := strings.Count(path, "/")
-		if entry.IsDir() {
-			if depth >= 6 || (depth == 4 && entry.Name() != "subagent") {
-				return fs.SkipDir
-			}
-		} else if entry.Type().IsRegular() && entry.Name() == "session.jsonl" && (depth == 4 || depth == 6) {
-			paths = append(paths, filepath.Join(m.root, path))
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	logs, err := readLogs(ctx, paths, since, logParser{group: filepath.Dir, name: "muse-jsonl-v1", parse: m.parse})
+	paths, failed := logPaths(ctx, []string{m.root}, func(name string) bool { return name == "session.jsonl" })
+	logs, err := readLogs(ctx, paths, since, logParser{group: filepath.Dir, name: "muse-jsonl-v2", parse: m.parse})
 	return logs, errors.Join(failed, err)
 }
 
@@ -77,7 +53,7 @@ type museUsage struct {
 }
 
 func (u museUsage) split() (model.Usage, bool) {
-	if u.Input == nil || u.Output == nil {
+	if u.Input == nil && u.Output == nil {
 		return model.Usage{}, false
 	}
 	read := u.Read
@@ -89,7 +65,13 @@ func (u museUsage) split() (model.Usage, bool) {
 			read = alias
 		}
 	}
-	prompt, output, cached := *u.Input, *u.Output, int64(0)
+	var prompt, output, cached int64
+	if u.Input != nil {
+		prompt = *u.Input
+	}
+	if u.Output != nil {
+		output = *u.Output
+	}
 	if read != nil {
 		cached = *read
 	}
@@ -97,10 +79,7 @@ func (u museUsage) split() (model.Usage, bool) {
 		cached < 0 || cached > prompt || u.Write < 0 || u.Write > model.MaxPerCallTokens || u.Reasoning < 0 || u.Reasoning > output {
 		return model.Usage{}, false
 	}
-	// require a recorded total to tell whether cache writes are inside the input
-	if u.Total == nil && u.Write != 0 {
-		return model.Usage{}, false
-	}
+	// writes are part of input unless a recorded total puts them outside
 	if u.Total != nil && *u.Total != prompt+output {
 		if *u.Total != prompt+output+u.Write {
 			return model.Usage{}, false
@@ -112,7 +91,7 @@ func (u museUsage) split() (model.Usage, bool) {
 	}
 	usage, ok := grossInputUsage(prompt, output, cached, u.Write)
 	usage.Reasoning = u.Reasoning
-	return usage, ok
+	return usage, ok && !usage.IsZero()
 }
 
 type museModel string
@@ -144,8 +123,9 @@ type museRecord struct {
 		ID   string `json:"id"`
 	} `json:"stream"`
 	Payload struct {
-		Kind   string `json:"kind"`
-		Record struct {
+		SourceID string `json:"source_run_record_id"`
+		Kind     string `json:"kind"`
+		Record   struct {
 			Project  string `json:"workspace_root"`
 			Provider string `json:"provider_id"`
 			Model    string `json:"model_id"`
@@ -168,7 +148,7 @@ func (m *Muse) parse(path string, r io.Reader) ([]model.Record, string, error) {
 			continue
 		}
 		var row museRecord
-		if json.Unmarshal(line, &row) != nil || row.Schema != 1 || row.PayloadSchema != 1 || row.Type != "event" || row.Stream.Kind != "session" {
+		if json.Unmarshal(line, &row) != nil || row.Schema != 1 || (row.PayloadSchema != 1 && row.PayloadSchema != 3) || row.Type != "event" || row.Stream.Kind != "session" {
 			continue
 		}
 		if row.PayloadType == "runtime.session.metadata" && row.Payload.Kind == "metadata" {
@@ -177,7 +157,7 @@ func (m *Muse) parse(path string, r io.Reader) ([]model.Record, string, error) {
 		}
 		// workflow_child_lifecycle summarises calls already in the child's own log
 		event := row.Payload.Event
-		if row.PayloadType != "runtime.session" || row.Payload.Kind != "run" || (event.Kind != "model_completed" && event.Kind != "automated_review_completed") {
+		if row.PayloadType != "runtime.session" || (row.Payload.Kind != "" && row.Payload.Kind != "run") || (event.Kind != "model_completed" && event.Kind != "automated_review_completed") {
 			continue
 		}
 		usage, ok := event.Usage.split()
@@ -187,6 +167,8 @@ func (m *Muse) parse(path string, r io.Reader) ([]model.Record, string, error) {
 		session := cmp.Or(row.Stream.ID, filepath.Base(dir))
 		var key string
 		switch {
+		case row.Payload.SourceID != "":
+			key = identityKey("muse-run", row.Payload.SourceID)
 		case row.ID != "":
 			key = identityKey("muse", session, row.ID)
 		case row.Sequence != nil && *row.Sequence >= 0:

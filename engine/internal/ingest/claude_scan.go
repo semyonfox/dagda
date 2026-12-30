@@ -25,6 +25,10 @@ func (c *Claude) scanLog(log io.Reader, path string) []model.Record {
 
 func (c *Claude) readPart(log io.Reader, path string) ([]model.Record, bool) {
 	subagent := claudeSubagent(path)
+	var coverage *model.Coverage
+	if strings.HasPrefix(filepath.Base(path), "agent-aside_question-") {
+		coverage = &model.Coverage{Copy: true}
+	}
 	space := newTurnSpace()
 	turns := space.free
 	canExtend := true
@@ -34,6 +38,7 @@ func (c *Claude) readPart(log io.Reader, path string) ([]model.Record, bool) {
 	var dirByCall map[string]string
 	var r claudeRecord
 	var last claudeRepeats
+	var lastParent repeated
 
 	for line := range filteredLines(log, skipClaudeLine) {
 		if !r.read(line, &last) {
@@ -47,13 +52,13 @@ func (c *Claude) readPart(log io.Reader, path string) ([]model.Record, bool) {
 			last.id, last.request = r.Message.ID, r.RequestID
 			last.key = claudeKey(last.id, last.request)
 		}
-		if r.Type != "assistant" || r.forkCopy(path) {
+		if r.Type != "assistant" {
 			continue
 		}
 		u := r.Message.Usage
 		usage := model.Usage{
-			Input:        u.Input,
-			Output:       u.Output,
+			Input:  u.Input,
+			Output: u.Output, Reasoning: min(u.Output, u.OutputDetails.Thinking),
 			CacheRead:    u.CacheRead,
 			CacheWrite:   u.CacheCreate,
 			CacheWrite1h: u.CacheCreation.Ephemeral1h,
@@ -69,6 +74,14 @@ func (c *Claude) readPart(log io.Reader, path string) ([]model.Record, bool) {
 		}
 
 		key := last.key
+		if len(r.ForkedFrom) != 0 {
+			if parent := r.forkParent(&lastParent); parent != "" {
+				r.SessionID = parent
+				if r.RequestID == "" && r.Message.ID != "" {
+					key = inheritedClaudeCall + key
+				}
+			}
+		}
 		modelID := r.Message.Model
 		// fast mode bills at its own rates, which the table holds under the
 		// -fast id. A model without one stays unpriced rather than cheap.
@@ -91,6 +104,7 @@ func (c *Claude) readPart(log io.Reader, path string) ([]model.Record, bool) {
 			ServiceTier:  u.ServiceTier,
 			InferenceGeo: claudeGeo(u.InferenceGeo),
 			Subagent:     subagent || r.IsSidechain,
+			Coverage:     coverage,
 		}
 		// a compaction-only call has empty top-level usage but billed steps
 		counted := !usage.IsZero()
@@ -166,8 +180,8 @@ func claudeExtraSteps(call model.Turn, iterations []claudeIteration) []model.Rec
 			continue
 		}
 		usage, ok := (model.Usage{
-			Input:        it.Input,
-			Output:       it.Output,
+			Input:  it.Input,
+			Output: it.Output, Reasoning: min(it.Output, it.OutputDetails.Thinking),
 			CacheRead:    it.CacheRead,
 			CacheWrite:   it.CacheCreate,
 			CacheWrite1h: it.CacheCreation.Ephemeral1h,

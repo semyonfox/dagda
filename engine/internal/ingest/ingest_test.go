@@ -32,7 +32,7 @@ func codexLog(t testing.TB, path string) []model.Turn {
 	if err != nil {
 		t.Fatal(err)
 	}
-	turns, _ := (&Codex{}).scanLog(bytes.NewReader(raw), nil, nil, nil)
+	turns, _, _ := (&Codex{}).scanLog(bytes.NewReader(raw), nil, nil, nil)
 	return turnValues(turns)
 }
 
@@ -121,23 +121,33 @@ func TestClaudeDedupsReplayedCalls(t *testing.T) {
 	}
 }
 
-func TestClaudeForkCopiesAreNotNewCalls(t *testing.T) {
+func TestClaudeForkKeepsMissingParentCallsOnce(t *testing.T) {
 	root := t.TempDir()
-	line := func(id string, output int64) string {
-		return claudeLine(id, "", "claude-opus-5", "2026-08-01T10:00:00Z", 5, output, 0, 0)
+	proj := filepath.Join(root, "projects", "proj")
+	line := func(id, req, session string, output int64) string {
+		raw := claudeLine(id, req, "claude-opus-5", "2026-08-01T10:00:00Z", 5, output, 0, 0)
+		return strings.Replace(raw, `"sessionId":"s1"`, `"sessionId":"`+session+`"`, 1)
 	}
-	writeFile(t, filepath.Join(root, "projects", "proj", "s1.jsonl"),
-		`{"parentUuid":null,"forkedFrom":{"sessionId":"parent"},`+line("copy", 100)[1:],
-		`{"parentUuid":null,"forkedFrom":{"sessionId":"parent"},`+line("copy2", 200)[1:],
-		`{"forkedFrom":{"sessionId":"s1"},`+line("own", 10)[1:],
-		`{"forkedFrom":{"sessionId":42},`+line("bad-meta", 20)[1:],
-		line("new", 30))
-	res, err := Run(context.Background(), []Scanner{newClaudeAt(root)})
-	if err != nil {
-		t.Fatal(err)
+	fork := func(id, req string, output int64) string {
+		return `{"forkedFrom":{"sessionId":"parent","messageUuid":"old"},` + line(id, req, "child", output)[1:]
 	}
-	if got := totalOut(res.Turns); got != 60 {
-		t.Fatalf("output = %d, want 60 from the three local replies", got)
+	writeFile(t, filepath.Join(proj, "child.jsonl"), fork("a", "ra", 100), fork("b", "", 200), line("c", "rc", "child", 10))
+	for _, haveParent := range []bool{false, true} {
+		if haveParent {
+			writeFile(t, filepath.Join(proj, "parent.jsonl"), line("a", "ra", "parent", 100), line("b", "rb", "parent", 200))
+		}
+		result, err := Run(context.Background(), []Scanner{newClaudeAt(root)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		turns := result.Turns
+		got := map[string]int64{}
+		for _, turn := range turns {
+			got[turn.SessionID] += turn.Usage.Total()
+		}
+		if len(turns) != 3 || got["parent"] != 310 || got["child"] != 15 {
+			t.Fatalf("parent present %t: got %#v", haveParent, turns)
+		}
 	}
 }
 
@@ -314,6 +324,40 @@ func TestCodexSkipsRepeatedSnapshots(t *testing.T) {
 	}
 }
 
+func TestCodexPreservesTheBaselineAfterAnOlderSnapshot(t *testing.T) {
+	const first = "2026-10-16T08:57:00Z"
+	const last = "2026-10-16T08:58:00Z"
+	a := codexUsage{Input: 100, Output: 20}
+	b := codexUsage{Input: 20, Output: 4}
+	c := codexUsage{Input: 30, Output: 6}
+	ab, abc := codexUsage{Input: 120, Output: 24}, codexUsage{Input: 150, Output: 30}
+	for _, third := range []string{first, last} {
+		root := t.TempDir()
+		writeFile(t, filepath.Join(root, "sessions", "rollout-test.jsonl"),
+			codexMeta("s", "", "user", "gpt-5.6-sol"), codexSnapshotLine(first, a, &a),
+			codexSnapshotLine(first, b, &ab), codexSnapshotLine(third, c, &abc),
+			codexSnapshotLine(first, b, &ab), codexSnapshotLine(third, c, &abc),
+			codexSnapshotLine("2026-10-16T08:59:00Z", a, &a))
+		turns := scan(t, newCodexAt(root))
+		if got := sumUsage(turns).Total(); got != 300 || len(turns) != 4 {
+			t.Fatalf("last snapshot at %s: got %d from %d calls, want 120 + 24 + 36 + 120", third, got, len(turns))
+		}
+	}
+}
+
+func TestCodexCumulativeConfirmsLastOnlyRequests(t *testing.T) {
+	root := t.TempDir()
+	a, b := codexUsage{Input: 100, Output: 20}, codexUsage{Input: 20, Output: 4}
+	both := codexUsage{Input: 120, Output: 24, Total: 144}
+	writeFile(t, filepath.Join(root, "sessions", "rollout-mixed.jsonl"), codexMeta("s", "", "user", "model"),
+		codexSnapshotLine("2026-10-16T08:57:00Z", a, &a),
+		codexSnapshotLine("2026-10-16T08:57:02Z", b, nil),
+		codexSnapshotLine("2026-10-16T08:57:03Z", b, &both))
+	if got := sumUsage(scan(t, newCodexAt(root))).Total(); got != 144 {
+		t.Fatalf("got %d, want 120 + 24", got)
+	}
+}
+
 func TestCodexNetsGrossInput(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "sessions", "2026", "08", "01", "rollout-x-s1.jsonl"),
@@ -330,6 +374,27 @@ func TestCodexNetsGrossInput(t *testing.T) {
 	}
 	if u.ContextTokens != 10_000 {
 		t.Errorf("context = %d, want the gross 10000 for tier pricing", u.ContextTokens)
+	}
+}
+
+func TestCodexRevertKeepsBothRollouts(t *testing.T) {
+	for _, shared := range []bool{false, true} {
+		root := t.TempDir()
+		dir := filepath.Join(root, "sessions")
+		a := codexTokens("2026-08-01T10:01:00Z", 100, 0, 10)
+		b := codexTokens("2026-08-01T10:02:00Z", 200, 0, 20)
+		d := codexTokens("2026-08-01T10:03:00Z", 400, 0, 40)
+		meta := codexMeta("t", "", "user", "gpt-5.6-sol")
+		writeFile(t, filepath.Join(dir, "rollout-2026-08-01T10-00-00-t.jsonl"), meta, a, b)
+		replacement := []string{meta, d}
+		if shared {
+			replacement = []string{meta, a, d}
+		}
+		writeFile(t, filepath.Join(dir, "rollout-2026-08-01T10-02-20-t_next.jsonl"), replacement...)
+		res, err := Run(t.Context(), []Scanner{newCodexAt(root)})
+		if err != nil || len(res.Turns) != 3 || sumUsage(res.Turns).Total() != 770 {
+			t.Fatalf("shared prefix %t: got %#v and %v, want 110 + 220 + 440", shared, res.Turns, err)
+		}
 	}
 }
 
@@ -445,6 +510,27 @@ func TestCodexRecognisesASubagentSource(t *testing.T) {
 	}
 }
 
+func TestCodexForkWithMissingParent(t *testing.T) {
+	for _, tc := range []struct {
+		first, next string
+		want        int64
+	}{
+		{"00.010", "06.000", 11},
+		{"00.010", "00.900", 11},
+		{"06.000", "06.010", 18},
+	} {
+		root := t.TempDir()
+		writeFile(t, filepath.Join(root, "sessions", "rollout-x-c.jsonl"),
+			codexMeta("c", "p", "user", "gpt-5.6-terra"),
+			codexTokens("2026-08-01T10:00:"+tc.first+"Z", 100, 0, 7),
+			codexTokens("2026-08-01T10:00:"+tc.next+"Z", 200, 0, 11),
+		)
+		if got := totalOut(scan(t, newCodexAt(root))); got != tc.want {
+			t.Errorf("%s then %s: got %d output, want %d", tc.first, tc.next, got, tc.want)
+		}
+	}
+}
+
 func TestCodexKeepsLoneFirstCallOnFork(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "sessions", "2026", "08", "02", "rollout-x-s3.jsonl"),
@@ -462,7 +548,7 @@ func TestCodexKeepsLoneFirstCallOnFork(t *testing.T) {
 // decides. The parent spends 100+200+300 = 600 output tokens
 func TestCodexForkIsJudgedAgainstItsParent(t *testing.T) {
 	count := func(ts string, out, totalOut int64) string {
-		return codexSnapshotLine("2026-08-02T"+ts+"Z", codexUsage{Input: 10, Output: out}, &codexUsage{Input: 1_000 + totalOut, Output: totalOut})
+		return codexSnapshotLine("2026-08-02T"+ts+"Z", codexUsage{Input: out, Output: out}, &codexUsage{Input: 1_000 + totalOut, Output: totalOut})
 	}
 	parent := []string{
 		codexMeta("p", "", "user", "gpt-5.6-terra"),
@@ -475,6 +561,7 @@ func TestCodexForkIsJudgedAgainstItsParent(t *testing.T) {
 		"one copied call":             {[]string{count("22:48:11.650", 300, 600), count("22:53:00.000", 42, 642)}, 42},
 		"quick calls after the copy":  {[]string{count("22:48:11.650", 200, 300), count("22:48:11.651", 300, 600), count("22:48:12.100", 7, 607), count("22:48:12.600", 11, 618)}, 18},
 		"quick calls, nothing copied": {[]string{count("22:48:12.100", 7, 7), count("22:48:12.600", 11, 18)}, 18},
+		"copy with a gap":             {[]string{count("22:48:11.650", 100, 100), count("22:48:11.660", 300, 600), count("22:53:00.000", 42, 642)}, 42},
 		"nothing but the copy":        {[]string{count("22:48:11.650", 100, 100), count("22:48:11.651", 200, 300)}, 0},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -863,4 +950,34 @@ func recordsOf(turns []model.Turn) []model.Record {
 		records = model.AppendRecord(records, turn)
 	}
 	return records
+}
+
+func TestPiAuxiliaryUsageAndRoutedModels(t *testing.T) {
+	root := t.TempDir()
+	const counts = `"usage":{"input":10,"output":5,"cacheRead":20,"cacheWrite":3,"cacheWrite1h":2,"reasoning":2}`
+	const ts = `"timestamp":"2026-09-01T10:00:00Z"`
+	rows := []string{
+		`{"type":"message","id":"a",` + ts + `,"message":{"role":"assistant","provider":"openrouter","model":"auto","responseModel":"actual",` + counts + `}}`,
+		`{"type":"message","id":"b",` + ts + `,"message":{"role":"toolResult",` + counts + `}}`,
+		`{"type":"compaction","id":"c",` + ts + `,` + counts + `}`,
+		`{"type":"branch_summary","id":"d",` + ts + `,` + counts + `}`,
+		`{"type":"usage","id":"e",` + ts + `,"provider":"openai","model":"other",` + counts + `}`,
+		`{"type":"usage","id":"f",` + ts + `,"provider":"faux","model":"fake",` + counts + `}`,
+		`{"type":"get_session_stats","id":"g",` + ts + `,` + counts + `}`,
+	}
+	for _, s := range []string{"parent", "copy"} {
+		writeFile(t, filepath.Join(root, "p", s+".jsonl"), rows...)
+	}
+	res, err := Run(t.Context(), []Scanner{&Pi{root: root}})
+	if err != nil || len(res.Turns) != 5 || res.Duplicates != 5 || sumUsage(res.Turns).Total() != 190 {
+		t.Fatalf("usage: %+v %v", res, err)
+	}
+	for i, turn := range res.Turns {
+		if turn.Usage.CacheWrite1h != 2 || turn.Usage.Reasoning != 2 || turn.Usage.ContextTokens != 33 {
+			t.Errorf("usage: %+v", turn.Usage)
+		}
+		if i == 0 && turn.Model != "actual" || i == 4 && turn.Model != "other" || i > 0 && i < 4 && turn.UnpricedReason == "" {
+			t.Errorf("model %d: %+v", i, turn)
+		}
+	}
 }

@@ -2,9 +2,11 @@ package ingest
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/semyonfox/dagda/engine/internal/testhome"
 )
@@ -30,6 +32,40 @@ func TestClaudeMultipleRootsAndNestedArchives(t *testing.T) {
 	}
 	if !r.Turns[1].Subagent || r.Turns[1].Project != "/proj" || totalOut(r.Turns) != 70 {
 		t.Fatalf("attribution or usage lost: %+v", r.Turns)
+	}
+}
+
+func TestClaudeForkDoesNotBringAnOldReplyIntoTheWindow(t *testing.T) {
+	root := t.TempDir()
+	line := func(session, id, at, extra string, input int) string {
+		return fmt.Sprintf(`{"type":"assistant","sessionId":%q,"requestId":%q,"timestamp":%q%s,"message":{"id":%q,"model":"claude-opus-5","usage":{"input_tokens":%d,"output_tokens":0}}}`, session, id, at, extra, id, input)
+	}
+	old := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
+	// either file can be read first
+	for _, names := range [][2]string{{"a", "b"}, {"b", "a"}} {
+		parent, fork := names[0], names[1]
+		path := filepath.Join(root, "p", parent+".jsonl")
+		writeFile(t, path, line(parent, "m1", "2026-09-01T00:00:00Z", "", 5000))
+		if err := os.Chtimes(path, old, old); err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, filepath.Join(root, "p", fork+".jsonl"),
+			line(fork, "m1", "2026-12-12T00:00:00Z", fmt.Sprintf(`,"forkedFrom":{"sessionId":%q}`, parent), 5000),
+			line(fork, "m2", "2026-12-12T00:00:01Z", "", 20))
+		since := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
+		res, err := RunSaving(t.Context(), []Scanner{&Claude{roots: []string{root}}}, "", "", since)
+		if err != nil || len(res.Errors) > 0 {
+			t.Fatal(err, res.Errors)
+		}
+		var recent int64
+		for _, turn := range res.Turns {
+			if !turn.Timestamp.Before(since) {
+				recent += turn.Usage.Total()
+			}
+		}
+		if recent != 20 {
+			t.Fatalf("%d tokens since 10 December, want the fork's own 20", recent)
+		}
 	}
 }
 

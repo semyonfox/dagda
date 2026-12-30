@@ -56,11 +56,14 @@ func claudeSession(path string) string {
 	return strings.TrimSuffix(path, ".jsonl")
 }
 
-// codexThread names the thread a rollout belongs to. A fork needs no more than
-// that, since its reader opens the parent itself to find what was copied.
 func codexThread(path string) string {
+	thread, _, _ := strings.Cut(codexRolloutID(path), "_")
+	return thread
+}
+
+func codexRolloutID(path string) string {
 	name, _, _ := codexRolloutName(filepath.Base(path))
-	return name[min(codexStampLen, len(name)):]
+	return strings.TrimSuffix(name[min(codexStampLen, len(name)):], ".jsonl")
 }
 
 // needsOlderLogs reports a call that may be another agent's, in a session that

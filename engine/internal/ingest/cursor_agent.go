@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"time"
@@ -90,45 +89,39 @@ func (c *CursorAgent) Scan(ctx context.Context, emit func(model.Turn)) error {
 
 func (c *CursorAgent) scanSavedRunResults(ctx context.Context, emit func(model.Turn)) error {
 	var errs []error
-	err := filepath.WalkDir(c.root, func(path string, d fs.DirEntry, err error) error {
+	paths, err := logPaths(ctx, []string{c.root}, func(name string) bool { return filepath.Ext(name) == ".json" })
+	for _, path := range paths {
 		if ctx.Err() != nil {
 			return ctx.Err()
-		}
-		if err != nil {
-			errs = append(errs, err)
-			return nil
-		}
-		if !d.Type().IsRegular() || filepath.Ext(path) != ".json" {
-			return nil
 		}
 		f, e := os.Open(path)
 		if e != nil {
 			errs = append(errs, e)
-			return nil
+			continue
 		}
 		var run cursorRun
 		e = json.NewDecoder(f).Decode(&run)
 		f.Close()
 		if e != nil {
 			errs = append(errs, fmt.Errorf("cursor-agent: invalid SDK result %s", path))
-			return nil
+			continue
 		}
 		if run.ID == "" || run.Usage == nil {
-			return nil
+			continue
 		}
 		switch run.Status {
 		case "finished", "error", "cancelled":
 		default:
-			return nil
+			continue
 		}
 		r := run.Usage
 		u, e := cursorSDKUsage(r.Input, r.Output, r.Read, r.Write, r.Total, r.Reasoning)
 		if e != nil {
 			errs = append(errs, fmt.Errorf("cursor-agent: SDK result %s: %w", path, e))
-			return nil
+			continue
 		}
 		if u.IsZero() {
-			return nil
+			continue
 		}
 		id, reason := cursorSDKModel(run.Model.ID)
 		var ts time.Time
@@ -138,7 +131,6 @@ func (c *CursorAgent) scanSavedRunResults(ctx context.Context, emit func(model.T
 			reason = "Cursor SDK RunResult omits wall-clock time; usage is undated and historical pricing is unavailable"
 		}
 		emit(model.Turn{Key: identityKey("cursor-agent", run.ID), SessionID: run.AgentID, Agent: c.Agent(), Timestamp: ts, Model: id, Provider: "cursor", Usage: u, Aggregate: true, UnpricedReason: reason})
-		return nil
-	})
+	}
 	return errors.Join(append(errs, err)...)
 }

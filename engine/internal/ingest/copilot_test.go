@@ -212,7 +212,7 @@ func TestCopilotShutdownJournalFallback(t *testing.T) {
 		t.Fatalf("turns = %#v, want only shutdown aggregate", turns)
 	}
 	turn := turns[0]
-	if turn.Key != identityKey("copilot-shutdown", "session-fallback", "gpt-5") || !turn.Aggregate || !turn.Subagent {
+	if turn.SessionID != "session-fallback" || turn.Key == "" || !turn.Aggregate || !turn.Subagent {
 		t.Fatalf("identity = %#v", turn)
 	}
 	if got, want := turn.Usage, (model.Usage{Input: 300, Output: 70, CacheRead: 600, CacheWrite: 100, Reasoning: 20}); got != want {
@@ -547,4 +547,66 @@ func insertCopilotUsage(t *testing.T, db *sql.DB, sessionID, modelID string, inp
 	); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestCopilotForkOnlyAddsTheNextShutdownDelta(t *testing.T) {
+	root := t.TempDir()
+	const first = `{"type":"session.shutdown","id":"copied","timestamp":"2026-09-19T10:01:00Z","data":{"modelMetrics":{"gpt-5":{"usage":{"inputTokens":500,"outputTokens":50}}}}}`
+	const last = `{"type":"session.shutdown","id":"new","timestamp":"2026-09-19T10:02:00Z","data":{"modelMetrics":{"gpt-5":{"usage":{"inputTokens":600,"outputTokens":60}}}}}`
+	writeFile(t, filepath.Join(root, "session-state", "fork", "events.jsonl"), first, last)
+	writeFile(t, filepath.Join(root, "session-state", "parent", "events.jsonl"), first)
+	check := func() {
+		t.Helper()
+		turns := scan(t, newCopilotAt(root))
+		if len(turns) != 2 || turns[0].Usage.Total()+turns[1].Usage.Total() != 660 {
+			t.Fatal(turns)
+		}
+	}
+	check()
+	db := writeCopilotUsageStore(t, root)
+	defer db.Close()
+	insertCopilotUsage(t, db, "parent", "gpt-5", 500, 50, 0, 0, 0, "", "2026-09-19T10:00:00Z")
+	check()
+}
+
+func TestCopilotJournalCallsAcrossForksAndStore(t *testing.T) {
+	root := t.TempDir()
+	call := func(id, session, model string) string {
+		return fmt.Sprintf(`{"type":"session.usage_record","id":%q,"timestamp":"2026-09-19T10:00:00.123Z","data":{"usage":{"accounting":{"sourceSessionId":%q},"model":%q,"inputTokens":100,"cacheReadTokens":60,"cacheWriteTokens":10,"outputTokens":20,"reasoningTokens":8,"cost":1}}}`, id, session, model)
+	}
+	a, b, c := call("a", "parent", "gpt-5"), call("b", "parent", "gpt-5"), call("c", "child", "other")
+	writeFile(t, filepath.Join(root, "session-state", "parent", "events.jsonl"), a, b, c)
+	writeFile(t, filepath.Join(root, "session-state", "fork", "events.jsonl"), a, b, c, call("d", "fork", "gpt-5"))
+	check := func() {
+		t.Helper()
+		turns := scan(t, newCopilotAt(root))
+		sessions := map[string]int{}
+		for _, turn := range turns {
+			sessions[turn.SessionID]++
+			if turn.Aggregate || turn.Usage != (model.Usage{Input: 30, CacheRead: 60, CacheWrite: 10, Output: 20, Reasoning: 8, ContextTokens: 100}) {
+				t.Fatal(turn)
+			}
+		}
+		if len(turns) != 4 || sessions["parent"] != 2 || sessions["child"] != 1 || sessions["fork"] != 1 {
+			t.Fatal(turns)
+		}
+	}
+	check()
+	db := writeCopilotUsageStore(t, root)
+	defer db.Close()
+	insertCopilotUsage(t, db, "parent", "gpt-5", 100, 20, 60, 10, 8, "", "2026-09-19 10:00:00")
+	writeFile(t, filepath.Join(root, "session-state", "parent", "events.jsonl"), a, b, c,
+		`{"type":"session.shutdown","timestamp":"2026-09-19T10:01:00Z","data":{"modelMetrics":{"gpt-5":{"usage":{"inputTokens":200,"outputTokens":40,"cacheReadTokens":120,"cacheWriteTokens":20,"reasoningTokens":16}}}}}`)
+	check()
+	// the fork's copy of that shutdown covers the parent's requests too
+	shutdown := `{"type":"session.shutdown","id":"end","timestamp":"2026-09-19T10:01:00Z","data":{"modelMetrics":{"gpt-5":{"usage":{"inputTokens":200,"outputTokens":40,"cacheReadTokens":120,"cacheWriteTokens":20,"reasoningTokens":16}}}}}`
+	writeFile(t, filepath.Join(root, "session-state", "fork", "events.jsonl"), a, b, c, shutdown, call("d", "fork", "gpt-5"))
+	check()
+	// a third copy without the requests is still the same total
+	writeFile(t, filepath.Join(root, "session-state", "copy", "events.jsonl"), shutdown)
+	check()
+	if err := os.RemoveAll(filepath.Join(root, "session-state", "parent")); err != nil {
+		t.Fatal(err)
+	}
+	check()
 }

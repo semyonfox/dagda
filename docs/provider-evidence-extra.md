@@ -68,23 +68,23 @@ These fifteen readers follow the source of each project or another open reader.
 
 ### Muse Code
 
-Dagda reads version 1 events in
+Dagda reads version 1 envelopes with payload version 1 or 3 in
 `~/.local/share/muse/sessions/YYYY/MM/DD/<id>/session.jsonl`. An absolute
 `XDG_DATA_HOME` replaces `~/.local/share`. It counts `model_completed` and
 `automated_review_completed`. The [CodexBar fixtures](https://github.com/steipete/CodexBar/blob/4fe80b9/TestsLinux/MuseLocalUsageReaderTests.swift)
 show the two model shapes. [AgentsView](https://github.com/kenn-io/agentsview/blob/8a5d1a8/internal/parser/muse.go)
 also finds `subagent/<child-id>/session.jsonl` under a session. Dagda reads the
-child directly and skips the parent's summary. An event ID or stream sequence
-identifies a call within its stream.
+child logs at any depth and skips the parent's summary. Copied envelopes share a
+`source_run_record_id`. Without it, an event ID or sequence identifies a call
+within its stream.
 
 [Tokscale](https://github.com/junhoyeo/tokscale/blob/7edbf6f/crates/tokscale-core/src/sessions/muse.rs)
 and [CodexBar](https://github.com/steipete/CodexBar/blob/4fe80b9/Sources/CodexBarCore/Providers/Muse/MuseLocalUsageReader.swift)
 agree that input includes cache reads and output includes reasoning. They
-handle cache writes differently. The samples have zero writes. For a non-zero
-write Dagda requires a recorded total. It treats writes as part of input if
-input plus output matches the total, or as extra tokens if adding the writes
-balances it. It skips records with conflicting counts. Both non-zero cases
-are synthetic. This reader covers Muse Code only.
+handle cache writes differently. The [T3 Code fixtures](https://github.com/pingdotgg/t3code/blob/c893353618/packages/provider-muse/src/server/usage.test.ts)
+include writes in input without a recorded total. Dagda uses that convention
+unless adding writes separately balances the recorded total. It skips
+conflicting counts. This reader covers Muse Code only.
 
 ### Qoder and Qoder CN
 

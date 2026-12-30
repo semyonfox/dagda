@@ -3,7 +3,9 @@ package ingest
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -14,6 +16,7 @@ import (
 // ADR-0002
 type Copilot struct {
 	root        string
+	extra       []string
 	vscodeRoots []string
 	otelPath    string
 }
@@ -21,11 +24,24 @@ type Copilot struct {
 func NewCopilot() *Copilot { return new(discovery).copilot() }
 
 func (d *discovery) copilot() *Copilot {
-	return &Copilot{
+	c := &Copilot{
 		root:        envDir("COPILOT_HOME", ".copilot"),
 		vscodeRoots: d.vscodeUserDirs(false),
 		otelPath:    copilotOTelExporterPath(),
 	}
+	if os.Getenv("COPILOT_HOME") == "" {
+		for _, dir := range d.t3Homes(homeDir(), "githubCopilot") {
+			info, err := os.Stat(dir)
+			if err != nil || !info.IsDir() || slices.ContainsFunc(append([]string{c.root}, c.extra...), func(kept string) bool {
+				other, err := os.Stat(kept)
+				return err == nil && os.SameFile(info, other)
+			}) {
+				continue
+			}
+			c.extra = append(c.extra, dir)
+		}
+	}
+	return c
 }
 
 func newCopilotAt(root string) *Copilot { return &Copilot{root: root} }
@@ -46,8 +62,10 @@ func (c *Copilot) Roots() []string {
 			roots = append(roots, root)
 		}
 	}
-	if c.root != "" && (fileExists(filepath.Join(c.root, "session-store.db")) || existingDir(filepath.Join(c.root, "session-state")) != "") {
-		add(c.root)
+	for _, dir := range c.cliRoots() {
+		if fileExists(filepath.Join(dir, "session-store.db")) || existingDir(filepath.Join(dir, "session-state")) != "" {
+			add(dir)
+		}
 	}
 	for _, root := range c.vscodeRoots {
 		if existingDir(filepath.Join(root, "workspaceStorage")) != "" ||
@@ -62,9 +80,20 @@ func (c *Copilot) Roots() []string {
 	return roots
 }
 
+func (c *Copilot) cliRoots() []string {
+	roots := oneRoot(c.root)
+	for _, dir := range c.extra {
+		if len(roots) == 0 || roots[len(roots)-1] != dir {
+			roots = append(roots, dir)
+		}
+	}
+	return roots
+}
+
 type copilotLedger struct {
 	turns        []model.Turn
 	exact        map[string]bool
+	settled      map[string]bool // requests already taken out of a shutdown total
 	invalid      map[string]copilotInvalidPair
 	invalidOrder []string
 }
@@ -82,9 +111,9 @@ func (c *Copilot) Scan(ctx context.Context, emit func(model.Turn)) error {
 		nativeSessions[turn.SessionID] = true
 		emit(turn)
 	}
-	if c.root != "" {
-		ledger, ledgerErr := scanCopilotSessionStore(ctx, filepath.Join(c.root, "session-store.db"))
-		shutdown, shutdownErr := scanCopilotShutdownLogs(ctx, filepath.Join(c.root, "session-state"))
+	for _, root := range c.cliRoots() {
+		ledger, ledgerErr := scanCopilotSessionStore(ctx, filepath.Join(root, "session-store.db"))
+		shutdown, shutdownErr := scanCopilotJournals(ctx, filepath.Join(root, "session-state"), &ledger)
 		turns, reconcileErr := reconcileCopilotUsage(ledger, shutdown)
 		for _, turn := range turns {
 			emitNative(turn)

@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	scanCacheVersion = 6
+	scanCacheVersion = 7
 	maxScanCacheSize = 256 << 20
 )
 
@@ -188,8 +188,7 @@ func fingerprintPath(h io.Writer, logical, physical string, root bool) error {
 		}
 		fmt.Fprintf(h, "link\x00%s\x00%s\x00%d\x00%d\x00%o\n", logical, target, info.Size(), info.ModTime().UnixNano(), info.Mode())
 		if !root {
-			// Scanner behavior differs here (Codex opens matching symlink files,
-			// while most WalkDir scanners skip them), so bypass provider caching.
+			// a link can stay unchanged while its target changes
 			return errNestedCacheSymlink
 		}
 		resolved, err := filepath.EvalSymlinks(physical)
@@ -255,8 +254,9 @@ func loadScanCache(path, namespace, fingerprint string) ([]model.Record, bool) {
 	return record.Turns, true
 }
 
-func writeScanCache(path, namespace, fingerprint string, logs ...[]model.Record) error {
-	raw, err := encodeCacheRecord(namespace, fingerprint, logs...)
+func (b *scanBatch) writeScanCache(path, namespace, fingerprint string) error {
+	raw, calls, err := encodeCacheRecord(namespace, fingerprint, b.logs...)
+	b.raw = calls
 	if err != nil {
 		return err
 	}
@@ -295,6 +295,22 @@ func sanitizeCachedTurns(turns []model.Record) ([]model.Record, bool) {
 		out[i].Set(&updated)
 	}
 	return out, true
+}
+
+// saved calls outlive their log, so an endpoint we can't keep costs only itself
+func withoutBadEndpoints(turns []model.Record) []model.Record {
+	if safe, ok := sanitizeCachedTurns(turns); ok {
+		return safe
+	}
+	out := slices.Clone(turns)
+	for i := range out {
+		if out[i].Endpoint != "" {
+			t := out[i].Turn()
+			t.Endpoint, _ = endpointOrigin(t.Endpoint)
+			out[i].Set(&t)
+		}
+	}
+	return out
 }
 
 // endpointOrigin keeps only an endpoint's scheme and host, which is all billing

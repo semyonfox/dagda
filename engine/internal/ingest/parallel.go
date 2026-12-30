@@ -6,12 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
-	"path/filepath"
 	"runtime"
 	"slices"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -37,6 +34,14 @@ func parseFiles(ctx context.Context, paths []string, fn func(string) []model.Tur
 	failed := newFileFailures(paths)
 	eachFile(ctx, len(paths), func(i int) {
 		defer failed.recovered(i)
+		info, err := os.Stat(paths[i])
+		if err != nil {
+			failed.open(i, err)
+			return
+		}
+		if !info.Mode().IsRegular() {
+			return
+		}
 		f, err := os.Open(paths[i])
 		if err != nil {
 			failed.open(i, err)
@@ -55,15 +60,21 @@ type logParser struct {
 	parse func(path string, r io.Reader) (turns []model.Record, parent string, err error)
 	// stamp says how a parent log looks, for a parser that returns one
 	stamp func(parent string) string
+	// tagged keeps how each log looked for a caller that saves history itself
+	tagged bool
 	// extend can reuse a verified prefix of a large transcript
 	extend func(log *cachedLog, f *os.File, old logPrefix) ([]model.Record, error)
 }
 
 // readLogs parses each log, or takes its calls from the cache in ctx if the
-// log is unchanged. The largest go first so none is left running alone.
+// log is unchanged. It compacts paths to match the returned logs. The
+// largest go first so none is left running alone.
 func readLogs(ctx context.Context, paths []string, since time.Time, p logParser) ([][]model.Record, error) {
 	cache, _ := ctx.Value(fileCacheContextKey{}).(*logCache)
 	paths, infos := logsSince(ctx, paths, since, p.group, cache)
+	if cache != nil && (cache.history != nil || p.tagged) {
+		cache.tags = make([]historyTag, len(paths))
+	}
 	results := make([][]model.Record, len(paths))
 	failed := newFileFailures(paths)
 	eachFile(ctx, len(paths), func(i int) {
@@ -76,9 +87,19 @@ func readLogs(ctx context.Context, paths []string, since time.Time, p logParser)
 				return
 			}
 		}
+		if !info.Mode().IsRegular() {
+			infos[i] = nil
+			return
+		}
 		if cache != nil && len(cache.records) > 0 {
-			if turns, ok := cache.load(paths[i], p.name, logStamp(info), p.stamp); ok {
+			if turns, warning, ok := cache.load(paths[i], p.name, logStamp(info), p.stamp); ok {
 				results[i] = turns
+				if warning != "" {
+					failed.errs[i] = logWarning{warning}
+				}
+				if cache.tags != nil {
+					cache.tags[i] = historyTag{sum: historyRecordTag(cache.records[paths[i]]), source: sourceTag(paths[i]), stamp: sourceTag(logStamp(info))}
+				}
 				infos[i] = nil
 				return
 			}
@@ -119,9 +140,12 @@ func readLogs(ctx context.Context, paths []string, since time.Time, p logParser)
 		}
 		results[i] = turns
 		if err != nil {
-			// don't cache a partial result and silence its warning on the next scan
 			failed.errs[i] = err
-			return
+			// a partial result could be complete next time
+			if !errors.As(err, new(logWarning)) {
+				return
+			}
+			log.warning = err.Error()
 		}
 		if cache == nil {
 			return
@@ -131,7 +155,11 @@ func readLogs(ctx context.Context, paths []string, since time.Time, p logParser)
 			log.check = p.stamp(log.parent)
 		}
 		if after, err := f.Stat(); err == nil && logStamp(after) == log.stamp {
-			cache.store(log, turns)
+			tag := cache.store(log, turns)
+			if cache.tags != nil {
+				tag.source, tag.stamp = sourceTag(paths[i]), sourceTag(log.stamp)
+				cache.tags[i] = tag
+			}
 		}
 	})
 	return results, failed.join()
@@ -205,7 +233,7 @@ func (f *fileFailures) join() error {
 				n++
 			}
 		}
-		errs = append(errs, fmt.Errorf("%d log files link to a file that isn't there, so their usage is missing. The first is %s", n, f.paths[first]))
+		errs = append(errs, missingLinks(n, f.paths[first]))
 	}
 	return errors.Join(errs...)
 }
@@ -218,25 +246,7 @@ func scanJSONL(ctx context.Context, root string, fn func(string) []model.Turn, e
 }
 
 func jsonlPaths(ctx context.Context, root string) ([]string, error) {
-	var paths []string
-	var scanErr error
-	err := fs.WalkDir(os.DirFS(root), ".", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			scanErr = errors.Join(scanErr, err)
-			return nil
-		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".jsonl") {
-			paths = append(paths, filepath.Join(root, path))
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return paths, scanErr
+	return logPaths(ctx, []string{root}, isJSONL)
 }
 
 // turnSpace hands out room for calls from blocks shared between logs. Most logs

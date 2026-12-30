@@ -40,7 +40,7 @@ func TestAntigravityMapsExactUsageAndNanosecondTimestamp(t *testing.T) {
 		Model:     "gemini-3.6-flash",
 		Provider:  "google",
 		Usage: model.Usage{
-			Input: 2_487, Output: 130, CacheWrite: 100, CacheRead: 16_278,
+			Input: 2_487, Output: 130, Reasoning: 58, CacheWrite: 100, CacheRead: 16_278,
 			ContextTokens: 18_865,
 		},
 	}
@@ -108,15 +108,15 @@ func TestAntigravityReadsCommittedLiveWAL(t *testing.T) {
 	}
 }
 
-func TestAntigravityReadsOnlyDirectGenerationUsage(t *testing.T) {
+func TestAntigravityCountsGenerationAndRetryOnce(t *testing.T) {
 	root := t.TempDir()
 	contextRecord := antigravityTestRecord{
 		model: "Gemini 3.6 Flash (High)", modelField: 19, contextModelID: 812, seconds: 1_800_000_010,
 	}
 	primary := antigravityTestRecord{modelID: 812, responseID: "primary", input: 10, output: 5}
-	ignoredWrapper := antigravityTestRecord{modelID: 812, responseID: "ignored-wrapper", input: 11, output: 6}
+	retry := antigravityTestRecord{modelID: 812, responseID: "retry", input: 11, output: 6}
 	writeAntigravityDB(t, root, "session-all", antigravityTestBlobWithUsages(
-		contextRecord, antigravityTestUsage(primary), antigravityTestUsage(ignoredWrapper),
+		contextRecord, antigravityTestUsage(primary), antigravityTestUsage(retry),
 	))
 
 	writeAntigravitySteps(t, root, "session-all", antigravityTestStepBlob(antigravityTestRecord{
@@ -124,8 +124,8 @@ func TestAntigravityReadsOnlyDirectGenerationUsage(t *testing.T) {
 	}))
 
 	turns := scan(t, &Antigravity{roots: []string{root}})
-	if len(turns) != 1 {
-		t.Fatalf("turn count = %d, want 1: %#v", len(turns), turns)
+	if len(turns) != 2 || turns[1].Key != identityKey("antigravity-response", "retry") || turns[1].Usage.Total() != 17 {
+		t.Fatalf("want primary and one retry, got %#v", turns)
 	}
 	turn := turns[0]
 	if turn.Key != identityKey("antigravity-response", "primary") || turn.Usage.Input != 10 || turn.Model != "gemini-3.6-flash" || turn.Provider != "google" {
@@ -133,7 +133,7 @@ func TestAntigravityReadsOnlyDirectGenerationUsage(t *testing.T) {
 	}
 }
 
-func TestAntigravityDoesNotCarryModelAcrossGenerations(t *testing.T) {
+func TestAntigravityLearnsCompatibleModelIDsAcrossGenerations(t *testing.T) {
 	root := t.TempDir()
 	writeAntigravityDB(t, root, "session-continuation",
 		antigravityTestBlobWithUsages(antigravityTestRecord{
@@ -145,8 +145,8 @@ func TestAntigravityDoesNotCarryModelAcrossGenerations(t *testing.T) {
 	)
 
 	turns := scan(t, &Antigravity{roots: []string{root}})
-	if len(turns) != 1 || turns[0].Model != "antigravity-model-812" || turns[0].Provider != "" {
-		t.Fatalf("unpriced continuation turns = %#v", turns)
+	if len(turns) != 1 || turns[0].Model != "gemini-3.6-flash" || turns[0].Provider != "google" {
+		t.Fatalf("continuation turns = %#v", turns)
 	}
 }
 
@@ -196,9 +196,9 @@ func TestAntigravityKeepsPrivateRoutingModelsUnresolved(t *testing.T) {
 	}
 	want := map[string]string{
 		identityKey("antigravity-response", "labelled"):   "gemini-default|google",
-		identityKey("antigravity-response", "bare"):       "antigravity-model-1187|",
+		identityKey("antigravity-response", "bare"):       "gemini-3.5-flash|google",
 		identityKey("antigravity-response", "unverified"): "gemini-pro-default|google",
-		identityKey("antigravity-response", "mismatched"): "antigravity-model-1020|",
+		identityKey("antigravity-response", "mismatched"): "gemini-default|google",
 	}
 	if len(got) != len(want) {
 		t.Fatalf("turn count = %d, want %d", len(got), len(want))
@@ -210,7 +210,7 @@ func TestAntigravityKeepsPrivateRoutingModelsUnresolved(t *testing.T) {
 	}
 }
 
-func TestAntigravityIgnoresUnverifiedModelField(t *testing.T) {
+func TestAntigravityUsesModelDisplayName(t *testing.T) {
 	root := t.TempDir()
 	writeAntigravityDB(t, root, "session-unverified-model", antigravityTestBlob(antigravityTestRecord{
 		model: "Gemini 3.6 Flash", modelField: 21, contextModelID: 901, modelID: 901,
@@ -218,8 +218,8 @@ func TestAntigravityIgnoresUnverifiedModelField(t *testing.T) {
 	}))
 
 	turns := scan(t, &Antigravity{roots: []string{root}})
-	if len(turns) != 1 || turns[0].Model != "antigravity-model-901" || turns[0].Provider != "" {
-		t.Fatalf("unverified model field was promoted: %#v", turns)
+	if len(turns) != 1 || turns[0].Model != "gemini-3.6-flash" || turns[0].Provider != "google" {
+		t.Fatalf("missing display name: %#v", turns)
 	}
 }
 
@@ -245,7 +245,7 @@ func TestAntigravityKeepsNumericOnlyAndNoIdentityUsage(t *testing.T) {
 	}
 }
 
-func TestAntigravityDoesNotUseUnverifiedUsageAliases(t *testing.T) {
+func TestAntigravityDoesNotMergeReusedMessageIDs(t *testing.T) {
 	root := t.TempDir()
 	first := antigravityTestRecord{
 		model: "Gemini 3.6 Flash", messageID: "shared-message", providerID: "shared-provider",
@@ -331,12 +331,12 @@ func TestAntigravityDoesNotGuessStepTimestampForAmbiguousExecution(t *testing.T)
 		antigravityTestStepBlob(antigravityTestRecord{executionID: "execution-ambiguous", seconds: 1_800_000_023}),
 	)
 
-	if turns := scan(t, &Antigravity{roots: []string{root}}); len(turns) != 0 {
-		t.Fatalf("ambiguous execution turns = %#v, want none", turns)
+	if turns := scan(t, &Antigravity{roots: []string{root}}); len(turns) != 1 || !turns[0].Timestamp.IsZero() || turns[0].UnpricedReason == "" || turns[0].Usage.Total() != 6 {
+		t.Fatalf("want measured, undated usage: %#v", turns)
 	}
 }
 
-func TestAntigravityIgnoresUnknownUsageFieldsWithoutInflatingOutput(t *testing.T) {
+func TestAntigravityKeepsExplicitOutputWhenSubtotalsConflict(t *testing.T) {
 	root := t.TempDir()
 	writeAntigravityDB(t, root, "session-output", antigravityTestBlob(antigravityTestRecord{
 		model: "Gemini 3.6 Flash", responseID: "response-output", seconds: 1_800_000_020,
@@ -399,7 +399,7 @@ func TestAntigravityDoesNotInferProviderFromNumericEnum(t *testing.T) {
 	}
 }
 
-func TestAntigravitySkipsMalformedAndMissingRequiredFields(t *testing.T) {
+func TestAntigravityKeepsUnknownModelButSkipsMalformedUsage(t *testing.T) {
 	root := t.TempDir()
 	valid := antigravityTestRecord{
 		model: "Gemini 3.6 Pro", responseID: "valid-response",
@@ -426,8 +426,8 @@ func TestAntigravitySkipsMalformedAndMissingRequiredFields(t *testing.T) {
 	)
 
 	turns := scan(t, &Antigravity{roots: []string{root}})
-	if len(turns) != 1 || turns[0].Key != identityKey("antigravity-response", "valid-response") {
-		t.Fatalf("turns = %#v, want only valid response", turns)
+	if len(turns) != 2 || turns[0].Model != "antigravity-unknown" || turns[1].Key != identityKey("antigravity-response", "valid-response") || turns[1].Timestamp.IsZero() {
+		t.Fatalf("want unknown model and dated valid response: %#v", turns)
 	}
 }
 
@@ -557,10 +557,10 @@ func TestAntigravityAcceptsLargeStepMetadataForExactTimestamp(t *testing.T) {
 	}
 }
 
-func TestAntigravityRejectsUnknownDatabaseVersion(t *testing.T) {
+func TestAntigravityReadsKnownFieldsAndWarnsOnUnknownDatabaseVersion(t *testing.T) {
 	root := t.TempDir()
 	writeAntigravityDB(t, root, "unknown-version", antigravityTestBlob(antigravityTestRecord{
-		model: "Gemini 3.6 Flash", responseID: "should-not-read", seconds: 1_800_000_090, input: 1, output: 1,
+		model: "Gemini 3.6 Flash", responseID: "known-fields", seconds: 1_800_000_090, input: 1, output: 1,
 	}))
 	setAntigravityVersion(t, root, "unknown-version", antigravityDatabaseVersion+1)
 
@@ -568,7 +568,7 @@ func TestAntigravityRejectsUnknownDatabaseVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Turns) != 0 || len(result.Errors) != 1 || !strings.Contains(result.Errors[0].Error(), "unsupported Antigravity conversation database version") {
+	if len(result.Turns) != 1 || result.Turns[0].Usage.Total() != 2 || len(result.Errors) != 1 || !strings.Contains(result.Errors[0].Error(), "unverified Antigravity database version") {
 		t.Fatalf("result = %#v", result)
 	}
 }
@@ -652,7 +652,7 @@ func TestAntigravityScansSymlinkedRoot(t *testing.T) {
 	}
 }
 
-func TestAntigravitySkipsNestedSymlinkedDatabase(t *testing.T) {
+func TestAntigravityReadsNestedSymlinkedDatabase(t *testing.T) {
 	root := t.TempDir()
 	target := t.TempDir()
 	writeAntigravityDB(t, target, "outside", antigravityTestBlob(antigravityTestRecord{
@@ -662,8 +662,8 @@ func TestAntigravitySkipsNestedSymlinkedDatabase(t *testing.T) {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
 
-	if turns := scan(t, &Antigravity{roots: []string{root}}); len(turns) != 0 {
-		t.Fatalf("nested symlink turns = %#v, want none", turns)
+	if turns := scan(t, &Antigravity{roots: []string{root}}); len(turns) != 1 || turns[0].Usage.Total() != 2 {
+		t.Fatalf("nested symlink turns = %#v, want one call", turns)
 	}
 }
 
@@ -720,7 +720,7 @@ func antigravityTestBlobWithUsage(record antigravityTestRecord, usage []byte) []
 	return antigravityTestBlobWithUsages(record, usage)
 }
 
-func antigravityTestBlobWithUsages(record antigravityTestRecord, direct []byte, ignoredWrappers ...[]byte) []byte {
+func antigravityTestBlobWithUsages(record antigravityTestRecord, direct []byte, retries ...[]byte) []byte {
 	var chatModelFields [][]byte
 	if record.contextModelID != 0 {
 		chatModelFields = append(chatModelFields, antigravityProtoTestVarint(3, record.contextModelID))
@@ -728,10 +728,8 @@ func antigravityTestBlobWithUsages(record antigravityTestRecord, direct []byte, 
 	if direct != nil {
 		chatModelFields = append(chatModelFields, antigravityProtoTestBytes(4, direct))
 	}
-	for _, ignored := range ignoredWrappers {
-		// Field 17 has been observed in old blobs but its schema is not
-		// descriptor-backed. Keep it in fixtures to prove it cannot count usage.
-		chatModelFields = append(chatModelFields, antigravityProtoTestBytes(17, antigravityProtoTestBytes(2, ignored)))
+	for _, retry := range retries {
+		chatModelFields = append(chatModelFields, antigravityProtoTestBytes(17, antigravityProtoTestBytes(2, retry)))
 	}
 	chatModelFields = append(chatModelFields, antigravityProtoTestBytes(9, antigravityProtoTestBytes(4, antigravityTestTimestamp(record))))
 	if record.model != "" {
@@ -874,5 +872,43 @@ func setAntigravityVersion(t *testing.T, root, session string, version int) {
 	defer db.Close()
 	if _, err := db.Exec("PRAGMA user_version = " + itoa(int64(version))); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestAntigravityStepsMirrorOneCallAtATimeWithoutResponseIDs(t *testing.T) {
+	root := t.TempDir()
+	r := antigravityTestRecord{model: "Gemini 3.6 Flash", modelID: 812, seconds: 1_800_000_000, input: 10, field9: 3, field10: 2}
+	u := antigravityTestUsage(r)
+	writeAntigravityDB(t, root, "keyless", antigravityTestBlobWithUsages(r, u, u), antigravityTestBlob(r))
+	r.seconds += 60
+	step := antigravityTestStepBlobWithChatModel(r, u)
+	retry := antigravityTestUsage(antigravityTestRecord{modelID: 777, responseID: "retry", input: 7})
+	writeAntigravitySteps(t, root, "keyless", step, append(step, antigravityProtoTestBytes(28, antigravityProtoTestBytes(2, retry))...), step)
+	turns := scan(t, &Antigravity{roots: []string{root}})
+	var usage model.Usage
+	for _, turn := range turns {
+		usage.Add(turn.Usage)
+	}
+	if len(turns) != 4 || usage.Input != 37 || usage.Output != 15 || usage.Reasoning != 9 {
+		t.Fatalf("want three distinct calls and one retry: %#v", turns)
+	}
+}
+
+func TestAntigravityResolvesOnlyConsistentModelIDsAcrossDatabases(t *testing.T) {
+	root := t.TempDir()
+	writeAntigravityDB(t, root, "unnamed",
+		antigravityTestBlob(antigravityTestRecord{modelID: 1319, seconds: 1_800_000_001, input: 2}),
+		antigravityTestBlob(antigravityTestRecord{modelID: 1511, seconds: 1_800_000_002, input: 3}),
+		antigravityTestBlob(antigravityTestRecord{modelID: 246, seconds: 1_800_000_003, input: 4}))
+	for i, slug := range []string{"Gemini 3.7 Flash Control", "gemini-3.8-flash-h", "gemini-4-neon-b", "Gemini 4 Neon"} {
+		id := uint64(1319)
+		if i >= 2 {
+			id = 1511
+		}
+		writeAntigravityDB(t, root, itoa(int64(i)), antigravityTestBlobWithUsages(antigravityTestRecord{contextModelID: id, model: slug}, nil))
+	}
+	turns := scan(t, &Antigravity{roots: []string{root}})
+	if len(turns) != 3 || turns[0].Model != "antigravity-model-1319" || turns[1].Model != "gemini-4-neon" || turns[2].Model != "gemini-2.5-pro" {
+		t.Fatalf("resolved turns = %#v", turns)
 	}
 }
