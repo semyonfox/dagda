@@ -3,10 +3,8 @@ package ingest
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -14,36 +12,26 @@ import (
 	"strings"
 	"time"
 
+	json "github.com/goccy/go-json"
+
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
 // shutdown totals omit per-request prompt size, so use base pricing for them
-func scanCopilotShutdownLogs(ctx context.Context, stateRoot string) ([]model.Turn, error) {
+func scanCopilotJournals(ctx context.Context, stateRoot string, ledger *copilotLedger) ([]model.Turn, error) {
 	if existingDir(stateRoot) == "" {
 		return nil, nil
 	}
-	var paths []string
-	err := filepath.WalkDir(stateRoot, func(entryPath string, entry fs.DirEntry, walkErr error) error {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		if walkErr != nil || entry.IsDir() || entry.Name() != "events.jsonl" {
-			return nil
-		}
-		paths = append(paths, entryPath)
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
+	paths, scanErr := logPaths(ctx, []string{stateRoot}, func(name string) bool { return name == "events.jsonl" })
 	sort.Strings(paths)
+	addRequest := ledger.journalReader()
+	ledger.settled = map[string]bool{}
 	var turns []model.Turn
-	var scanErr error
 	for _, eventPath := range paths {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		fileTurns, err := scanCopilotShutdownFile(ctx, eventPath)
+		fileTurns, err := scanCopilotJournal(ctx, eventPath, addRequest, ledger.settled)
 		if err != nil {
 			scanErr = errors.Join(scanErr, err)
 		}
@@ -53,14 +41,38 @@ func scanCopilotShutdownLogs(ctx context.Context, stateRoot string) ([]model.Tur
 }
 
 type copilotJournalEvent struct {
-	Type      string          `json:"type"`
-	ID        string          `json:"id"`
-	AgentID   string          `json:"agentId"`
-	Timestamp string          `json:"timestamp"`
-	Data      json.RawMessage `json:"data"`
+	Type      string             `json:"type"`
+	ID        string             `json:"id"`
+	AgentID   string             `json:"agentId"`
+	Timestamp string             `json:"timestamp"`
+	Data      copilotJournalData `json:"data"`
 }
 
-type copilotShutdownData struct {
+func (e *copilotJournalEvent) request(when time.Time) (model.Turn, bool) {
+	if e.ID == "" || when.IsZero() || e.Data.Usage == nil {
+		return model.Turn{}, false
+	}
+	u := e.Data.Usage
+	name, source := strings.TrimSpace(u.Model), u.Accounting.Session
+	usage, _, ok := normalizeCopilotUsage(u.InputTokens, u.OutputTokens, u.CacheReadTokens, u.CacheWriteTokens, u.ReasoningTokens)
+	if name == "" || source == "" || !ok || usage.IsZero() {
+		return model.Turn{}, false
+	}
+	return model.Turn{
+		Key: identityKey("copilot-event", e.ID), Agent: model.AgentCopilot, SessionID: source,
+		Model: name, Provider: "github-copilot", Timestamp: when, Subagent: e.AgentID != "", Usage: usage,
+	}, true
+}
+
+type copilotJournalData struct {
+	Success bool `json:"success"`
+	Usage   *struct {
+		copilotJournalTokenUsage
+		Model      string `json:"model"`
+		Accounting struct {
+			Session string `json:"sourceSessionId"`
+		} `json:"accounting"`
+	} `json:"usage"`
 	SessionID        string                        `json:"sessionId"`
 	SessionStartTime json.RawMessage               `json:"sessionStartTime"`
 	ModelMetrics     map[string]copilotModelMetric `json:"modelMetrics"`
@@ -84,7 +96,7 @@ type copilotCumulativeUsage struct {
 	input, output, cacheRead, cacheWrite, reasoning int64
 }
 
-func scanCopilotShutdownFile(ctx context.Context, eventPath string) ([]model.Turn, error) {
+func scanCopilotJournal(ctx context.Context, eventPath string, addRequest func(model.Turn), settled map[string]bool) ([]model.Turn, error) {
 	f, err := os.Open(eventPath)
 	if err != nil {
 		return nil, err
@@ -94,6 +106,10 @@ func scanCopilotShutdownFile(ctx context.Context, eventPath string) ([]model.Tur
 	pathSessionID := filepath.Base(filepath.Dir(eventPath))
 	previous := make(map[string]copilotCumulativeUsage)
 	sequence := make(map[string]int)
+	// a shutdown covers every request written before it in the same file,
+	// including those of a subagent or the session this one was copied from
+	requests := make(map[string][]model.Turn)
+	recorded := make(map[string]bool)
 	lastTimestamp := time.Time{}
 	resetPending := false
 	var turns []model.Turn
@@ -104,16 +120,28 @@ func scanCopilotShutdownFile(ctx context.Context, eventPath string) ([]model.Tur
 		}
 		var event copilotJournalEvent
 		if json.Unmarshal(line, &event) != nil {
+			if event.Type == "session.shutdown" || event.Type == "session.usage_record" {
+				scanErr = errors.Join(scanErr, fmt.Errorf("Copilot session %q has an unreadable %s", pathSessionID, event.Type))
+			}
 			continue
 		}
-		if timestamp := parseCopilotStoreTime(event.Timestamp); !timestamp.IsZero() {
+		timestamp := parseCopilotStoreTime(event.Timestamp)
+		if !timestamp.IsZero() {
 			lastTimestamp = timestamp
 		}
-		if event.Type == "session.compaction_complete" {
-			var data struct {
-				Success bool `json:"success"`
+		if event.Type == "session.usage_record" {
+			if request, ok := event.request(timestamp); ok {
+				addRequest(request)
+				if !recorded[request.Key] {
+					recorded[request.Key] = true
+					name := strings.ToLower(request.Model)
+					requests[name] = append(requests[name], request)
+				}
 			}
-			if json.Unmarshal(event.Data, &data) == nil && data.Success {
+			continue
+		}
+		if event.Type == "session.compaction_complete" {
+			if event.Data.Success {
 				previous = make(map[string]copilotCumulativeUsage)
 				resetPending = true
 			}
@@ -122,16 +150,11 @@ func scanCopilotShutdownFile(ctx context.Context, eventPath string) ([]model.Tur
 		if event.Type != "session.shutdown" {
 			continue
 		}
-		var data copilotShutdownData
-		if json.Unmarshal(event.Data, &data) != nil {
-			scanErr = errors.Join(scanErr, fmt.Errorf("Copilot session %q has an unreadable shutdown snapshot", pathSessionID))
-			continue
-		}
+		data := event.Data
 		if len(data.ModelMetrics) == 0 {
 			continue
 		}
 		sessionID := cmp.Or(data.SessionID, pathSessionID)
-		timestamp := parseCopilotStoreTime(event.Timestamp)
 		if timestamp.IsZero() {
 			timestamp = lastTimestamp
 		}
@@ -194,9 +217,34 @@ func scanCopilotShutdownFile(ctx context.Context, eventPath string) ([]model.Tur
 				continue
 			}
 			sequence[modelKey]++
-			key := identityKey("copilot-shutdown", sessionID, modelID)
-			if sequence[modelKey] > 1 {
+			var coverage *model.Coverage
+			if covered := requests[modelKey]; len(covered) != 0 {
+				coverage = new(model.Coverage)
+				delete(requests, modelKey)
+				var sum model.Usage
+				for i := range covered {
+					settled[covered[i].Key] = true
+					coverage.Included = append(coverage.Included, covered[i].Key)
+					sum.Add(covered[i].Usage)
+				}
+				if sum.Reasoning > usage.Reasoning || !coversUsage(usage, sum) || usage.Reasoning-sum.Reasoning > usage.Output-sum.Output {
+					scanErr = errors.Join(scanErr, fmt.Errorf("Copilot session %q model %q request records do not reconcile componentwise with a shutdown total, exact records kept", sessionID, modelID))
+					sum = usage
+				}
+				usage.Input -= sum.Input
+				usage.Output -= sum.Output
+				usage.CacheRead -= sum.CacheRead
+				usage.CacheWrite -= sum.CacheWrite
+				usage.Reasoning -= sum.Reasoning
+			}
+			var key string
+			switch {
+			case event.ID != "":
+				key = identityKey("copilot-shutdown-event", event.ID, modelKey)
+			case sequence[modelKey] > 1:
 				key = identityKey("copilot-shutdown", sessionID, modelID, strconv.Itoa(sequence[modelKey]))
+			default:
+				key = identityKey("copilot-shutdown", sessionID, modelID)
 			}
 			turns = append(turns, model.Turn{
 				Key:       key,
@@ -208,6 +256,7 @@ func scanCopilotShutdownFile(ctx context.Context, eventPath string) ([]model.Tur
 				Usage:     usage,
 				Subagent:  event.AgentID != "",
 				Aggregate: true,
+				Coverage:  coverage,
 			})
 		}
 		resetPending = false

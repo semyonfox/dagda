@@ -54,6 +54,7 @@ const (
 	turnCredits
 	turnZoned
 	turnCopies
+	turnCoverage
 )
 
 func sharedStrings(t *model.Record) [turnShared]string {
@@ -103,7 +104,7 @@ func (e *cacheEncoder) turns(logs ...[]model.Record) error {
 			}
 			zoned := t.Timestamp.Location() != time.UTC
 			mask |= flag(t.Subagent, turnSubagent) | flag(t.Aggregate, turnAggregate) | flag(t.ReplayHeuristic, turnReplay) |
-				flag(t.Credits != nil, turnCredits) | flag(zoned, turnZoned) | flag(t.Copies != 0, turnCopies)
+				flag(t.Credits != nil, turnCredits) | flag(zoned, turnZoned) | flag(t.Copies != 0, turnCopies) | flag(t.Coverage != nil, turnCoverage)
 			e.uint(mask)
 			// only write the changed fields, in their original order
 			for changed := mask & (1<<turnShared - 1); changed != 0; changed &= changed - 1 {
@@ -142,6 +143,18 @@ func (e *cacheEncoder) turns(logs ...[]model.Record) error {
 			if t.Copies != 0 {
 				e.int(t.Copies)
 			}
+			if c := t.Coverage; c != nil {
+				e.int(int64(c.CounterDelay))
+				e.uint(uint64(len(c.Included))<<2 | flag(c.Copy, 1) | flag(c.Shutdown != nil, 2))
+				if u := c.Shutdown; u != nil {
+					for _, n := range [...]int64{u.Input, u.Output, u.CacheRead, u.CacheWrite, u.CacheWrite1h, u.Reasoning, u.ContextTokens, u.Unclassified} {
+						e.int(n)
+					}
+				}
+				for _, key := range c.Included {
+					e.text(key)
+				}
+			}
 		}
 	}
 	return nil
@@ -154,17 +167,18 @@ func flag(set bool, bit uint64) uint64 {
 	return 0
 }
 
-func encodeCacheRecord(namespace, fingerprint string, logs ...[]model.Record) ([]byte, error) {
+func encodeCacheRecord(namespace, fingerprint string, logs ...[]model.Record) ([]byte, []byte, error) {
 	e := cacheEncoder{buf: make([]byte, 0, 64+turnCount(logs)*96)}
 	e.uint(scanCacheVersion)
 	e.text(namespace)
 	e.text(fingerprint)
+	start := len(e.buf)
 	if err := e.turns(logs...); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// a fixed trailer catches a file cut short at a field boundary
 	e.buf = append(e.buf, "end"...)
-	return e.buf, nil
+	return e.buf, e.buf[start : len(e.buf)-3], nil
 }
 
 // cacheDecoder hands out strings that share the record's memory, so a call
@@ -265,6 +279,17 @@ func (d *cacheDecoder) turnsExtra(extra int) []model.Record {
 	} else {
 		turns = make([]model.Record, n, int(n)+extra)
 	}
+	if !d.decodeTurns(int(n), turns, nil) {
+		return nil
+	}
+	if space != nil {
+		return space.keep(turns)
+	}
+	return turns
+}
+
+// A comparison reuses a single record instead of materialising the database twice
+func (d *cacheDecoder) decodeTurns(n int, turns []model.Record, match func(*model.Record) bool) bool {
 	var clock int64
 	// only the marked strings change from one call to the next
 	var attrs model.Attributes
@@ -275,12 +300,15 @@ func (d *cacheDecoder) turnsExtra(extra int) []model.Record {
 	}
 	var current *model.Attributes
 	var flags uint64
-	for i := range turns {
+	for i := range n {
 		mask := d.uint()
 		for changed := mask & (1<<turnShared - 1); changed != 0; changed &= changed - 1 {
 			*shared[bits.TrailingZeros64(changed)] = d.shared()
 		}
-		t := &turns[i]
+		t := &turns[0]
+		if match == nil {
+			t = &turns[i]
+		}
 		*t = model.Record{Model: modelID, CommandDir: dir}
 		u := &t.Usage
 		fields := [...]*int64{&u.Input, &u.Output, &u.CacheRead, &u.CacheWrite, &u.CacheWrite1h, &u.Reasoning, &u.ContextTokens, &u.Unclassified}
@@ -295,7 +323,7 @@ func (d *cacheDecoder) turnsExtra(extra int) []model.Record {
 		}
 		if len(d.buf) == 0 {
 			d.fail()
-			return nil
+			return false
 		}
 		counts := d.buf[0]
 		d.buf = d.buf[1:]
@@ -312,8 +340,27 @@ func (d *cacheDecoder) turnsExtra(extra int) []model.Record {
 		if mask&turnCopies != 0 {
 			t.Copies = d.int()
 		}
+		if mask&turnCoverage != 0 {
+			c := &model.Coverage{CounterDelay: time.Duration(d.int())}
+			info := d.uint()
+			c.Copy = info&1 != 0
+			if info&2 != 0 {
+				c.Shutdown = &model.Usage{Input: d.int(), Output: d.int(), CacheRead: d.int(), CacheWrite: d.int(), CacheWrite1h: d.int(), Reasoning: d.int(), ContextTokens: d.int(), Unclassified: d.int()}
+			}
+			if n := info >> 2; n > 0 {
+				if n > uint64(len(d.buf)) {
+					d.fail()
+					return false
+				}
+				c.Included = make([]string, n)
+				for j := range c.Included {
+					c.Included[j] = d.text()
+				}
+			}
+			t.Coverage = c
+		}
 		if d.err != nil {
-			return nil
+			return false
 		}
 		// model and command directory can change without new shared attributes
 		state := mask & (turnSubagent | turnAggregate | turnReplay | turnCredits)
@@ -323,11 +370,11 @@ func (d *cacheDecoder) turnsExtra(extra int) []model.Record {
 			flags = state
 		}
 		t.Attributes = current
+		if match != nil && !match(t) {
+			return false
+		}
 	}
-	if space != nil {
-		return space.keep(turns)
-	}
-	return turns
+	return true
 }
 
 func decodeCacheRecord(raw []byte) (scanCacheRecord, error) {

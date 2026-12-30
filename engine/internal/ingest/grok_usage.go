@@ -32,7 +32,7 @@ func grokUsageAccountingEqual(a, b grokUsageSummary) bool {
 		a.UsageIsIncomplete == b.UsageIsIncomplete
 }
 
-func grokTurns(ledger grokLedger, row grokTurnUsage, child bool, origin string) []model.Turn {
+func grokTurns(turns []model.Turn, ledger grokLedger, row grokTurnUsage, child bool, origin string) []model.Turn {
 	ts := parseTime(row.EndedAt)
 	if ts.IsZero() && row.EndedAt != "" {
 		return nil
@@ -50,23 +50,23 @@ func grokTurns(ledger grokLedger, row grokTurnUsage, child bool, origin string) 
 			}
 			turn.UnpricedReason = appendGrokReason(turn.UnpricedReason, "Grok usage lacks per-model attribution")
 			turn.UnpricedReason = appendGrokReason(turn.UnpricedReason, missingTimeReason)
-			return []model.Turn{turn}
+			return append(turns, turn)
 		}
 		turn, ok := grokTurn(ledger, row, row.PrimaryModelID, row.grokUsageSummary, child, ts, origin)
 		if !ok {
 			return nil
 		}
 		turn.UnpricedReason = appendGrokReason(turn.UnpricedReason, missingTimeReason)
-		return []model.Turn{turn}
+		return append(turns, turn)
 	}
-	if !grokModelUsageReconciles(row.grokUsageSummary) {
+	if !grokModelUsageReconciles(row.grokUsageSummary, row.promptID != "") {
 		turn, ok := grokTurn(ledger, row, "unknown", row.grokUsageSummary, child, ts, origin)
 		if !ok {
 			return nil
 		}
 		turn.UnpricedReason = appendGrokReason(turn.UnpricedReason, "Grok modelUsage components do not reconcile to the turn total")
 		turn.UnpricedReason = appendGrokReason(turn.UnpricedReason, missingTimeReason)
-		return []model.Turn{turn}
+		return append(turns, turn)
 	}
 
 	models := make([]string, 0, len(row.ModelUsage))
@@ -74,7 +74,6 @@ func grokTurns(ledger grokLedger, row grokTurnUsage, child bool, origin string) 
 		models = append(models, modelID)
 	}
 	sort.Strings(models)
-	turns := make([]model.Turn, 0, len(models))
 	for _, modelID := range models {
 		usage := row.ModelUsage[modelID]
 		turn, ok := grokTurn(ledger, row, modelID, usage, child, ts, origin)
@@ -87,16 +86,24 @@ func grokTurns(ledger grokLedger, row grokTurnUsage, child bool, origin string) 
 }
 
 func grokTurn(ledger grokLedger, row grokTurnUsage, modelID string, source grokUsageSummary, child bool, ts time.Time, origin string) (model.Turn, bool) {
-	usage, ok := normalizeGrokUsage(source)
+	var usage model.Usage
+	var ok bool
+	var reason, key string
+	if row.promptID != "" {
+		usage, reason, ok = normalizeGrokLegacyUsage(source)
+		key = identityKey("grok-legacy", origin, row.promptID, row.EndedAt, modelID)
+	} else {
+		usage, ok = normalizeGrokUsage(source)
+		key = identityKey("grok-usage-model", origin, strconv.FormatInt(row.TurnNumber, 10), modelID)
+	}
 	if !ok || usage.IsZero() || modelID == "" {
 		return model.Turn{}, false
 	}
-	reason := ""
 	if source.UsageIsIncomplete || row.UsageIsIncomplete {
-		reason = "Grok marks this usage incomplete; token totals may under-count subagents"
+		reason = appendGrokReason(reason, "Grok marks this usage incomplete; token totals may under-count subagents")
 	}
 	return model.Turn{
-		Key:            identityKey("grok-usage-model", origin, strconv.FormatInt(row.TurnNumber, 10), modelID),
+		Key:            key,
 		SessionID:      ledger.sessionID,
 		Agent:          model.AgentGrok,
 		Timestamp:      ts,
@@ -110,13 +117,17 @@ func grokTurn(ledger grokLedger, row grokTurnUsage, modelID string, source grokU
 	}, true
 }
 
-func grokModelUsageReconciles(top grokUsageSummary) bool {
+func grokModelUsageReconciles(top grokUsageSummary, legacy bool) bool {
 	var sum grokUsageSummary
 	for modelID, row := range top.ModelUsage {
 		if modelID == "" {
 			return false
 		}
-		if _, ok := normalizeGrokUsage(row); !ok {
+		if legacy {
+			if _, _, ok := normalizeGrokLegacyUsage(row); !ok {
+				return false
+			}
+		} else if _, ok := normalizeGrokUsage(row); !ok {
 			return false
 		}
 		for _, count := range []struct {
@@ -136,6 +147,12 @@ func grokModelUsageReconciles(top grokUsageSummary) bool {
 				return false
 			}
 		}
+	}
+	if legacy {
+		if top.InputTokens == 0 && top.OutputTokens == 0 {
+			return true
+		}
+		sum.ModelCalls, sum.TotalTokens = top.ModelCalls, top.TotalTokens
 	}
 	return grokUsageAccountingEqual(sum, top)
 }

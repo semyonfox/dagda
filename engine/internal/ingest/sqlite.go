@@ -97,11 +97,14 @@ func uniqueMessageIDs(db *sqlite.Conn, table string) bool {
 
 // all query fragments are constants from the readers
 type messageQuery struct {
+	sequence                  bool
+	upgraded                  bool // sessions can come from before forks named their parent
 	messages, sessions, child string
 	skipBadRows               bool
 }
 
 type sessionInfo struct {
+	started int64
 	project string
 	child   bool
 }
@@ -149,7 +152,7 @@ func (q messageQuery) indexSessions(db *sqlite.Conn, fields string) (map[string]
 		if _, found := idx[id]; found {
 			return nil, nil
 		}
-		idx[id] = sessionInfo{messageText(stmt, 1), stmt.ColumnBool(2)}
+		idx[id] = sessionInfo{stmt.ColumnInt64(3), messageText(stmt, 1), stmt.ColumnBool(2)}
 	}
 }
 
@@ -165,6 +168,9 @@ func messageText(stmt *sqlite.Stmt, col int) string {
 }
 
 type messageRow struct {
+	seq                  int64
+	hasSeq               bool
+	started              int64
 	id, session, project string
 	created              int64
 	child                bool
@@ -176,7 +182,7 @@ type messageBatch struct {
 	data []byte
 }
 
-func (b *messageBatch) read(stmt *sqlite.Stmt, skipBadRows bool, sessions map[string]sessionInfo) (done bool, err error) {
+func (b *messageBatch) read(stmt *sqlite.Stmt, skipBadRows bool, sessions map[string]sessionInfo, seqCol int) (done bool, err error) {
 	const batchRows, batchBytes = 128, 256 << 10
 	b.data = b.data[:0]
 	b.rows = b.rows[:0]
@@ -200,11 +206,14 @@ next:
 			id: messageText(stmt, 0), session: messageText(stmt, 1), created: stmt.ColumnInt64(2),
 			size: stmt.ColumnLen(3),
 		}
+		if seqCol != 0 && stmt.ColumnType(seqCol) == sqlite.TypeInteger {
+			m.seq, m.hasSeq = stmt.ColumnInt64(seqCol), true
+		}
 		if sessions == nil {
-			m.project, m.child = messageText(stmt, 4), stmt.ColumnBool(5)
+			m.project, m.child, m.started = messageText(stmt, 4), stmt.ColumnBool(5), stmt.ColumnInt64(6)
 		} else if !blob {
 			info := sessions[m.session]
-			m.project, m.child = info.project, info.child
+			m.project, m.child, m.started = info.project, info.child, info.started
 		}
 		if b.rows == nil {
 			b.rows = make([]messageRow, 0, batchRows)
@@ -223,29 +232,73 @@ next:
 // keep one batch in flight while decoding the previous one. Only the
 // reader touches SQLite. The visitor borrows the row and its bytes.
 func readMessages(db *sqlite.Conn, q messageQuery, visit func(*messageRow, []byte)) error {
-	const columns = "SELECT m.id, m.session_id, CAST(m.time_created AS INTEGER), m.data"
-	fields := "COALESCE(s.directory,''), " + q.child
-	from := " FROM " + q.messages + " m"
-	index, err := q.indexSessions(db, fields)
+	messages, err := messageNames(db, q.messages)
 	if err != nil {
 		return err
 	}
-	query := columns + from
-	if index == nil {
-		query = columns + ", " + fields + from + " LEFT JOIN " + q.sessions + " s ON s.id=m.session_id"
+	sessions, err := messageNames(db, q.sessions)
+	if err != nil {
+		return err
 	}
+	// early databases keep creation time only in the JSON and may omit session metadata
+	created := "0"
+	if messages["time_created"] {
+		created = "CAST(m.time_created AS INTEGER)"
+	}
+	columns := "SELECT m.id, m.session_id, " + created + ", m.data"
+	dir := "''"
+	if sessions["directory"] {
+		dir = "COALESCE(s.directory,'')"
+	}
+	if !sessions["parent_id"] {
+		q.child = "0"
+	}
+	start := "0"
+	if sessions["time_created"] && q.messages == "message" {
+		start = "s.time_created"
+	} else if sessions["time_created"] && q.upgraded {
+		start = "s.time_created"
+		if sessions["fork_session_id"] {
+			// a fork that names its parent is matched by position
+			start = "CASE WHEN s.fork_session_id IS NULL THEN s.time_created ELSE 0 END"
+		}
+	}
+	fields := dir + ", " + q.child + ", " + start
+	from := " FROM " + q.messages + " m"
+	var index map[string]sessionInfo
+	if sessions["id"] {
+		index, err = q.indexSessions(db, fields)
+		if err != nil {
+			return err
+		}
+	}
+	query := columns
+	if !sessions["id"] {
+		query += ", '', 0, 0"
+	} else if index == nil {
+		query += ", " + fields
+		from += " LEFT JOIN " + q.sessions + " s ON s.id=m.session_id"
+	}
+	if q.sequence {
+		query += ", m.seq"
+	}
+	query += from
 	if q.messages == "session_message" {
-		query += " WHERE m.type='assistant'"
+		query += " WHERE m.type IN ('assistant','compaction')"
 	}
 	// the legacy OpenCode reader resolves duplicates in encounter order
 	if !q.skipBadRows && !uniqueMessageIDs(db, q.messages) {
-		query += " ORDER BY m.time_created,m.id"
+		query += " ORDER BY 3,m.id"
 	}
 	stmt, _, err := db.PrepareTransient(query)
 	if err != nil {
 		return err
 	}
 	defer stmt.Finalize()
+	seqCol := 0
+	if q.sequence {
+		seqCol = stmt.ColumnCount() - 1
+	}
 	free := make(chan *messageBatch, 2)
 	for range cap(free) {
 		free <- new(messageBatch)
@@ -266,7 +319,7 @@ func readMessages(db *sqlite.Conn, q messageQuery, visit func(*messageRow, []byt
 		}()
 		for batch := range free {
 			var done bool
-			done, err = batch.read(stmt, q.skipBadRows, index)
+			done, err = batch.read(stmt, q.skipBadRows, index, seqCol)
 			ready <- batch
 			if done {
 				return

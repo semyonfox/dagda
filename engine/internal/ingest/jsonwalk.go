@@ -19,6 +19,7 @@ const (
 	workspaceHeader
 	userHeader
 	junieHeader
+	piHeader
 )
 
 // a relevant record must have a matching string value.
@@ -29,7 +30,17 @@ func usageCandidate(line []byte, headers usageHeaders) bool {
 		if i < 0 {
 			return false
 		}
-		line = line[skipSpace(line, i+1):]
+		next := skipSpace(line, i+1)
+		if headers&piHeader != 0 && i >= 7 && next < len(line) && line[next] == '{' {
+			key := line[:i]
+			if key[i-1] != '"' {
+				key = bytes.TrimRight(key, " \t\n\r")
+			}
+			if bytes.HasSuffix(key, []byte(`"usage"`)) || bytes.IndexByte(key[max(0, len(key)-32):], '\\') >= 0 {
+				return true
+			}
+		}
+		line = line[next:]
 		if len(line) < 3 {
 			return false
 		}

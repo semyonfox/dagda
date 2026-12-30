@@ -164,9 +164,39 @@ func TestClaudeSideQuestionDoesNotRecountItsParent(t *testing.T) {
 	proj := filepath.Join(root, "projects", "-proj")
 	writeFile(t, filepath.Join(proj, "s1.jsonl"), claudeLine("msg_1", "req_1", "claude-opus-5", "2026-12-10T10:00:00Z", 1000, 500, 0, 0))
 	writeFile(t, filepath.Join(proj, "s1", "subagents", "agent-aside_question-1.jsonl"),
-		claudeLine("msg_1", "req_side", "claude-opus-5", "2026-12-10T10:00:05Z", 1000, 500, 0, 0),
+		claudeLine("msg_1", "req_side", "claude-opus-5", "2026-12-10T10:00:05Z", 1000, 480, 0, 0),
 		claudeLine("msg_2", "req_side", "claude-opus-5", "2026-12-10T10:00:09Z", 100, 50, 0, 0))
 	if got := sumUsage(scan(t, newClaudeAt(root))).Total(); got != 1650 {
 		t.Fatalf("total = %d, want the parent's 1500 once and the side question's own 150", got)
+	}
+}
+
+func TestClaudeThinkingIsASubsetOfOutput(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "projects", "proj", "s1.jsonl"),
+		`{"type":"assistant","timestamp":"2026-09-10T12:00:00Z","message":{"id":"m","model":"claude-opus-5","usage":{"input_tokens":10,"output_tokens":30,"output_tokens_details":{"thinking_tokens":12},"iterations":[{"type":"advisor_message","model":"claude-sonnet-4-6","input_tokens":5,"output_tokens":7,"output_tokens_details":{"thinking_tokens":8}}]}}}`)
+	got := sumUsage(scan(t, newClaudeAt(root)))
+	if got.Total() != 52 || got.Output != 37 || got.Reasoning != 19 {
+		t.Fatalf("got %#v, want 19 of 37 output tokens for thinking", got)
+	}
+}
+
+func TestClaudeSideCopiesDoNotHideGatewayCalls(t *testing.T) {
+	root := t.TempDir()
+	proj := filepath.Join(root, "projects", "proj")
+	agent := filepath.Join(proj, "s1", "subagents")
+	line := func(req string, input int64) string {
+		return claudeLine("reused", req, "claude-opus-5", "2026-12-10T10:00:00Z", input, 5, 0, 0)
+	}
+	writeFile(t, filepath.Join(agent, "agent-work.jsonl"), line("one", 1000), line("two", 2000))
+	writeFile(t, filepath.Join(agent, "agent-aside_question-1.jsonl"), line("a", 10), line("a2", 40))
+	writeFile(t, filepath.Join(agent, "agent-aside_question-2.jsonl"), line("b", 10))
+	for _, present := range []bool{false, true} {
+		if present {
+			writeFile(t, filepath.Join(proj, "s1.jsonl"), line("parent", 10))
+		}
+		if got := sumUsage(scan(t, newClaudeAt(root))).Total(); got != 3070 {
+			t.Fatalf("parent present %t: got %d, want 1005 + 2005 + 15 + 45", present, got)
+		}
 	}
 }

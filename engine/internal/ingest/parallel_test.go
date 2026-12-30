@@ -81,3 +81,48 @@ func TestLinksToMissingLogsAreReported(t *testing.T) {
 		t.Fatalf("errors = %v, want one warning covering both links", res.Errors)
 	}
 }
+
+func TestLinkedLogsAndDirectoryLoop(t *testing.T) {
+	root, disk := t.TempDir(), t.TempDir()
+	project := filepath.Join(root, "projects", "p")
+	writeFile(t, filepath.Join(project, "a.jsonl"), claudeLine("a", "1", "m", "2026-08-01T10:00:00Z", 10, 1, 0, 0))
+	writeFile(t, filepath.Join(disk, "other", "b.jsonl"), claudeLine("b", "2", "m", "2026-08-01T10:00:01Z", 20, 2, 0, 0))
+	writeFile(t, filepath.Join(disk, "third"), claudeLine("c", "3", "m", "2026-08-01T10:00:02Z", 30, 3, 0, 0))
+	for from, to := range map[string]string{
+		filepath.Join(project, "linked"):      filepath.Join(disk, "other"),
+		filepath.Join(project, "alias.jsonl"): filepath.Join(disk, "other", "b.jsonl"),
+		filepath.Join(disk, "other", "loop"):  project,
+		filepath.Join(project, "file.jsonl"):  filepath.Join(disk, "third"),
+	} {
+		if err := os.Symlink(to, from); err != nil {
+			t.Skip(err)
+		}
+	}
+	cache := t.TempDir()
+	for pass := range 2 {
+		res, err := RunCached(t.Context(), []Scanner{newClaudeAt(root)}, cache)
+		if err != nil || len(res.Errors) != 0 || res.Duplicates != 0 || sumUsage(res.Turns).Total() != 66 || res.CacheHits != pass {
+			t.Fatalf("pass %d: %+v %v", pass, res, err)
+		}
+	}
+}
+
+func TestUnreadableRolloutDirectoryKeepsSiblings(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "sessions", "unreadable")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0700) })
+	if _, err := os.ReadDir(dir); err == nil {
+		t.Skip("directory is readable")
+	}
+	writeFile(t, filepath.Join(root, "sessions", "rollout-a.jsonl"), `{"type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":10,"output_tokens":2,"total_tokens":12}}}}`)
+	res, err := Run(t.Context(), []Scanner{newCodexAt(root)})
+	if err != nil || len(res.Errors) != 1 || !strings.Contains(res.Errors[0].Error(), dir) || sumUsage(res.Turns).Total() != 12 {
+		t.Fatalf("got %+v %v", res, err)
+	}
+}

@@ -147,6 +147,12 @@ func ReadRecords(r io.Reader) (turns []model.Turn, sameReaders bool, err error) 
 			return nil, false, fmt.Errorf("record %d has implausible token counts", i+1)
 		}
 		t.Usage, t.Copies = usage, 0
+		if c := t.Coverage; c != nil && c.Shutdown != nil {
+			total, ok := c.Shutdown.SanitizeAggregate()
+			if !ok || total != *c.Shutdown || t.Agent != model.AgentCopilot || !t.Aggregate || total.Total() < usage.Total() {
+				return nil, false, fmt.Errorf("record %d has invalid shutdown totals", i+1)
+			}
+		}
 		if strings.HasPrefix(t.Key, localKeyPrefix) {
 			t.Key = ""
 		}

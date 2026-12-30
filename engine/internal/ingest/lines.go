@@ -7,7 +7,7 @@ import (
 	"sync"
 )
 
-// transcripts may embed whole files, so only reject records well beyond ordinary multi-megabyte lines
+// bound the remaining JSON structure after removing large embedded strings
 const maxLine = 64 << 20
 
 // lineReader is reused, as thousands of short transcripts would otherwise each
@@ -41,12 +41,14 @@ type lineSpan struct {
 type lineCursor struct {
 	lineSpan
 	done    bool
+	err     error
 	ignored func([]byte, bool)
 }
 
 func locatedLines(r io.Reader, skip func([]byte) bool, span *lineCursor) iter.Seq[[]byte] {
 	return func(yield func([]byte) bool) {
 		var offset int64
+		var large longJSON
 		br := lineReaders.Get().(*lineReader)
 		defer lineReaders.Put(br)
 		br.long = br.long[:0]
@@ -65,7 +67,7 @@ func locatedLines(r io.Reader, skip func([]byte) bool, span *lineCursor) iter.Se
 			for len(rest) > 0 {
 				i := bytes.IndexByte(rest, '\n')
 				if i < 0 {
-					if discard || len(br.long)+len(rest) > maxLine || (len(br.long) == 0 && skip != nil && skip(rest)) {
+					if discard || (len(br.long) == 0 && skip != nil && skip(rest)) {
 						if span != nil && span.ignored != nil {
 							span.ignored(rest, discard)
 						}
@@ -74,25 +76,33 @@ func locatedLines(r io.Reader, skip func([]byte) bool, span *lineCursor) iter.Se
 						// keep the start of the next record in the same buffer
 						tail = append(tail, rest...)
 					} else {
-						br.long = append(br.long, rest...)
+						br.long = large.add(br.long, rest)
+						discard = len(br.long) > maxLine
 					}
 					break
 				}
 				line := rest[:i+1]
 				rest = rest[i+1:]
-				if discard || len(br.long)+len(line) > maxLine {
-					if discard && span != nil && span.ignored != nil {
+				if discard {
+					if span != nil && span.ignored != nil {
 						span.ignored(line, true)
 					}
 					discard = false
+					large = longJSON{}
 					br.long = br.long[:0]
 					continue
 				}
 				if len(br.long) > 0 {
-					line = append(br.long, line...)
+					line = large.add(br.long, line)
 					br.long = line[:0]
-				}
-				if span != nil {
+					if span != nil {
+						span.lineSpan = large.span(offset-int64(len(rest)), len(line))
+					}
+					large = longJSON{}
+					if len(line) > maxLine {
+						continue
+					}
+				} else if span != nil {
 					span.lineSpan = lineSpan{offset - int64(len(rest)+len(line)), uint32(len(line))}
 				}
 				if b := bytes.TrimSpace(line); len(b) > 0 && !yield(b) {
@@ -102,10 +112,13 @@ func locatedLines(r io.Reader, skip func([]byte) bool, span *lineCursor) iter.Se
 			if err != nil {
 				if span != nil {
 					span.done = err == io.EOF
+					if !span.done {
+						span.err = err
+					}
 				}
 				if line := bytes.TrimSpace(br.long); !discard && len(line) > 0 {
 					if span != nil {
-						span.lineSpan = lineSpan{offset - int64(len(br.long)), uint32(len(br.long))}
+						span.lineSpan = large.span(offset, len(br.long))
 					}
 					yield(line)
 				}
@@ -113,4 +126,70 @@ func locatedLines(r io.Reader, skip func([]byte) bool, span *lineCursor) iter.Se
 			}
 		}
 	}
+}
+
+// reduce bulky JSON strings in place. at points at the first unread byte or
+// the opening quote of a string that continues in the next buffer
+type longJSON struct {
+	at       int
+	removed  int64
+	dropping bool
+}
+
+func (p *longJSON) reduce(line []byte) []byte {
+	const maxString = 256 << 10
+	dst := line[:p.at]
+	src := line[p.at:]
+	for len(src) > 0 {
+		i := bytes.IndexByte(src, '"')
+		if i < 0 {
+			dst = append(dst, src...)
+			break
+		}
+		dst = append(dst, src[:i]...)
+		src = src[i:]
+		end := skipString(src, 0)
+		if end < 0 {
+			if len(src) > maxString {
+				p.dropping = true
+			}
+			break
+		}
+		if p.dropping || end > maxString {
+			dst = append(dst, '"', '"')
+		} else {
+			dst = append(dst, src[:end]...)
+		}
+		p.dropping = false
+		src = src[end:]
+	}
+	p.at = len(dst)
+	if p.dropping {
+		// only the parity of the trailing backslashes affects the next quote
+		escaped := false
+		for i := len(src) - 1; i >= 0 && src[i] == '\\'; i-- {
+			escaped = !escaped
+		}
+		dst = append(dst, '"')
+		if escaped {
+			dst = append(dst, '\\')
+		}
+	} else if len(src) != 0 && src[0] == '"' {
+		dst = append(dst, src...)
+	}
+	p.removed += int64(len(line) - len(dst))
+	return dst
+}
+
+func (p *longJSON) add(line, part []byte) []byte {
+	line = append(line, part...)
+	if len(line) > 2<<20 || p.removed > 0 {
+		return p.reduce(line)
+	}
+	return line
+}
+
+func (p *longJSON) span(end int64, length int) lineSpan {
+	n := int64(length) + p.removed
+	return lineSpan{end - n, uint32(min(n, maxLine+1))}
 }

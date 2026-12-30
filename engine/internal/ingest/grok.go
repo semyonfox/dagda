@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -60,6 +59,8 @@ type grokUsageSummary struct {
 }
 
 type grokTurnUsage struct {
+	included   []string
+	promptID   string
 	TurnNumber int64  `json:"turnNumber"`
 	EndedAt    string `json:"endedAt"`
 	grokUsageSummary
@@ -98,11 +99,7 @@ func (g *Grok) Scan(ctx context.Context, emit func(model.Turn)) error {
 		return nil
 	}
 
-	paths, err := grokUsagePaths(ctx, roots[0])
-	if err != nil {
-		return err
-	}
-	var scanErr error
+	paths, scanErr := grokUsagePaths(ctx, roots[0])
 	ledgers := make([]grokLedger, 0, len(paths))
 	for _, path := range paths {
 		if err := ctx.Err(); err != nil {
@@ -118,71 +115,67 @@ func (g *Grok) Scan(ctx context.Context, emit func(model.Turn)) error {
 		ledgers = append(ledgers, ledger)
 	}
 
+	older, legacyErr := grokLegacyFallbacks(ctx, roots[0], paths)
+	scanErr = errors.Join(scanErr, legacyErr)
+	ledgers = append(ledgers, older...)
 	bySession := grokSessionIndexes(ledgers)
 	suppressedChildren := grokSuppressedChildren(ledgers, bySession)
 	omittedParents := grokOmittedParentSessions(ledgers, bySession, suppressedChildren)
 	incomplete := grokIncompleteTurnCount(ledgers, bySession)
+	var calls []model.Turn
+	omitted := map[string]bool{}
 	for i, ledger := range ledgers {
 		// Atomic rewrites and interrupted restores can leave several copies of
 		// one session ledger on disk. The newest durable copy is canonical.
-		if bySession[ledger.sessionID] != i {
+		if winner := bySession[ledger.sessionID]; winner != i && ledgers[winner].usage.SessionID != "" {
 			continue
 		}
-		if omittedParents[ledger.sessionID] || suppressedChildren[ledger.sessionID] {
+		if suppressedChildren[ledger.sessionID] {
 			continue
 		}
 		child := isGrokChildKind(ledger.kind)
+		overlap, overlaps := omittedParents[ledger.sessionID]
 		for _, row := range ledger.usage.Turns {
 			if err := ctx.Err(); err != nil {
 				return err
+			}
+			if ended := parseTime(row.EndedAt); overlaps && (ended.IsZero() || !ended.Before(overlap)) {
+				omitted[ledger.sessionID] = true
+				continue
 			}
 			origin := grokTurnOrigin(ledger, row, ledgers, bySession, make(map[string]bool))
 			owner := ledger
 			if ownerIndex, ok := bySession[origin]; ok {
 				owner = ledgers[ownerIndex]
 			}
-			for _, turn := range grokTurns(owner, row, child, origin) {
+			calls = grokTurns(calls[:0], owner, row, child, origin)
+			for _, turn := range calls {
+				if len(row.included) != 0 {
+					turn.Coverage = &model.Coverage{Included: row.included}
+				}
 				emit(turn)
 			}
 		}
 	}
 
-	legacyErr := scanGrokLegacyFallbacks(ctx, roots[0], paths, emit)
-	scanErr = errors.Join(scanErr, legacyErr)
-	if incomplete > 0 && len(omittedParents) > 0 {
-		scanErr = errors.Join(scanErr, fmt.Errorf("grok: %d persisted turn(s) report incomplete usage; omitted %d parent ledger(s) whose aggregates may overlap retained child usage", incomplete, len(omittedParents)))
+	if incomplete > 0 && len(omitted) > 0 {
+		scanErr = errors.Join(scanErr, fmt.Errorf("grok: %d persisted turn(s) report incomplete usage; omitted %d parent ledger(s) whose aggregates may overlap retained child usage", incomplete, len(omitted)))
 	} else if incomplete > 0 {
 		scanErr = errors.Join(scanErr, fmt.Errorf("grok: %d persisted turn(s) report incomplete usage", incomplete))
-	} else if len(omittedParents) > 0 {
-		scanErr = errors.Join(scanErr, fmt.Errorf("grok: omitted %d parent ledger(s) whose aggregates may overlap retained child usage", len(omittedParents)))
+	} else if len(omitted) > 0 {
+		scanErr = errors.Join(scanErr, fmt.Errorf("grok: omitted %d parent ledger(s) whose aggregates may overlap retained child usage", len(omitted)))
 	}
 	return scanErr
 }
 
 func grokUsagePaths(ctx context.Context, root string) ([]string, error) {
-	var paths []string
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		if walkErr != nil {
-			return nil
-		}
-		if d.IsDir() || d.Name() != "usage.json" || d.Type()&fs.ModeSymlink != 0 {
-			return nil
-		}
-		info, err := d.Info()
-		if err == nil && info.Mode().IsRegular() {
-			paths = append(paths, path)
-		}
-		return nil
-	})
+	paths, err := logPaths(ctx, []string{root}, func(name string) bool { return name == "usage.json" })
 	sort.Strings(paths)
 	return paths, err
 }
 
 func readGrokLedger(path string) (grokLedger, bool, error) {
-	info, err := os.Lstat(path)
+	info, err := os.Stat(path)
 	if err != nil || !info.Mode().IsRegular() {
 		return grokLedger{}, false, nil
 	}
@@ -215,7 +208,7 @@ type grokJSONDocument interface {
 
 func decodeGrokJSON[T grokJSONDocument](path string) (T, bool) {
 	var value T
-	info, err := os.Lstat(path)
+	info, err := os.Stat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Size() > maxLine {
 		return value, false
 	}
@@ -249,7 +242,7 @@ func grokIncompleteTurnCount(ledgers []grokLedger, indexes map[string]int) int {
 
 func grokLedgerHasUsableTurns(ledger grokLedger) bool {
 	for _, row := range ledger.usage.Turns {
-		if len(grokTurns(ledger, row, false, ledger.sessionID)) > 0 {
+		if len(grokTurns(nil, ledger, row, false, ledger.sessionID)) > 0 {
 			return true
 		}
 	}

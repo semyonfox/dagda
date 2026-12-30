@@ -62,7 +62,7 @@ Use these numbers or identifiers to prioritize deeper coverage. Entries marked *
 | 50 | Senpi | `senpi` | Local, fixtures only | Pi session format, plus OmO task children. [Evidence](provider-evidence-extra.md#readers-checked-against-fixtures-only). |
 | 51 | Gajae Code | `gajae-code` | Local, fixtures only | Oh My Pi session format. [Evidence](provider-evidence-extra.md#readers-checked-against-fixtures-only). |
 | 52 | Zoo Code | `zoo-code` | Local, fixtures only | Roo Code task format; historical model attribution unavailable. [Evidence](provider-evidence-extra.md#readers-checked-against-fixtures-only). |
-| 53 | Muse Code | `muse` | Local, fixtures only | Version 1 completion events, automated reviews and one level of child logs. [Evidence](provider-evidence-extra.md#muse-code). |
+| 53 | Muse Code | `muse` | Local, fixtures only | Completion events, automated reviews and nested child sessions (payload versions 1 and 3). [Evidence](provider-evidence-extra.md#muse-code). |
 | 54 | Qoder and Qoder CN | `qoder` | Local, fixtures only | CLI replies and subagents with exposed counters. Skips credits-only responses. [Evidence](provider-evidence-extra.md#qoder-and-qoder-cn). |
 | 55 | free-pi | `free-pi` | Local, fixtures only | Assistant messages in the default agent directory. [Evidence](provider-evidence-extra.md#free-pi-and-kimchi). |
 | 56 | Kimchi | `kimchi` | Local, fixtures only | Pi sessions and side chats in the harness directory. [Evidence](provider-evidence-extra.md#free-pi-and-kimchi). |

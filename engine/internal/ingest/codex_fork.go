@@ -4,8 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"strings"
+	"slices"
 	"sync"
+	"time"
 )
 
 // codexCount is one token_count as logged. A fork copies its parent's counts
@@ -20,50 +21,72 @@ func codexCountOf(r *codexRecord) (codexCount, bool) {
 	if r.Payload.Type != "token_count" || info == nil || info.Last == nil {
 		return codexCount{}, false
 	}
-	c := codexCount{last: *info.Last}
+	c := codexCount{last: info.Last.withTotal()}
 	if info.Total != nil {
-		c.hasTotal, c.total = true, *info.Total
+		c.hasTotal, c.total = true, info.Total.withTotal()
 	}
 	return c, true
 }
 
-// codexInherited returns how many of a rollout's leading counts are a run of
-// its parent's. proven is false when there is nothing to compare, or the
-// counts carry no running total to tell two equal calls apart.
+// copies can start partway through a parent and omit some snapshots.
+// Only the leading counts that match in order belong to the parent
 func codexInherited(records []codexSnapshot, parentCounts func() []codexCount) (n int, proven bool) {
-	if parentCounts == nil {
+	if len(records) < 2 || records[0].header == nil || !records[0].header.forked {
 		return 0, false
 	}
-	var own []codexCount
-	legacy := false
-	for i := range records {
-		r := &records[i]
-		if r.header == nil {
-			own = append(own, r.count)
-			legacy = legacy || !r.covered
+	header, counts := records[0], records[1:]
+	if parentCounts != nil && counts[0].count.hasTotal {
+		if parent := parentCounts(); len(parent) > 0 {
+			for i := range counts {
+				c := &counts[i].count
+				if !c.hasTotal {
+					break
+				}
+				for len(parent) > 0 && parent[0] != *c {
+					parent = parent[1:]
+				}
+				if len(parent) == 0 {
+					break
+				}
+				n++
+				parent = parent[1:]
+			}
+			return n, true
 		}
 	}
-	// a rollout whose calls all have structured records has nothing to judge
-	if !legacy || !own[0].hasTotal {
-		return 0, false
-	}
-	parent := parentCounts()
-	if len(parent) == 0 {
-		return 0, false
-	}
-	// the copy can start partway through the parent
-	for start := range parent {
-		k := 0
-		for k < len(own) && start+k < len(parent) && own[k] == parent[start+k] {
-			k++
+
+	// Without a parent, only suppress a lone count if it was stamped
+	// with the fork. Observed copy writes are up to 40 ms apart
+	const copyGap = 40 * time.Millisecond
+	var prev time.Time
+	immediate := false
+	for i := range counts {
+		r := &counts[i]
+		if r.covered {
+			break
 		}
-		n = max(n, k)
+		if !r.at.IsZero() {
+			if prev.IsZero() {
+				delay := r.at.Sub(header.at)
+				immediate = delay >= 0 && delay <= copyGap
+				if !immediate && !header.at.IsZero() && !header.header.copiedHeader {
+					break
+				}
+			} else if r.at.Sub(prev) > copyGap {
+				break
+			}
+			prev = r.at
+		}
+		n++
 	}
-	return n, true
+	if !immediate && (n < 2 || prev.IsZero()) {
+		return 0, false
+	}
+	return n, false
 }
 
 type codexParents struct {
-	byThread map[string]string
+	byThread map[string][]string
 	loaded   sync.Map // rollout path to func() []codexCount
 	stamps   sync.Map // rollout path to func() string
 }
@@ -71,10 +94,15 @@ type codexParents struct {
 const codexStampLen = len("rollout-2026-08-02T22-48-11-")
 
 func newCodexParents(files map[string]codexFile) *codexParents {
-	p := &codexParents{byThread: make(map[string]string, len(files))}
-	for name, f := range files {
-		if id := strings.TrimSuffix(name, ".jsonl"); len(id) > codexStampLen {
-			p.byThread[id[codexStampLen:]] = f.path
+	p := &codexParents{byThread: make(map[string][]string, len(files))}
+	for _, f := range files {
+		if id := codexThread(f.path); id != "" {
+			p.byThread[id] = append(p.byThread[id], f.path)
+		}
+	}
+	for _, paths := range p.byThread {
+		if len(paths) > 1 {
+			slices.Sort(paths)
 		}
 	}
 	return p
@@ -85,27 +113,28 @@ func newCodexParents(files map[string]codexFile) *codexParents {
 func (p *codexParents) lookup(path string) func(string) func() []codexCount {
 	return func(thread string) func() []codexCount {
 		p.stamp(thread)
-		parent := p.byThread[thread]
-		if parent == "" || parent == path {
+		paths := p.byThread[thread]
+		if len(paths) == 0 || slices.Contains(paths, path) {
 			return nil
 		}
-		return func() []codexCount { return p.counts(parent) }
+		return func() []codexCount { return p.counts(thread) }
 	}
 }
 
-// stamp says how a thread's rollout looked before its counts were read. It is
-// empty while the thread is missing, so a fork is read again if it turns up.
+// a fork depends on all physical rollouts, including earlier revisions
 func (p *codexParents) stamp(thread string) string {
-	path := p.byThread[thread]
-	if path == "" {
+	paths := p.byThread[thread]
+	if len(paths) == 0 {
 		return ""
 	}
-	stamp, _ := p.stamps.LoadOrStore(path, sync.OnceValue(func() string {
-		info, err := os.Stat(path)
-		if err != nil {
-			return ""
+	stamp, _ := p.stamps.LoadOrStore(thread, sync.OnceValue(func() string {
+		var stamp string
+		for _, path := range paths {
+			if info, err := os.Stat(path); err == nil {
+				stamp += path + "\x00" + logStamp(info)
+			}
 		}
-		return path + "\x00" + logStamp(info)
+		return stamp
 	}))
 	return stamp.(func() string)()
 }
@@ -132,8 +161,15 @@ func (s *codexSource) UnmarshalJSON(v []byte) error {
 }
 
 // counts reads each parent once, however many forks it has.
-func (p *codexParents) counts(path string) []codexCount {
-	load, _ := p.loaded.LoadOrStore(path, sync.OnceValue(func() []codexCount { return readCodexCounts(path) }))
+func (p *codexParents) counts(thread string) []codexCount {
+	load, _ := p.loaded.LoadOrStore(thread, sync.OnceValue(func() []codexCount {
+		paths := p.byThread[thread]
+		counts := readCodexCounts(paths[0])
+		for _, path := range paths[1:] {
+			counts = append(counts, readCodexCounts(path)...)
+		}
+		return counts
+	}))
 	return load.(func() []codexCount)()
 }
 

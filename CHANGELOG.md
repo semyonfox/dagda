@@ -2,18 +2,27 @@
 
 ## Unreleased
 
+- OpenCode compaction counts, and a forked OpenCode, Kilo or MiMo Code session
+  counts its parent's calls once. OpenCode's older JSON store is read when no
+  database holds the reply.
+- Pi counts tool results, compaction and branch summaries, and sessions in
+  folders named by its settings or T3 Code profiles.
+- Linked logs are read once, loops and pipes are skipped, and very long lines
+  no longer hide the calls after them.
+- Codex counts a snapshot written twice once, and handles forks, reverts and
+  damaged archives better.
+- Copilot, Grok, Muse Code and Antigravity count retries and copied sessions
+  once. Forking an old Claude Code session no longer counts a reply today.
 - `dagda card` draws a till receipt. It has a line for each of your top models,
   then tokens, cache reads, sessions and the list price total. Beside it are your
   total tokens, a square for each day and your top agents, each in its own colour.
 - `dagda card` no longer prints paths, project names or log errors, and counts
   agents and models outside Dagda's public lists as "everything else".
-- Price changes apply from the right day, and from the hour where the vendor
-  published one. This corrects Gemini Flash, GPT-5.6 Sol, DeepSeek, Grok and
-  MAI-Code-2, among others. Announced price rises no longer apply early.
-  v0.8.0 can still use one early for a call that has no date.
-- Dated names such as `gpt-5.5-2026-04-23` and names ending in `[1m]` are
-  priced. Models with several long-context thresholds use all of them.
-- Cached input with no published price costs the input rate instead of nothing.
+- Price changes apply from the day, or hour, the vendor gives. This corrects
+  Gemini Flash, GPT-5.6, DeepSeek, Grok and MAI-Code-2, among others. v0.8.0
+  can still use a future price for a call with no date.
+- Names with a date or ending in `[1m]` are priced, and every long-context
+  threshold is used. Cached input with no published price costs the input rate.
 
 ## 0.8.0 (2026-12-29)
 

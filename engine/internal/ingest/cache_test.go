@@ -463,7 +463,7 @@ func TestLogCacheKeepsLatestRecordAndSurvivesTornWrite(t *testing.T) {
 	}
 	want := func(namespace, log string, output int64) {
 		t.Helper()
-		turns, ok := openLogCache(path, namespace).load(log, "p", "s", nil)
+		turns, _, ok := openLogCache(path, namespace).load(log, "p", "s", nil)
 		if ok != (output > 0) || ok && (len(turns) != 1 || turns[0].Usage.Output != output) {
 			t.Fatalf("%s: got %v %+v, want output %d", log, ok, turns, output)
 		}

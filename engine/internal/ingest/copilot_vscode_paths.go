@@ -36,6 +36,9 @@ func copilotVSCodeSessionPaths(ctx context.Context, roots []string) ([]string, e
 		}
 		useLog := copilotVSCodeUseLogSessionStorage(root)
 		if !info.IsDir() {
+			if !info.Mode().IsRegular() {
+				continue
+			}
 			copilotVSCodeAddSessionFile(byLocation, root, useLog)
 			continue
 		}
@@ -102,7 +105,7 @@ func copilotVSCodeWorkspacePaths(ctx context.Context, workspaceStorage string, p
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if !entry.IsDir() {
+		if !entry.IsDir() && entry.Type()&os.ModeSymlink == 0 {
 			continue
 		}
 		if err := copilotVSCodeSessionDirPaths(ctx, filepath.Join(workspaceStorage, entry.Name(), "chatSessions"), paths, useLog); err != nil {
@@ -124,7 +127,7 @@ func copilotVSCodeSessionDirPaths(ctx context.Context, dir string, paths map[str
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if entry.IsDir() {
+		if !entry.Type().IsRegular() && (entry.Type()&os.ModeSymlink == 0 || !fileExists(filepath.Join(dir, entry.Name()))) {
 			continue
 		}
 		copilotVSCodeAddSessionFile(paths, filepath.Join(dir, entry.Name()), useLog)

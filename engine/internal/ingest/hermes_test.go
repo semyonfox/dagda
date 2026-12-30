@@ -167,6 +167,25 @@ func TestHermesCompleteLogsSplitMidnightAndDedupRotation(t *testing.T) {
 	}
 }
 
+func TestHistoryKeepsOneViewOfAHermesSession(t *testing.T) {
+	root, state := t.TempDir(), t.TempDir()
+	addHermesRow(t, hermesFixture(t, root, true), model.Usage{Input: 500, Output: 10, CacheRead: 400, CacheWrite: 100})
+	writeHermesLogs(t, root, hermesLine("02", "00:00:05", 1, 1000, 10, 400, 100, "r1"))
+	for range 3 {
+		res, err := RunSaving(t.Context(), []Scanner{&Hermes{root: root}}, "", state, time.Time{})
+		if err != nil || len(res.Errors)+len(res.Wait()) > 0 {
+			t.Fatal(err, res.Errors)
+		}
+		// the row and its log line are the same 1010 tokens
+		if len(res.Turns) != 1 || sumUsage(res.Turns).Total() != 1010 {
+			t.Fatalf("got %+v, want 1010 tokens in 1 call", res.Turns)
+		}
+		if err := os.RemoveAll(filepath.Join(root, "logs")); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestHermesPartialConflictingAndAmbiguousLogsKeepDatabase(t *testing.T) {
 	for _, scenario := range []string{"partial", "extra", "conflict", "task", "old-write", "call-count"} {
 		t.Run(scenario, func(t *testing.T) {

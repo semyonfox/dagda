@@ -103,13 +103,17 @@ func (t kiloTokens) usage() model.Usage {
 	}
 }
 
+type openCodeModel struct {
+	ModelID    string `json:"modelID"`
+	ID         string `json:"id"`
+	ProviderID string `json:"providerID"`
+}
 type kiloCurrentMessage struct {
-	Model struct {
-		ID         string `json:"id"`
-		ProviderID string `json:"providerID"`
-	} `json:"model"`
-	Tokens *kiloTokens `json:"tokens"`
-	Time   struct {
+	Model      openCodeModel `json:"model"`
+	ModelID    string        `json:"modelID"`
+	ProviderID string        `json:"providerID"`
+	Tokens     *kiloTokens   `json:"tokens"`
+	Time       struct {
 		Created int64 `json:"created"`
 	} `json:"time"`
 	Content []struct {
@@ -120,6 +124,7 @@ type kiloCurrentMessage struct {
 }
 
 type kiloLegacyMessage struct {
+	Cost       float64     `json:"cost"`
 	Role       string      `json:"role"`
 	ModelID    string      `json:"modelID"`
 	ProviderID string      `json:"providerID"`
@@ -205,10 +210,14 @@ func scanKiloDB(ctx context.Context, path string) ([]kiloCandidate, error) {
 	if !tables["session_message"] && !tables["message"] {
 		return nil, errors.New("unsupported schema: neither session_message nor message table exists")
 	}
-	if !tables["session"] {
+	if !tables["session"] && !tables["session_v2"] {
 		return nil, errors.New("unsupported schema: session table is missing")
 	}
-	if err := requireKiloColumns(db, "session", "id", "directory", "parent_id"); err != nil {
+	sessionTable := "session"
+	if tables["session_v2"] {
+		sessionTable = "session_v2"
+	}
+	if err := requireKiloColumns(db, sessionTable, "id", "directory", "parent_id"); err != nil {
 		return nil, err
 	}
 
@@ -218,7 +227,7 @@ func scanKiloDB(ctx context.Context, path string) ([]kiloCandidate, error) {
 		if err := requireKiloColumns(db, "session_message", "id", "session_id", "type", "seq", "time_created", "data"); err != nil {
 			formatErr = errors.Join(formatErr, err)
 		} else {
-			rows, err := scanKiloCurrent(db)
+			rows, err := scanKiloCurrent(db, sessionTable)
 			if err != nil {
 				formatErr = errors.Join(formatErr, err)
 			} else {
@@ -256,10 +265,14 @@ func requireKiloColumns(db *sqlite.Conn, table string, required ...string) error
 
 const kiloChild = "CASE WHEN s.parent_id IS NOT NULL AND s.parent_id <> '' THEN 1 ELSE 0 END"
 
-func scanKiloCurrent(db *sqlite.Conn) ([]kiloCandidate, error) {
+func scanKiloCurrent(db *sqlite.Conn, sessions string) ([]kiloCandidate, error) {
 	var out []kiloCandidate
-	q := messageQuery{messages: "session_message", sessions: "session", child: kiloChild}
-	err := readMessages(db, q, func(row *messageRow, buf []byte) {
+	forks, err := readMessageForks(db, sessions)
+	if err != nil {
+		return nil, err
+	}
+	q := messageQuery{messages: "session_message", sessions: sessions, child: kiloChild, sequence: forks.sessions != nil}
+	err = readMessages(db, q, func(row *messageRow, buf []byte) {
 		key := identityKey("kilo-message", row.id)
 		candidate := kiloCandidate{key: key, current: true}
 		var m kiloCurrentMessage
@@ -267,7 +280,8 @@ func scanKiloCurrent(db *sqlite.Conn) ([]kiloCandidate, error) {
 			if row.created <= 0 {
 				row.created = m.Time.Created
 			}
-			if turn, ok := row.turn("kilo-code", key, m.Model.ID, m.Model.ProviderID, *m.Tokens); ok {
+			if turn, ok := row.turn("kilo-code", key, cmp.Or(m.Model.ID, m.Model.ModelID, m.ModelID), cmp.Or(m.Model.ProviderID, m.ProviderID), *m.Tokens); ok {
+				forks.record(row, &turn)
 				candidate.turn = &turn
 			}
 		}
@@ -276,11 +290,25 @@ func scanKiloCurrent(db *sqlite.Conn) ([]kiloCandidate, error) {
 		}
 		out = append(out, candidate)
 	})
+	if len(forks.copied) > 0 {
+		for i := range out {
+			if forks.copied[out[i].key] {
+				out[i].turn = nil
+			}
+		}
+	}
 	return out, err
 }
 
 func scanKiloLegacy(db *sqlite.Conn) ([]kiloCandidate, error) {
 	var out []kiloCandidate
+	var replies legacyReplies
+	add := func(turn model.Turn) {
+		if cap(out) == len(out) && len(out) >= minTurnSpace {
+			out = growLog(out)
+		}
+		out = append(out, kiloCandidate{key: turn.Key, turn: &turn})
+	}
 	q := messageQuery{messages: "message", sessions: "session", child: kiloChild}
 	err := readMessages(db, q, func(row *messageRow, buf []byte) {
 		if !usageCandidate(buf, 0) {
@@ -295,13 +323,11 @@ func scanKiloLegacy(db *sqlite.Conn) ([]kiloCandidate, error) {
 		}
 		key := identityKey("kilo-message", row.id)
 		turn, ok := row.turn("kilo-code", key, message.ModelID, message.ProviderID, *message.Tokens)
-		if ok {
-			if cap(out) == len(out) && len(out) >= minTurnSpace {
-				out = growLog(out)
-			}
-			out = append(out, kiloCandidate{key: turn.Key, turn: &turn})
+		if ok && !replies.copied(row, turn) {
+			add(turn)
 		}
 	})
+	replies.orphans(nil, add)
 	return out, err
 }
 

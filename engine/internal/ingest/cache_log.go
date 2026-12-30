@@ -32,6 +32,8 @@ type logCache struct {
 	head string
 	seed uint32
 
+	history *historyStage
+	tags    []historyTag
 	records map[string]string // log path to its whole record
 	size    int64             // bytes on disk, or 0 to start the file again
 	hits    atomic.Int64
@@ -53,7 +55,14 @@ type logCache struct {
 type cachedLog struct {
 	path, parser, stamp string
 	parent, check       string
+	warning             string
 }
+
+// logWarning is about the contents of a log that was read in full, so it can
+// be cached with the calls and repeated
+type logWarning struct{ text string }
+
+func (w logWarning) Error() string { return w.text }
 
 var crcTable = crc32.MakeTable(crc32.Castagnoli)
 
@@ -117,7 +126,7 @@ func readLogHeader(record, parser string) (cachedLog, cacheDecoder) {
 		return cachedLog{}, cacheDecoder{}
 	}
 	d := cacheDecoder{buf: record[logRecordHeader:]}
-	log := cachedLog{path: d.text(), parser: d.text(), stamp: d.text(), parent: d.text(), check: d.text()}
+	log := cachedLog{path: d.text(), parser: d.text(), stamp: d.text(), parent: d.text(), check: d.text(), warning: d.text()}
 	if d.err != nil || log.parser != parser {
 		return cachedLog{}, cacheDecoder{}
 	}
@@ -199,21 +208,21 @@ func (c *logCache) prefix(log cachedLog, info fs.FileInfo) (logPrefix, bool) {
 
 // load returns the calls parsed from path if nothing they came from changed.
 // stampOf says how a parent log looks now.
-func (c *logCache) load(path, parser, stamp string, stampOf func(parent string) string) ([]model.Record, bool) {
+func (c *logCache) load(path, parser, stamp string, stampOf func(parent string) string) (turns []model.Record, warning string, ok bool) {
 	record := c.records[path]
 	log, d := readLogHeader(record, parser)
 	if log.stamp != stamp || (log.parent != "" && stampOf(log.parent) != log.check) {
-		return nil, false
+		return nil, "", false
 	}
-	turns := d.turns()
+	turns = d.turns()
 	if d.err != nil || d.buf != "" {
-		return nil, false
+		return nil, "", false
 	}
 	c.hits.Add(1)
 	c.mu.Lock()
 	c.used[path] = int64(len(record))
 	c.mu.Unlock()
-	return turns, true
+	return turns, log.warning, true
 }
 
 // keep holds on to the calls of a log this run has no use for.
@@ -221,17 +230,23 @@ func (c *logCache) keep(path string) {
 	if record, ok := c.records[path]; ok {
 		c.mu.Lock()
 		c.used[path] = int64(len(record))
+		if c.history != nil {
+			c.history.skipped = append(c.history.skipped, historyRecordTag(record))
+		}
 		c.mu.Unlock()
 	}
 }
 
 var cacheEncoders = sync.Pool{New: func() any { return new(cacheEncoder) }}
 
+// The first eight bytes already include a checksum of the entire record
+func historyRecordTag(record string) uint64 { return xxh3.HashString(record[:min(128, len(record))]) }
+
 func (c *logCache) changed() bool {
 	return len(c.added) != 0 || c.fresh != nil || c.writeErr != nil
 }
 
-func (c *logCache) store(log cachedLog, turns []model.Record) {
+func (c *logCache) store(log cachedLog, turns []model.Record) (tag historyTag) {
 	// a log usually repeats the same prefix and similar length keys
 	size := 256
 	if len(turns) > 0 {
@@ -246,18 +261,27 @@ func (c *logCache) store(log cachedLog, turns []model.Record) {
 		e.buf = make([]byte, 0, size)
 	}
 	e.buf = e.buf[:logRecordHeader]
-	for _, s := range []string{log.path, log.parser, log.stamp, log.parent, log.check} {
+	for _, s := range []string{log.path, log.parser, log.stamp, log.parent, log.check, log.warning} {
 		e.text(s)
 	}
+	start := len(e.buf)
 	if e.turns(turns) != nil || len(e.buf) > maxScanCacheSize {
 		return
 	}
 	binary.LittleEndian.PutUint32(e.buf, uint32(len(e.buf)-logRecordHeader))
 	binary.LittleEndian.PutUint32(e.buf[4:], crc32.Update(c.seed, crcTable, e.buf[logRecordHeader:]))
+	if c.history != nil && len(turns) > 0 {
+		tag.sum = xxh3.Hash(e.buf[:min(128, len(e.buf))])
+		tag.count = len(turns)
+		tag.first = turns[0].Key
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.size != 0 || len(c.records) != 0 {
 		c.added = append(c.added, e.buf)
+		if tag.count != 0 {
+			tag.raw = e.buf[start:]
+		}
 		c.used[log.path] = int64(len(e.buf))
 		e.buf = nil
 		return
@@ -276,6 +300,12 @@ func (c *logCache) store(log cachedLog, turns []model.Record) {
 		}
 	}
 	_, c.writeErr = c.writer.Write(e.buf)
+	if tag.count != 0 {
+		tag.raw = e.buf[start:]
+		c.history.stage(&tag)
+		tag.raw = nil
+	}
+	return tag
 }
 
 func (c *logCache) cancel() {

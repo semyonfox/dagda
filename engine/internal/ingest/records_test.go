@@ -106,3 +106,15 @@ func TestReadRecordsRequiresCompleteExport(t *testing.T) {
 		}
 	}
 }
+
+func TestImportPreservesUnkeyedMultiplicity(t *testing.T) {
+	row := model.Turn{Agent: "lingtai", SessionID: "one", Model: "m", Usage: model.Usage{Input: 30}}
+	calls := []model.Turn{row, row}
+	var result Result
+	result.Import(calls[:1])
+	result.Import(calls)
+	result.Import(calls)
+	if len(result.Turns) != 2 || sumUsage(result.Turns).Total() != 60 || result.ImportedDuplicates != 3 {
+		t.Fatalf("want two distinct 30-token calls no matter how many imports, got %+v", result.Turns)
+	}
+}

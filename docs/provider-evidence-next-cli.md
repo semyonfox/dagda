@@ -127,13 +127,14 @@ retained and the overlapping parent aggregate is omitted with a scanner
 diagnostic. Nested ambiguity propagates upward so an ancestor aggregate cannot
 reintroduce the same child usage.
 
-Pre-`usage.json` sessions retain a conservative `updates.jsonl` fallback based
-on the observed legacy format.
-Repeated completion updates for one prompt are last-write-wins. The fallback
-does not infer historical request models from `summary.current_model_id`, does
-not assign session-level metadata or file-modification times to individual
-turns, and does not estimate stream-only usage. Legacy measured turns therefore
-remain undated and unpriced.
+For older sessions, Dagda reads `turn_completed` in `updates.jsonl`. A resumed
+process can [reuse a prompt ID](https://github.com/pingdotgg/t3code/pull/30694).
+A later completion at the same time replaces the earlier one. A different
+`_meta.agentTimestampMs` or event timestamp starts another turn. Without
+either timestamp a turn stays undated and unpriced. The session summary's
+current model cannot date or identify a past call. A model breakdown that
+agrees with the turn counts is priced model by model. The same fork and
+subagent rules apply to both formats.
 
 ## Grok Bot
 

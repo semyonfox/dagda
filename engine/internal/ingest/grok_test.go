@@ -321,7 +321,7 @@ func TestGrokRejectsNonzeroUsageWithoutModelCalls(t *testing.T) {
 	}
 }
 
-func TestGrokUsagePathsSkipSymlinks(t *testing.T) {
+func TestGrokUsagePathsPreferOriginalOverLink(t *testing.T) {
 	root := t.TempDir()
 	dir := writeGrokSession(t, root, "project", "session", "/work", "main", "", `{
 		"turns":[{"turnNumber":1,"endedAt":"2026-09-18T16:00:00Z","primaryModelId":"grok-code-fast-1","inputTokens":10,"outputTokens":1,"totalTokens":11,"modelCalls":1}]
@@ -538,5 +538,38 @@ func TestGrokMissingNativeTimestampRemainsMeasuredAndUnpriced(t *testing.T) {
 	turns := scan(t, newGrokAt(root))
 	if len(turns) != 1 || !turns[0].Timestamp.IsZero() || turns[0].Usage.Total() != 12 || turns[0].UnpricedReason == "" {
 		t.Fatalf("turns = %+v, want undated measured usage", turns)
+	}
+}
+
+func TestGrokLegacyResumesAndForkCopies(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "fork", "summary.json"), `{"info":{"id":"fork"},"session_kind":"fork","parent_session_id":"origin"}`)
+	completed := func(session string, ms int64) string {
+		return fmt.Sprintf(`{"timestamp":1796000000,"params":{"sessionId":%q,"_meta":{"agentTimestampMs":%d},"update":{"sessionUpdate":"turn_completed","prompt_id":"reused","usage":{"inputTokens":120,"outputTokens":30,"modelUsage":{"grok-4.5":{"inputTokens":100,"outputTokens":20},"grok-composer-2.5-fast":{"inputTokens":20,"outputTokens":10}}}}}}`, session, ms)
+	}
+	writeFile(t, filepath.Join(root, "parent", "updates.jsonl"), completed("origin", 1796000000000), completed("origin", 1796000000000), completed("origin", 1796086400000))
+	writeFile(t, filepath.Join(root, "fork", "updates.jsonl"), completed("fork", 1796000000000))
+	res, err := Run(t.Context(), []Scanner{newGrokAt(root)})
+	if err != nil || len(res.Errors) > 0 || len(res.Turns) != 4 || sumUsage(res.Turns).Total() != 300 {
+		t.Fatalf("resumed and forked calls: %+v %v", res, err)
+	}
+	for _, turn := range res.Turns {
+		if turn.SessionID != "origin" || turn.Model == "unknown" || turn.UnpricedReason != "" {
+			t.Fatal(turn)
+		}
+	}
+	if res.Turns[2].Timestamp.UnixMilli() != 1796086400000 {
+		t.Fatal(res.Turns)
+	}
+}
+
+func TestGrokLegacyUsesEventTimeAndKeepsTopLevelTotal(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "updates.jsonl"),
+		`{"timestamp":1796000000,"params":{"sessionId":"s","update":{"sessionUpdate":"turn_completed","usage":{"inputTokens":40,"outputTokens":10,"modelUsage":{"unused":{"inputTokens":0}}}}}}`,
+		`{"timestamp":1796000000123,"params":{"sessionId":"s","update":{"sessionUpdate":"turn_completed","usage":{"inputTokens":40,"outputTokens":10}}}}`)
+	turns := scan(t, newGrokAt(root))
+	if len(turns) != 2 || turns[0].Usage.Total() != 50 || turns[0].Model != "unknown" || turns[0].Timestamp.UnixMilli() != 1796000000000 || turns[1].Timestamp.UnixMilli() != 1796000000123 {
+		t.Fatal(turns)
 	}
 }

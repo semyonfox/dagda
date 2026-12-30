@@ -62,8 +62,8 @@ type windowScan struct {
 	index     limitIndex
 }
 
-func (s *windowScan) add(path string, d fs.DirEntry, packed bool) {
-	info, err := d.Info()
+func (s *windowScan) add(path string, packed bool) {
+	info, err := os.Stat(path)
 	if err != nil {
 		return
 	}
@@ -98,7 +98,7 @@ func (c *Codex) PlanWindows(ctx context.Context) ([]model.PlanWindow, error) {
 	scan := c.windows
 	if scan == nil || scan.files == nil {
 		scan = new(windowScan)
-		if err := c.walk(ctx, func(path string, d fs.DirEntry, _ string, packed bool) { scan.add(path, d, packed) }); err != nil {
+		if err := c.walk(ctx, func(path, _ string, packed bool) { scan.add(path, packed) }); err != nil {
 			return nil, err
 		}
 	}

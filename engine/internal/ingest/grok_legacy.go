@@ -1,78 +1,81 @@
 package ingest
 
 import (
+	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"time"
 
+	json "github.com/goccy/go-json"
+
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
 
-func scanGrokLegacyFallbacks(ctx context.Context, root string, usagePaths []string, emit func(model.Turn)) error {
+func grokLegacyFallbacks(ctx context.Context, root string, usagePaths []string) ([]grokLedger, error) {
+	var ledgers []grokLedger
 	authoritativeDirs := make(map[string]bool, len(usagePaths))
 	for _, path := range usagePaths {
 		authoritativeDirs[filepath.Dir(path)] = true
 	}
-	var paths []string
-	var scanErr error
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		if walkErr != nil {
-			scanErr = errors.Join(scanErr, walkErr)
-			return nil
-		}
-		if entry.IsDir() || entry.Name() != "updates.jsonl" || entry.Type()&fs.ModeSymlink != 0 || authoritativeDirs[filepath.Dir(path)] {
-			return nil
-		}
-		info, err := entry.Info()
-		if err == nil && info.Mode().IsRegular() {
-			paths = append(paths, path)
-		}
-		return nil
-	})
-	if err != nil {
-		return errors.Join(scanErr, err)
-	}
+	paths, scanErr := logPaths(ctx, []string{root}, func(name string) bool { return name == "updates.jsonl" })
 	sort.Strings(paths)
+	root = realDir(root)
 	for _, path := range paths {
+		if authoritativeDirs[filepath.Dir(path)] {
+			continue
+		}
 		if err := ctx.Err(); err != nil {
-			return errors.Join(scanErr, err)
+			return ledgers, errors.Join(scanErr, err)
 		}
 		summary, _ := decodeGrokJSON[grokSessionSummary](filepath.Join(filepath.Dir(path), "summary.json"))
-		sessionID := summary.Info.ID
-		if sessionID == "" {
+		ledger, err := readGrokLegacy(path, summary)
+		if err != nil {
+			scanErr = errors.Join(scanErr, err)
+			continue
+		}
+		if len(ledger.usage.Turns) == 0 {
+			continue
+		}
+		if ledger.sessionID == "" {
 			rel, err := filepath.Rel(root, filepath.Dir(path))
 			if err != nil {
 				rel = filepath.Dir(path)
 			}
-			sessionID = "directory:" + filepath.ToSlash(rel)
+			ledger.sessionID = "directory:" + filepath.ToSlash(rel)
 		}
-		if err := scanGrokLegacy(path, sessionID, summary, emit); err != nil {
-			scanErr = errors.Join(scanErr, err)
-		}
+		ledgers = append(ledgers, ledger)
 	}
-	return scanErr
+	return ledgers, scanErr
 }
 
-func scanGrokLegacy(path, sessionID string, summary grokSessionSummary, emit func(model.Turn)) error {
+func readGrokLegacy(path string, summary grokSessionSummary) (grokLedger, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return err
+		return grokLedger{}, err
 	}
 	defer f.Close()
-	seen := make(map[string]model.Turn)
-	ordinal := 0
+	ledger := grokLedger{sessionID: summary.Info.ID, project: summary.Info.CWD, kind: summary.SessionKind, parentID: summary.ParentSessionID, path: path, summary: summary}
+	type completion struct {
+		prompt string
+		ms     int64
+	}
+	seen := map[completion]int{}
+	var models map[string]grokUsageSummary
 	for line := range jsonLines(f) {
+		if !bytes.Contains(line, []byte("turn_completed")) && !bytes.Contains(line, []byte(`\u`)) {
+			continue
+		}
 		var record struct {
-			Params struct {
+			Timestamp json.RawMessage `json:"timestamp"`
+			Params    struct {
+				ID   string `json:"sessionId"`
+				Meta struct {
+					Timestamp int64 `json:"agentTimestampMs"`
+				} `json:"_meta"`
 				Update struct {
 					Kind   string            `json:"sessionUpdate"`
 					Prompt string            `json:"prompt_id"`
@@ -80,52 +83,71 @@ func scanGrokLegacy(path, sessionID string, summary grokSessionSummary, emit fun
 				} `json:"update"`
 			} `json:"params"`
 		}
+		clear(models)
+		record.Params.Update.Usage = &grokUsageSummary{ModelUsage: models}
 		if json.Unmarshal(line, &record) != nil || record.Params.Update.Kind != "turn_completed" || record.Params.Update.Usage == nil {
 			continue
 		}
-		source := *record.Params.Update.Usage
-		usage, reason, ok := normalizeGrokLegacyUsage(source)
-		if !ok || usage.IsZero() {
-			continue
+		if ledger.sessionID == "" {
+			ledger.sessionID = record.Params.ID
 		}
-		promptID := record.Params.Update.Prompt
-		if promptID == "" {
-			ordinal++
-			promptID = strconv.Itoa(ordinal)
-		}
-		modelID := "unknown"
-		if len(source.ModelUsage) == 1 {
-			for candidate := range source.ModelUsage {
-				if candidate != "" {
-					modelID = candidate
-				}
+		update := record.Params.Update
+		ms := record.Params.Meta.Timestamp
+		if ms == 0 {
+			stamp, _ := strconv.ParseFloat(string(record.Timestamp), 64)
+			if stamp <= 1e12 {
+				stamp *= 1000
+			}
+			if stamp > 0 && stamp < 253402300800000 {
+				ms = int64(stamp)
 			}
 		}
-		if modelID == "unknown" {
-			reason = appendGrokReason(reason, "Legacy Grok usage does not identify exactly one model")
+		if ms < 0 || ms >= 253402300800000 {
+			ms = 0
 		}
-		if source.UsageIsIncomplete {
-			reason = appendGrokReason(reason, "Grok marks this usage incomplete; token totals may under-count subagents")
+		if u, _, ok := normalizeGrokLegacyUsage(*update.Usage); !ok || u.IsZero() && len(update.Usage.ModelUsage) == 0 {
+			continue
 		}
-		// Legacy completion notifications carry no per-turn timestamp. Session
-		// metadata describes the whole session and cannot safely date this call.
-		stamp := time.Time{}
-		reason = appendGrokReason(reason, "Legacy Grok usage has no native completion timestamp; historical pricing is unavailable")
-		seen[promptID] = model.Turn{
-			Key: identityKey("grok-legacy", sessionID, promptID), SessionID: sessionID,
-			Agent: model.AgentGrok, Timestamp: stamp, Model: modelID, Provider: "grok",
-			Project: summary.Info.CWD, Usage: usage, Aggregate: true, UnpricedReason: reason,
+		// a resumed process starts assigning prompt ids again
+		key := completion{update.Prompt, ms}
+		idx, exists := seen[key]
+		if !exists || update.Prompt == "" {
+			idx = len(ledger.usage.Turns)
+			if update.Prompt == "" {
+				update.Prompt = "ordinal:" + strconv.Itoa(idx)
+			} else {
+				seen[key] = idx
+			}
+			ledger.usage.Turns = append(ledger.usage.Turns, grokTurnUsage{})
+		}
+		// reuse the common single-model map once its label is on the row
+		models = update.Usage.ModelUsage
+		update.Usage.legacyModel()
+		if len(update.Usage.ModelUsage) > 0 {
+			models = nil
+		}
+		row := grokTurnUsage{promptID: update.Prompt, TurnNumber: int64(idx + 1), grokUsageSummary: *update.Usage}
+		if ms > 0 {
+			row.EndedAt = time.UnixMilli(ms).UTC().Format(time.RFC3339Nano)
+		}
+		ledger.usage.Turns[idx] = row
+	}
+	return ledger, nil
+}
+
+// a single non-empty model identifies the turn even when its own
+// counters are partial. Keep the more complete top-level counts
+func (u *grokUsageSummary) legacyModel() {
+	if len(u.ModelUsage) != 1 || u.InputTokens == 0 && u.OutputTokens == 0 {
+		return
+	}
+	for modelID, part := range u.ModelUsage {
+		if part.InputTokens > 0 || part.OutputTokens > 0 {
+			u.PrimaryModelID = modelID
+			u.UsageIsIncomplete = u.UsageIsIncomplete || part.UsageIsIncomplete
 		}
 	}
-	keys := make([]string, 0, len(seen))
-	for key := range seen {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		emit(seen[key])
-	}
-	return nil
+	u.ModelUsage = nil
 }
 
 func normalizeGrokLegacyUsage(source grokUsageSummary) (model.Usage, string, bool) {

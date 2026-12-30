@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -72,22 +71,14 @@ func scanAntigravityStreams(ctx context.Context, root string, emit func(model.Tu
 		observations = append(observations, t)
 	}
 
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if err != nil {
-			errs = append(errs, err)
-			return nil
-		}
-		if !entry.Type().IsRegular() || (filepath.Ext(path) != ".jsonl" && filepath.Ext(path) != ".ndjson") {
-			return nil
-		}
+	paths, err := logPaths(ctx, []string{root}, func(name string) bool {
+		return filepath.Ext(name) == ".jsonl" || filepath.Ext(name) == ".ndjson"
+	})
+	for _, path := range paths {
 		if scanErr := scanAntigravityStream(ctx, path, collect); scanErr != nil {
 			errs = append(errs, scanErr)
 		}
-		return nil
-	})
+	}
 	for _, observation := range observations {
 		if !conflicts[observation.Key] {
 			emit(observation)

@@ -175,7 +175,7 @@ func unixFloat(v float64) time.Time {
 
 func fileExists(p string) bool {
 	fi, err := os.Stat(p)
-	return err == nil && !fi.IsDir()
+	return err == nil && fi.Mode().IsRegular()
 }
 
 // Aggregate records can legitimately exceed any per-call token limit. Keep

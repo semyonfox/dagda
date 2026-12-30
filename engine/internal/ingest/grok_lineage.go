@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"time"
 )
 
 func isGrokChildKind(kind string) bool {
@@ -39,17 +40,26 @@ func grokSuppressedChildren(ledgers []grokLedger, indexes map[string]int) map[st
 		if !ok {
 			continue
 		}
-		if grokParentFoldedChild(ledgers[parentIndex], child.sessionID) {
+		if parent := grokParentFoldedChild(ledgers[parentIndex], child.sessionID); parent != nil {
+			for _, row := range child.usage.Turns {
+				for _, turn := range grokTurns(nil, child, row, true, child.sessionID) {
+					parent.included = append(parent.included, turn.Key)
+				}
+			}
 			suppressed[child.sessionID] = true
 		}
 	}
 	return suppressed
 }
 
-func grokParentFoldedChild(parent grokLedger, childID string) bool {
-	f, err := os.Open(filepath.Join(filepath.Dir(parent.path), "updates.jsonl"))
+func grokParentFoldedChild(parent grokLedger, childID string) *grokTurnUsage {
+	path := filepath.Join(filepath.Dir(parent.path), "updates.jsonl")
+	if !fileExists(path) {
+		return nil
+	}
+	f, err := os.Open(path)
 	if err != nil {
-		return false
+		return nil
 	}
 	defer f.Close()
 	finished := false
@@ -74,14 +84,18 @@ func grokParentFoldedChild(parent grokLedger, childID string) bool {
 		if !finished || update.Kind != "turn_completed" || update.Usage == nil || update.Usage.UsageIsIncomplete {
 			continue
 		}
-		for _, turn := range parent.usage.Turns {
+		if parent.usage.SessionID == "" {
+			update.Usage.legacyModel()
+		}
+		for i := range parent.usage.Turns {
+			turn := &parent.usage.Turns[i]
 			if grokUsageAccountingEqual(turn.grokUsageSummary, *update.Usage) &&
 				reflect.DeepEqual(turn.ModelUsage, update.Usage.ModelUsage) {
-				return true
+				return turn
 			}
 		}
 	}
-	return false
+	return nil
 }
 
 func grokTurnOrigin(ledger grokLedger, row grokTurnUsage, ledgers []grokLedger, indexes map[string]int, visited map[string]bool) string {
@@ -91,6 +105,11 @@ func grokTurnOrigin(ledger grokLedger, row grokTurnUsage, ledgers []grokLedger, 
 	visited[ledger.sessionID] = true
 	parentIndex, ok := indexes[ledger.parentID]
 	if !ok {
+		// a turn completed before the fork cannot have originated in the child
+		at := parseTime(row.EndedAt)
+		if !at.IsZero() && at.Before(parseTime(ledger.summary.ForkedAt)) {
+			return ledger.parentID
+		}
 		return ledger.sessionID
 	}
 	parent := ledgers[parentIndex]
@@ -112,7 +131,14 @@ func grokHasForkProvenance(summary grokSessionSummary) bool {
 }
 
 func grokTurnUsageEqual(a, b grokTurnUsage) bool {
-	if a.TurnNumber != b.TurnNumber || !grokUsageAccountingEqual(a.grokUsageSummary, b.grokUsageSummary) ||
+	if a.promptID != "" && b.promptID != "" {
+		if a.promptID != b.promptID || a.PrimaryModelID != b.PrimaryModelID {
+			return false
+		}
+	} else if a.TurnNumber != b.TurnNumber {
+		return false
+	}
+	if !grokUsageAccountingEqual(a.grokUsageSummary, b.grokUsageSummary) ||
 		!reflect.DeepEqual(a.ModelUsage, b.ModelUsage) {
 		return false
 	}
@@ -123,9 +149,12 @@ func grokTurnUsageEqual(a, b grokTurnUsage) bool {
 	return a.EndedAt == b.EndedAt
 }
 
-func grokOmittedParentSessions(ledgers []grokLedger, indexes map[string]int, suppressedChildren map[string]bool) map[string]bool {
+// a turn that ended before a child reported any usage can't include it. The
+// result gives the first call of an unfolded child for each of its parents
+func grokOmittedParentSessions(ledgers []grokLedger, indexes map[string]int, suppressedChildren map[string]bool) map[string]time.Time {
 	parentByChild := make(map[string]string, len(indexes))
 	queue := make([]string, 0, len(indexes))
+	first := make(map[string]time.Time)
 	for _, childIndex := range indexes {
 		child := ledgers[childIndex]
 		if suppressedChildren[child.sessionID] {
@@ -141,29 +170,43 @@ func grokOmittedParentSessions(ledgers []grokLedger, indexes map[string]int, sup
 		parentByChild[child.sessionID] = ledgers[parentIndex].sessionID
 		if grokLedgerHasUsableTurns(child) {
 			queue = append(queue, child.sessionID)
+			first[child.sessionID] = grokFirstTurn(child)
 		}
 	}
 
-	omitted := make(map[string]bool)
-	visited := make(map[string]bool, len(indexes))
+	omitted := make(map[string]time.Time)
 	for len(queue) > 0 {
 		childID := queue[0]
 		queue = queue[1:]
-		if visited[childID] {
-			continue
-		}
-		visited[childID] = true
-
+		at := first[childID]
 		parentID, exists := parentByChild[childID]
 		if !exists {
 			continue
 		}
-		if !omitted[parentID] {
-			omitted[parentID] = true
-		}
 		// A nested parent can itself be folded into another parent, so walk
-		// the relation upward even when it was already omitted on another path.
+		// the relation upward until an earlier call has already been there.
+		if known, seen := omitted[parentID]; seen && !at.Before(known) {
+			continue
+		}
+		omitted[parentID] = at
+		if own, seen := first[parentID]; !seen || at.Before(own) {
+			first[parentID] = at
+		}
 		queue = append(queue, parentID)
 	}
 	return omitted
+}
+
+// zero if any of the turns has no date
+func grokFirstTurn(ledger grokLedger) (first time.Time) {
+	for i, row := range ledger.usage.Turns {
+		at := parseTime(row.EndedAt)
+		if at.IsZero() {
+			return at
+		}
+		if i == 0 || at.Before(first) {
+			first = at
+		}
+	}
+	return first
 }

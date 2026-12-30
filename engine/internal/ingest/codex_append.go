@@ -2,7 +2,9 @@ package ingest
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -72,8 +74,8 @@ func (c *Codex) resume(r *transcript, old logPrefix) ([]model.Record, string, bo
 		return nil, "", false
 	}
 	progress.prior = &before[len(before)-1]
-	tail, _ := c.scanLog(r, nil, &progress, c.windows.resume(r.f, old))
-	if !progress.ready {
+	tail, _, err := c.scanLog(r, nil, &progress, c.windows.resume(r.f, old))
+	if err != nil || !progress.ready {
 		return nil, "", false
 	}
 	return append(before, tail...), progress.stamp(r), true
@@ -95,8 +97,11 @@ func (c *Codex) growingLog(log *cachedLog, f *os.File, old logPrefix, parent fun
 	if hint != nil {
 		*hint = limitCandidate{}
 	}
-	turns, thread := c.scanLog(r, parent, &progress, hint)
+	turns, thread, err := c.scanLog(r, parent, &progress, hint)
 	log.parent = thread
+	if err != nil {
+		return turns, fmt.Errorf("codex %s: %w", filepath.Base(log.path), err)
+	}
 	log.check = progress.stamp(r)
 	return turns, r.err
 }

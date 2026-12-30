@@ -1,12 +1,9 @@
 package ingest
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
-	"hash/maphash"
-	"math/bits"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -15,6 +12,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/zeebo/xxh3"
 
 	"github.com/semyonfox/dagda/engine/internal/model"
 )
@@ -39,24 +38,35 @@ type Result struct {
 	// Duplicates counts calls dropped because an identical call had already
 	// been seen — replayed history from resumed and forked transcripts.
 	Duplicates int
-	// imported records without a key count as separate usage because nothing can match them
+	// unmatched imported records without a portable identity
 	ImportedDuplicates int
 	ImportedUnkeyed    int
 	// report per-agent failures alongside whatever usage the remaining scanners can read
 	Errors []error
 
-	saving sync.WaitGroup
+	saving     sync.WaitGroup
+	commits    []<-chan error
+	needsOlder bool
 }
 
-// Wait returns once the cache is written.
-func (r *Result) Wait() { r.saving.Wait() }
+// Wait finishes the disposable cache and reports any failed history writes
+func (r *Result) Wait() []error {
+	r.saving.Wait()
+	var errs []error
+	for _, done := range r.commits {
+		if err := <-done; err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errs
+}
 
 func Run(ctx context.Context, scanners []Scanner) (*Result, error) {
-	return run(ctx, scanners, "", time.Time{})
+	return run(ctx, scanners, "", "", time.Time{})
 }
 
 func RunCached(ctx context.Context, scanners []Scanner, cacheDir string) (*Result, error) {
-	res, err := RunSaving(ctx, scanners, cacheDir, time.Time{})
+	res, err := RunSaving(ctx, scanners, cacheDir, "", time.Time{})
 	if err == nil {
 		res.Wait()
 	}
@@ -67,13 +77,17 @@ func RunCached(ctx context.Context, scanners []Scanner, cacheDir string) (*Resul
 // written. It must call Wait on the result before exiting. Calls made before
 // since may be left out, which saves reading most of a long history. A zero
 // since asks for everything.
-func RunSaving(ctx context.Context, scanners []Scanner, cacheDir string, since time.Time) (*Result, error) {
-	res, err := run(ctx, scanners, cacheDir, since)
-	if err != nil || since.IsZero() || !needsOlderLogs(res.Turns, since) {
+func RunSaving(ctx context.Context, scanners []Scanner, cacheDir, historyDir string, since time.Time) (*Result, error) {
+	res, err := run(ctx, scanners, cacheDir, historyDir, since)
+	if err != nil || !res.needsOlder {
 		return res, err
 	}
-	res.Wait() // what was read is now cached
-	return run(ctx, scanners, cacheDir, time.Time{})
+	warnings := res.Wait()
+	res, err = run(ctx, scanners, cacheDir, historyDir, time.Time{})
+	if err == nil {
+		res.Errors = append(res.Errors, warnings...)
+	}
+	return res, err
 }
 
 // logScanner is a Scanner whose calls come from one log file each, so they
@@ -85,14 +99,20 @@ type logScanner interface {
 }
 
 type scanBatch struct {
-	logs [][]model.Record
-	save func() error // writes what the cache is missing, if anything
-	err  error
-	hit  bool
-	miss bool
+	logs          [][]model.Record
+	tags          []historyTag
+	snapshot      uint64
+	source, stamp uint32
+	raw           []byte
+	commit        <-chan error
+	retained      bool
+	save          func() error // writes what the cache is missing, if anything
+	err           error
+	hit           bool
+	miss          bool
 }
 
-func run(ctx context.Context, scanners []Scanner, cacheDir string, since time.Time) (*Result, error) {
+func run(ctx context.Context, scanners []Scanner, cacheDir, historyDir string, since time.Time) (*Result, error) {
 	scanners, sourceWarnings := distinctPiSources(scanners)
 	if len(scanners) == 0 {
 		return &Result{Errors: sourceWarnings}, nil
@@ -108,17 +128,35 @@ func run(ctx context.Context, scanners []Scanner, cacheDir string, since time.Ti
 			}
 		}()
 
-		out[i] = scanScanner(ctx, s, cacheDir, since)
+		var history *historyStage
+		if historyDir != "" && nativeHistory(s) {
+			history = &historyStage{agent: s.Agent(), path: historyPath(historyDir, s.Agent())}
+			defer history.cancel()
+		}
+		out[i] = scanScanner(ctx, s, cacheDir, since, history)
+		if os.IsNotExist(out[i].err) {
+			out[i].err = nil
+		}
+		if history != nil && ctx.Err() == nil {
+			if err := rememberCalls(history, &out[i]); err != nil {
+				out[i].err = errors.Join(out[i].err, fmt.Errorf("%s history: %w", s.Agent(), err))
+			}
+		}
 	})
 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
+	var combined bool
 	var logs [][]model.Record
 	starts := []int{0}
 	res := &Result{Errors: sourceWarnings}
 	for _, b := range out {
+		combined = combined || b.retained
+		if b.commit != nil {
+			res.commits = append(res.commits, b.commit)
+		}
 		if b.save != nil {
 			// a cache that can't be written only costs the next run time
 			res.saving.Go(func() { _ = b.save() })
@@ -129,7 +167,7 @@ func run(ctx context.Context, scanners []Scanner, cacheDir string, since time.Ti
 		if b.miss {
 			res.CacheMisses++
 		}
-		if b.err != nil && !errors.Is(b.err, os.ErrNotExist) {
+		if b.err != nil {
 			res.Errors = append(res.Errors, b.err)
 		}
 		for _, turns := range b.logs {
@@ -164,7 +202,17 @@ func run(ctx context.Context, scanners []Scanner, cacheDir string, since time.Ti
 	}
 	seen := newSeenTurns(refs[:0], len(refs))
 	for _, ref := range refs {
-		if first := seen.add(ref); first != nil {
+		if kept := seen.add(ref); kept != nil {
+			first := kept.turn
+			// a fork dates the last reply it copied to the time of the fork
+			if ref.turn.Agent == model.AgentClaude && ref.sec < kept.sec && !ref.turn.Timestamp.IsZero() {
+				kept.sec, kept.nsec, first.Timestamp = ref.sec, ref.nsec, ref.turn.Timestamp
+			}
+			if ref.turn.Retained && moreCompleteUsage(ref.turn.Usage, first.Usage) {
+				attrs := *first.Attributes
+				attrs.Retained = true
+				first.Attributes = &attrs
+			}
 			mergeRecord(first, ref.turn.Turn())
 			res.Duplicates += int(first.Copies)
 			first.Copies = 0
@@ -172,95 +220,14 @@ func run(ctx context.Context, scanners []Scanner, cacheDir string, since time.Ti
 	}
 	res.Duplicates += int(folded.Load())
 	res.Turns = seen.sortTurns()
+	if combined {
+		res.reconcileHistory()
+	}
 	if mirrored.Load() {
 		markRuntimeOverlaps(res.Turns)
+		res.needsOlder = !since.IsZero() && needsOlderLogs(res.Turns, since)
 	}
 	return res, nil
-}
-
-// turnRef holds what putting calls in order needs from each, next to each
-// other, because fetching it from the calls themselves is the slow part.
-type turnRef struct {
-	turn *model.Record
-	sec  int64
-	key  uint32 // hash of the call's key, or 0 for one without
-	nsec int32
-}
-
-var keySeed = maphash.MakeSeed()
-
-func refTo(t *model.Record) turnRef {
-	ref := turnRef{turn: t, sec: t.Timestamp.Unix(), nsec: int32(t.Timestamp.Nanosecond())}
-	if t.Key != "" {
-		ref.key = max(uint32(maphash.String(keySeed, t.Key)), 1)
-	}
-	return ref
-}
-
-// seenTurns keeps the first call with each key. A map would do, but this is
-// the one part of a scan that can't be shared between cores, and a slot only
-// has to say where in kept to look.
-type seenTurns struct {
-	kept  []turnRef
-	slots []uint32 // position in kept plus one, or 0 for a free slot
-}
-
-// newSeenTurns has room for n calls and adds them to kept.
-func newSeenTurns(kept []turnRef, n int) *seenTurns {
-	// at least half the slots stay free, so a search ends within a step or two
-	return &seenTurns{kept: kept, slots: make([]uint32, 2<<bits.Len(uint(n)))}
-}
-
-// add returns the earlier call with the same key, or keeps this one.
-func (s *seenTurns) add(ref turnRef) *model.Record {
-	if ref.key != 0 {
-		last := uint32(len(s.slots) - 1)
-		at := ref.key & last
-		for ; s.slots[at] != 0; at = (at + 1) & last {
-			if first := &s.kept[s.slots[at]-1]; first.key == ref.key && first.turn.Key == ref.turn.Key {
-				return first.turn
-			}
-		}
-		s.slots[at] = uint32(len(s.kept) + 1)
-	}
-	s.kept = append(s.kept, ref)
-	return nil
-}
-
-func mergeRecord(kept *model.Record, t model.Turn) {
-	// most repeats are content blocks carrying the same counts and rates
-	if kept.Usage == t.Usage && kept.Model == t.Model && kept.ServiceTier == t.ServiceTier &&
-		kept.InferenceGeo == t.InferenceGeo && kept.Credits == t.Credits {
-		kept.Copies += t.Copies + 1
-		return
-	}
-	original := kept.Turn()
-	mergeDuplicate(&original, &t)
-	kept.Set(&original)
-}
-
-func mergeDuplicate(kept, t *model.Turn) {
-	kept.Copies += t.Copies + 1
-	if t.Usage != kept.Usage && moreCompleteUsage(t.Usage, kept.Usage) {
-		kept.Usage = t.Usage
-		kept.UnpricedReason = t.UnpricedReason
-		// The fuller snapshot is the one that knows the billing
-		// tier. An empty tier must not wipe a tier already seen.
-		if t.ServiceTier != "" {
-			kept.ServiceTier = t.ServiceTier
-		}
-	} else if kept.ServiceTier == "" && t.ServiceTier != "" {
-		kept.ServiceTier = t.ServiceTier
-	}
-	kept.InferenceGeo = cmp.Or(kept.InferenceGeo, t.InferenceGeo)
-	// a snapshot that knows the call ran in fast mode wins,
-	// whichever order the snapshots were written in
-	if base, fast := strings.CutSuffix(t.Model, "-fast"); fast && base == kept.Model {
-		kept.Model = t.Model
-	}
-	if t.Credits != nil && (kept.Credits == nil || *t.Credits > *kept.Credits) {
-		kept.Credits = t.Credits
-	}
 }
 
 func (r *Result) Import(imported []model.Turn) {
@@ -268,6 +235,9 @@ func (r *Result) Import(imported []model.Turn) {
 	for _, t := range imported {
 		turns = model.AppendRecord(turns, t)
 	}
+	distinctCalls(slices.Values(r.Turns), len(r.Turns), []savedBlock{{turns: turns}}, false)
+	turns = slices.DeleteFunc(turns, covered)
+	r.ImportedDuplicates += len(imported) - len(turns)
 	n := len(r.Turns) + len(turns)
 	seen := newSeenTurns(make([]turnRef, 0, n), n)
 	for _, t := range r.Turns {
@@ -280,72 +250,21 @@ func (r *Result) Import(imported []model.Turn) {
 		}
 		if kept := seen.add(ref); kept != nil {
 			r.ImportedDuplicates++
-			mergeRecord(kept, ref.turn.Turn())
-			kept.Copies = 0 // counted as imported instead
+			mergeRecord(kept.turn, ref.turn.Turn())
+			kept.turn.Copies = 0 // counted as imported instead
 		}
 	}
 	r.Turns = seen.sortTurns()
+	r.reconcileHistory()
 	markRuntimeOverlaps(r.Turns)
 }
 
-// sortTurns orders calls by time, keeping the order of equal ones. Calls are
-// first dealt into short spans of time, so only near neighbours are compared.
-func (s *seenTurns) sortTurns() []*model.Record {
-	refs := s.kept
-	turns := make([]*model.Record, len(refs))
-	if len(refs) == 0 {
-		return turns
+func scanScanner(ctx context.Context, scanner Scanner, cacheDir string, since time.Time, history *historyStage) scanBatch {
+	if o, ok := scanner.(*OpenCode); ok && len(o.jsonDirs) > 0 {
+		return o.scanStores(ctx, cacheDir)
 	}
-	// calls with no date or a wrong one share the end spans, or a single one
-	// would stretch the range until every other call fell into the same span
-	oldest, newest := firstAgentLogs.Unix(), time.Now().Unix()
-	near := func(r *turnRef) int64 { return min(max(r.sec, oldest), newest) }
-	first, last := near(&refs[0]), near(&refs[0])
-	for i := range refs {
-		first, last = min(first, near(&refs[i])), max(last, near(&refs[i]))
-	}
-	spans := len(refs)/6 + 1
-	shift := bits.Len64(uint64(last-first) / uint64(spans))
-	starts := make([]int, spans+1)
-	for i := range refs {
-		starts[(near(&refs[i])-first)>>shift]++
-	}
-	for i := range spans {
-		starts[i+1] += starts[i]
-	}
-	// the key index is no longer needed, so reuse it for the sort order
-	dealt := s.slots[:len(refs)]
-	// fill each span backwards, leaving starts at the first entry
-	for i := len(refs) - 1; i >= 0; i-- {
-		span := (near(&refs[i]) - first) >> shift
-		starts[span]--
-		dealt[starts[span]] = uint32(i)
-	}
-	const batch = 64
-	eachFile(context.Background(), (spans+batch-1)/batch, func(n int) {
-		for span := n * batch; span < min((n+1)*batch, spans); span++ {
-			from, to := starts[span], starts[span+1]
-			slices.SortFunc(dealt[from:to], func(i, j uint32) int {
-				a, b := &refs[i], &refs[j]
-				if a.sec != b.sec {
-					return cmp.Compare(a.sec, b.sec)
-				}
-				if a.nsec != b.nsec {
-					return cmp.Compare(a.nsec, b.nsec)
-				}
-				return cmp.Compare(i, j)
-			})
-			for i := from; i < to; i++ {
-				turns[i] = refs[dealt[i]].turn
-			}
-		}
-	})
-	return turns
-}
-
-func scanScanner(ctx context.Context, scanner Scanner, cacheDir string, since time.Time) scanBatch {
 	if logs, ok := scanner.(logScanner); ok {
-		return scanLogFiles(ctx, logs, cacheDir, since)
+		return scanLogFiles(ctx, logs, cacheDir, since, history)
 	}
 	var batch scanBatch
 	if cacheDir == "" {
@@ -365,13 +284,14 @@ func scanScanner(ctx context.Context, scanner Scanner, cacheDir string, since ti
 		return batch
 	}
 	cachePath := scannerCachePath(cacheDir, "providers", scanner, inputs)
+	signature := xxh3.HashString(namespace + before)
 	unchanged := func() bool {
 		after, afterStable, err := sourceFingerprint(inputs)
 		now, nowCacheable := cacheInputsForScanner(scanner)
 		return err == nil && afterStable && after == before && nowCacheable && sameCacheInputs(inputs, now)
 	}
 	if turns, hit := loadScanCache(cachePath, namespace, before); hit && unchanged() {
-		return scanBatch{logs: [][]model.Record{turns}, hit: true}
+		return scanBatch{logs: [][]model.Record{turns}, hit: true, snapshot: signature, source: sourceTag(cachePath), stamp: sourceTag(before)}
 	}
 	batch.scanFresh(ctx, scanner)
 	// keep the caller's original endpoints if a later block is invalid
@@ -385,17 +305,23 @@ func scanScanner(ctx context.Context, scanner Scanner, cacheDir string, since ti
 	}
 	batch.logs = logs
 	if batch.err == nil && ctx.Err() == nil && unchanged() {
-		_ = writeScanCache(cachePath, namespace, before, logs...)
+		batch.snapshot, batch.source, batch.stamp = signature, sourceTag(cachePath), sourceTag(before)
+		_ = batch.writeScanCache(cachePath, namespace, before)
 	}
 	return batch
 }
 
-func scanLogFiles(ctx context.Context, scanner logScanner, cacheDir string, since time.Time) (batch scanBatch) {
+func scanLogFiles(ctx context.Context, scanner logScanner, cacheDir string, since time.Time, history *historyStage) (batch scanBatch) {
 	if roots := scanner.Roots(); cacheDir != "" && len(roots) > 0 {
 		cache := openLogCache(scannerCachePath(cacheDir, "logs", scanner, roots), cacheNamespace(scanner))
+		cache.history = history
+		if agent := scanner.Agent(); history != nil && (agent == model.AgentClaude || agent == model.AgentCodex) {
+			history.since = since
+		}
 		ctx = withFileCache(ctx, cache)
 		defer cache.cancel()
 		batch.logs, batch.err = scanner.scanLogs(ctx, since)
+		batch.tags = cache.tags
 		batch.miss = batch.err != nil || cache.changed()
 		batch.hit = !batch.miss && cache.hits.Load() > 0
 		if cache.size == 0 {
@@ -535,26 +461,14 @@ func distinctPiSources(scanners []Scanner) ([]Scanner, []error) {
 		if len(roots) != len(distinct) {
 			if len(distinct) == 0 {
 				out[i] = nil
+			} else if pi, ok := s.(*Pi); ok {
+				out[i] = &Pi{root: distinct[0], extra: distinct[1:], fork: pi.fork}
 			} else {
-				// only Senpi can have more than one session root
 				out[i] = &Senpi{roots: distinct}
 			}
 		}
 	}
 	return slices.DeleteFunc(out, func(s Scanner) bool { return s == nil }), warnings
-}
-
-func moreCompleteUsage(a, b model.Usage) bool {
-	if left, right := a.Total(), b.Total(); left != right {
-		return left > right
-	}
-	if a.CacheWrite1h != b.CacheWrite1h {
-		return a.CacheWrite1h > b.CacheWrite1h
-	}
-	if a.Reasoning != b.Reasoning {
-		return a.Reasoning > b.Reasoning
-	}
-	return a.ContextTokens > b.ContextTokens
 }
 
 func homeDir() string {
