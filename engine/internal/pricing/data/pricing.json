@@ -21,7 +21,7 @@
     }
   },
   "schema": 2,
-  "updated": "2026-12-30",
+  "updated": "2026-12-31",
   "sources": [
     "https://models.dev/api.json",
     "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
@@ -21187,6 +21187,14 @@
           "cache_read": 0.0375,
           "cache_write": 0.075,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.046,
+          "out": 0.167,
+          "cache_read": 0.023,
+          "cache_write": 0.046,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -25556,6 +25564,14 @@
           "from": "2026-12-29",
           "in": 0.4,
           "out": 2,
+          "cache_read": 0.07,
+          "cache_write": 0.4,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.4,
+          "out": 1.2,
           "cache_read": 0.07,
           "cache_write": 0.4,
           "source": "nano-gpt"
@@ -41289,6 +41305,14 @@
           "out": 1.5,
           "cache_read": 0.275,
           "cache_write": 0.5,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.50001,
+          "out": 1.50003,
+          "cache_read": 0.275,
+          "cache_write": 0.50001,
           "source": "nano-gpt"
         }
       ]
@@ -58690,6 +58714,14 @@
           "out": 0.16,
           "cache_read": 0.0075,
           "cache_write": 0.05,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.2,
+          "out": 1.2,
+          "cache_read": 0.02,
+          "cache_write": 0.2,
           "source": "nano-gpt"
         }
       ]
@@ -140816,6 +140848,14 @@
           "cache_read": 0.018,
           "cache_write": 0.05,
           "source": "huggingface"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.05,
+          "out": 0.24,
+          "cache_read": 0.024,
+          "cache_write": 0.05,
+          "source": "huggingface"
         }
       ]
     },
@@ -141180,6 +141220,14 @@
           "out": 0.221,
           "cache_read": 0.02275,
           "cache_write": 0.0455,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.046,
+          "out": 0.167,
+          "cache_read": 0.023,
+          "cache_write": 0.046,
           "source": "huggingface"
         }
       ]
@@ -141684,6 +141732,14 @@
           "out": 2.4,
           "cache_read": 0.19,
           "cache_write": 0.9,
+          "source": "huggingface"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 1.12,
+          "out": 0.9,
+          "cache_read": 0.22,
+          "cache_write": 1.12,
           "source": "huggingface"
         }
       ]
@@ -142215,14 +142271,6 @@
           "out": 7.5,
           "cache_read": 0.15,
           "cache_write": 1.5,
-          "source": "huggingface"
-        },
-        {
-          "from": "2026-12-30",
-          "in": 0.517,
-          "out": 10.656,
-          "cache_read": 0.243,
-          "cache_write": 0.517,
           "source": "huggingface"
         }
       ]
@@ -159906,6 +159954,14 @@
           "out": 0.1,
           "cache_read": 0.05,
           "cache_write": 0.05,
+          "source": "kilo"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.04,
+          "out": 0.05,
+          "cache_read": 0.02,
+          "cache_write": 0.04,
           "source": "kilo"
         }
       ]
@@ -196404,6 +196460,14 @@
           "cache_read": 0.02,
           "cache_write": 0.3,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.315,
+          "out": 1.26,
+          "cache_read": 0.0315,
+          "cache_write": 0.315,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -196416,6 +196480,14 @@
           "out": 1.2,
           "cache_read": 0.02,
           "cache_write": 0.3,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.315,
+          "out": 1.26,
+          "cache_read": 0.0315,
+          "cache_write": 0.315,
           "source": "nano-gpt"
         }
       ]
@@ -198418,6 +198490,14 @@
           "out": 0.225,
           "cache_read": 0.0375,
           "cache_write": 0.075,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.046,
+          "out": 0.167,
+          "cache_read": 0.023,
+          "cache_write": 0.046,
           "source": "nano-gpt"
         }
       ]
@@ -200517,6 +200597,14 @@
           "from": "2026-12-29",
           "in": 0.4,
           "out": 2,
+          "cache_read": 0.07,
+          "cache_write": 0.4,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.4,
+          "out": 1.2,
           "cache_read": 0.07,
           "cache_write": 0.4,
           "source": "nano-gpt"
@@ -203221,6 +203309,14 @@
           "cache_read": 0.2,
           "cache_write": 2,
           "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.517,
+          "out": 10.656,
+          "cache_read": 0.243,
+          "cache_write": 0.517,
+          "source": "nano-gpt"
         }
       ]
     },
@@ -204535,6 +204631,14 @@
           "out": 1.5,
           "cache_read": 0.275,
           "cache_write": 0.5,
+          "source": "nano-gpt"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.50001,
+          "out": 1.50003,
+          "cache_read": 0.275,
+          "cache_write": 0.50001,
           "source": "nano-gpt"
         }
       ]
@@ -217996,6 +218100,14 @@
           "cache_read": 0.091,
           "cache_write": 0.091,
           "source": "obscurify"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.07605,
+          "out": 0.3055,
+          "cache_read": 0.07605,
+          "cache_write": 0.07605,
+          "source": "obscurify"
         }
       ]
     },
@@ -231379,6 +231491,14 @@
           "cache_read": 0.018,
           "cache_write": 0.05,
           "source": "openrouter"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.05,
+          "out": 0.24,
+          "cache_read": 0.024,
+          "cache_write": 0.05,
+          "source": "openrouter"
         }
       ]
     },
@@ -232693,6 +232813,14 @@
           "out": 0.1,
           "cache_read": 0.05,
           "cache_write": 0.05,
+          "source": "openrouter"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.04,
+          "out": 0.05,
+          "cache_read": 0.02,
+          "cache_write": 0.04,
           "source": "openrouter"
         }
       ]
@@ -263157,6 +263285,14 @@
           "cache_read": 0.9,
           "cache_write": 0.9,
           "source": "respan"
+        },
+        {
+          "from": "2026-12-31",
+          "in": 0.66,
+          "out": 1.98,
+          "cache_read": 0.66,
+          "cache_write": 0.66,
+          "source": "respan"
         }
       ]
     },
@@ -280866,14 +281002,6 @@
           "from": "2026-12-25",
           "in": 0.0633,
           "out": 0.15825,
-          "cache_read": 0.015825,
-          "cache_write": 0.0633,
-          "source": "trustedrouter"
-        },
-        {
-          "from": "2026-12-29",
-          "in": 0.0633,
-          "out": 0.1899,
           "cache_read": 0.015825,
           "cache_write": 0.0633,
           "source": "trustedrouter"
@@ -307323,6 +307451,7 @@
     "kimi-k2-7-code-fast": "kimi-k2.7-code-fast",
     "kimi-k2-7-code-flex": "kimi-k2.7-code-flex",
     "kimi-k2-7-code-free": "kimi-k2.7-code-free",
+    "kimi-k2-7-code-highspeed": "kimi-k2.7-code-highspeed",
     "kimi-k2-7-code-highspeed-latest": "kimi-k2-7-code-highspeed",
     "kimi-k2-7-code-latest": "kimi-k2-7-code",
     "kimi-k2-7-code-nitro": "kimi-k2.7-code-nitro",
