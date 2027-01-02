@@ -21435,10 +21435,10 @@
         },
         {
           "from": "2027-01-02",
-          "in": 0.024,
-          "out": 0.086,
-          "cache_read": 0.012,
-          "cache_write": 0.024,
+          "in": 0.05625,
+          "out": 0.16875,
+          "cache_read": 0.028125,
+          "cache_write": 0.05625,
           "source": "nano-gpt"
         }
       ]
@@ -48771,10 +48771,10 @@
         },
         {
           "from": "2027-01-02",
-          "in": 0.25,
-          "out": 2,
-          "cache_read": 0.1,
-          "cache_write": 0.25,
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.06,
+          "cache_write": 0.3,
           "source": "huggingface"
         }
       ]
@@ -48916,10 +48916,10 @@
         },
         {
           "from": "2027-01-02",
-          "in": 0.05,
-          "out": 0.16,
-          "cache_read": 0.01,
-          "cache_write": 0.05,
+          "in": 0.025,
+          "out": 0.1,
+          "cache_read": 0.005,
+          "cache_write": 0.025,
           "source": "huggingface"
         }
       ]
@@ -61112,6 +61112,14 @@
           "out": 0.4,
           "cache_read": 0.01,
           "cache_write": 0.1,
+          "source": "kilo"
+        },
+        {
+          "from": "2027-01-02",
+          "in": 0.05,
+          "out": 0.2,
+          "cache_read": 0.005,
+          "cache_write": 0.05,
           "source": "kilo"
         }
       ]
@@ -124660,6 +124668,14 @@
           "cache_read": 0.01,
           "cache_write": 0.084,
           "source": "edenai"
+        },
+        {
+          "from": "2027-01-02",
+          "in": 0.168,
+          "out": 0.48,
+          "cache_read": 0.02,
+          "cache_write": 0.168,
+          "source": "edenai"
         }
       ]
     },
@@ -124672,6 +124688,14 @@
           "out": 0.12,
           "cache_read": 0.005,
           "cache_write": 0.042,
+          "source": "edenai"
+        },
+        {
+          "from": "2027-01-02",
+          "in": 0.084,
+          "out": 0.24,
+          "cache_read": 0.01,
+          "cache_write": 0.084,
           "source": "edenai"
         }
       ]
@@ -142419,6 +142443,14 @@
           "cache_read": 0.0873,
           "cache_write": 0.9,
           "source": "huggingface"
+        },
+        {
+          "from": "2027-01-02",
+          "in": 0.9,
+          "out": 2.08,
+          "cache_read": 0.1135,
+          "cache_write": 0.9,
+          "source": "huggingface"
         }
       ]
     },
@@ -142872,10 +142904,10 @@
         },
         {
           "from": "2027-01-02",
-          "in": 0.034,
-          "out": 0.122,
-          "cache_read": 0.017,
-          "cache_write": 0.034,
+          "in": 0.036,
+          "out": 0.129,
+          "cache_read": 0.018,
+          "cache_write": 0.036,
           "source": "huggingface"
         }
       ]
@@ -142993,6 +143025,14 @@
           "out": 0.098,
           "cache_read": 0.029,
           "cache_write": 0.059,
+          "source": "huggingface"
+        },
+        {
+          "from": "2027-01-02",
+          "in": 0.083,
+          "out": 0.14,
+          "cache_read": 0.042,
+          "cache_write": 0.083,
           "source": "huggingface"
         }
       ]
@@ -143420,6 +143460,14 @@
           "out": 0.9,
           "cache_read": 0.18,
           "cache_write": 1.12,
+          "source": "huggingface"
+        },
+        {
+          "from": "2027-01-02",
+          "in": 0.7,
+          "out": 1.05,
+          "cache_read": 0.145,
+          "cache_write": 0.7,
           "source": "huggingface"
         }
       ]
@@ -144246,6 +144294,14 @@
           "cache_read": 0.1,
           "cache_write": 0.1,
           "source": "huggingface"
+        },
+        {
+          "from": "2027-01-02",
+          "in": 0.22,
+          "out": 0.5,
+          "cache_read": 0.11,
+          "cache_write": 0.22,
+          "source": "huggingface"
         }
       ]
     },
@@ -144946,10 +145002,10 @@
         },
         {
           "from": "2027-01-02",
-          "in": 0.25,
-          "out": 2,
-          "cache_read": 0.1,
-          "cache_write": 0.25,
+          "in": 0.3,
+          "out": 1.2,
+          "cache_read": 0.06,
+          "cache_write": 0.3,
           "source": "huggingface"
         }
       ]
@@ -145007,10 +145063,10 @@
         },
         {
           "from": "2027-01-02",
-          "in": 0.05,
-          "out": 0.16,
-          "cache_read": 0.01,
-          "cache_write": 0.05,
+          "in": 0.025,
+          "out": 0.1,
+          "cache_read": 0.005,
+          "cache_write": 0.025,
           "source": "huggingface"
         }
       ]
@@ -162215,6 +162271,14 @@
           "cache_read": 0.039,
           "cache_write": 0.14,
           "source": "kilo"
+        },
+        {
+          "from": "2027-01-02",
+          "in": 0.14,
+          "out": 0.4,
+          "cache_read": 0.042,
+          "cache_write": 0.14,
+          "source": "kilo"
         }
       ]
     },
@@ -173128,6 +173192,14 @@
           "out": 0.4,
           "cache_read": 0.01,
           "cache_write": 0.1,
+          "source": "kilo"
+        },
+        {
+          "from": "2027-01-02",
+          "in": 0.05,
+          "out": 0.2,
+          "cache_read": 0.005,
+          "cache_write": 0.05,
           "source": "kilo"
         }
       ]
@@ -200672,10 +200744,10 @@
         },
         {
           "from": "2027-01-02",
-          "in": 0.024,
-          "out": 0.086,
-          "cache_read": 0.012,
-          "cache_write": 0.024,
+          "in": 0.05625,
+          "out": 0.16875,
+          "cache_read": 0.028125,
+          "cache_write": 0.05625,
           "source": "nano-gpt"
         }
       ]
@@ -234158,6 +234230,14 @@
           "cache_read": 0.024,
           "cache_write": 0.05,
           "source": "openrouter"
+        },
+        {
+          "from": "2027-01-02",
+          "in": 0.13,
+          "out": 0.59,
+          "cache_read": 0.002,
+          "cache_write": 0.13,
+          "source": "openrouter"
         }
       ]
     },
@@ -235697,10 +235777,10 @@
         },
         {
           "from": "2027-01-02",
-          "in": 0.024,
-          "out": 0.086,
-          "cache_read": 0.012,
-          "cache_write": 0.024,
+          "in": 0.032878,
+          "out": 0.120553,
+          "cache_read": 0.009225,
+          "cache_write": 0.032878,
           "source": "openrouter"
         }
       ]
@@ -235820,6 +235900,14 @@
           "out": 0.132,
           "cache_read": 0.039,
           "cache_write": 0.079,
+          "source": "openrouter"
+        },
+        {
+          "from": "2027-01-02",
+          "in": 0.083,
+          "out": 0.14,
+          "cache_read": 0.042,
+          "cache_write": 0.083,
           "source": "openrouter"
         }
       ]
@@ -284827,14 +284915,6 @@
           "cache_read": 0.0422,
           "cache_write": 0.2743,
           "source": "trustedrouter"
-        },
-        {
-          "from": "2027-01-01",
-          "in": 0.2743,
-          "out": 0.914334,
-          "cache_read": 0.0422,
-          "cache_write": 0.2743,
-          "source": "trustedrouter"
         }
       ]
     },
@@ -285244,14 +285324,6 @@
           "cache_read": 0.015825,
           "cache_write": 0.0633,
           "source": "trustedrouter"
-        },
-        {
-          "from": "2027-01-01",
-          "in": 0.0633,
-          "out": 0.1899,
-          "cache_read": 0.015825,
-          "cache_write": 0.0633,
-          "source": "trustedrouter"
         }
       ]
     },
@@ -285446,6 +285518,14 @@
           "from": "2027-01-01",
           "in": 0.05275,
           "out": 0.13926,
+          "cache_read": 0.01,
+          "cache_write": 0.05275,
+          "source": "trustedrouter"
+        },
+        {
+          "from": "2027-01-02",
+          "in": 0.05275,
+          "out": 0.201505,
           "cache_read": 0.01,
           "cache_write": 0.05275,
           "source": "trustedrouter"
@@ -286820,6 +286900,14 @@
           "from": "2026-12-29",
           "in": 0.60135,
           "out": 3.587,
+          "cache_read": 0.1477,
+          "cache_write": 0.60135,
+          "source": "trustedrouter"
+        },
+        {
+          "from": "2027-01-02",
+          "in": 0.60135,
+          "out": 3.52792,
           "cache_read": 0.1477,
           "cache_write": 0.60135,
           "source": "trustedrouter"
